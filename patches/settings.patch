@@ -1,3 +1,15 @@
+diff --git a/Android.bp b/Android.bp
+index 7f51f2e7c61c50de0e0e486d14aa00da40cb67a2..b011469e79683cad2342b89eb0a99aac62eb9415 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -68,6 +68,7 @@ android_library {
+     ],
+     optional_uses_libs: ["com.android.extensions.appfunctions"],
+     static_libs: [
++        "PrismGlass",
+         // External dependencies
+         "androidx.compose.runtime_runtime-livedata",
+         "androidx.lifecycle_lifecycle-livedata-ktx",
 diff --git a/res/drawable/ic_prism_studio.xml b/res/drawable/ic_prism_studio.xml
 new file mode 100644
 index 0000000000000000000000000000000000000000..a49e46dc3f666260c27b5dfdb6383db3e0e78ba5
@@ -11,6 +23,18 @@ index 0000000000000000000000000000000000000000..a49e46dc3f666260c27b5dfdb6383db3
 +    <path android:fillColor="@android:color/white"
 +        android:pathData="M4,6 L11,2 L19,6.4 Q20,7 20,8.2 L20,11 L11,6 Z M3.5,10.2 L8.6,7.2 L8.6,12.4 L4.1,15 L4.1,22 L3.5,22 Z M4.6,16.2 L8.2,14 L8.2,19.5 L4.6,21.6 Z M8.7,13.7 L16.1,9.6 L19.8,11.6 Q19.5,12.1 19,12.4 L8.7,18 Z"/>
 +</vector>
+diff --git a/res/layout/prism_about_header.xml b/res/layout/prism_about_header.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..b6272f68e8c3652dfe1ef8b1eb3b76889bda77af
+--- /dev/null
++++ b/res/layout/prism_about_header.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<org.prismos.glass.AboutHeader xmlns:android="http://schemas.android.com/apk/res/android"
++    android:layout_width="match_parent"
++    android:layout_height="wrap_content"
++    android:layout_marginHorizontal="16dp"
++    android:layout_marginVertical="8dp" />
 diff --git a/res/values/prism.xml b/res/values/prism.xml
 new file mode 100644
 index 0000000000000000000000000000000000000000..0f1ed197692bf19ac8a6a014acaf445cdd40b761
@@ -24,10 +48,23 @@ index 0000000000000000000000000000000000000000..0f1ed197692bf19ac8a6a014acaf445c
 +    <string name="prism_credits_title">Credits</string>
 +</resources>
 diff --git a/res/xml/my_device_info.xml b/res/xml/my_device_info.xml
-index 9148a9d23f13a53ef0f5cbabd0a5ffa366eff4d5..a83e3eada4d29265f2f5a27dd26b7e35ede7d9f6 100644
+index 9148a9d23f13a53ef0f5cbabd0a5ffa366eff4d5..a23c0663585175d9a0fc089a63d32b0624a20dac 100644
 --- a/res/xml/my_device_info.xml
 +++ b/res/xml/my_device_info.xml
-@@ -153,6 +153,15 @@
+@@ -21,6 +21,12 @@
+     android:key="my_device_info_pref_screen"
+     android:title="@string/about_settings">
+ 
++    <com.android.settingslib.widget.LayoutPreference
++        android:key="prism_about_header"
++        android:order="-100"
++        android:layout="@layout/prism_about_header"
++        android:selectable="false"/>
++
+     <com.android.settingslib.widget.LayoutPreference
+         android:key="my_device_info_header"
+         android:layout="@layout/settings_entity_header"
+@@ -153,6 +159,15 @@
              android:summary="@string/summary_placeholder"
              settings:enableCopying="true"
              settings:controller="com.android.settings.deviceinfo.firmwareversion.LineageVersionDetailPreferenceController"/>

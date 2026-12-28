@@ -25,7 +25,7 @@ class Boot {
     }
 
     public static void main(String[] args) throws Exception {
-        BufferedImage logo = ImageIO.read(Path.of("studio/res/drawable-nodpi/prism_original.jpg").toFile());
+        BufferedImage logo = ImageIO.read(Path.of("glass/res/drawable-nodpi/prism_original.jpg").toFile());
         if (logo.getWidth() != 1200 || logo.getHeight() != 630)
             throw new IllegalArgumentException("Expected the approved 1200 x 630 reference");
         // One source pixel per output pixel. Omit only the margins of the share card.

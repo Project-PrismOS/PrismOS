@@ -1,0 +1,127 @@
+package org.prismos.studio;
+
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.content.res.ColorStateList;
+import android.provider.Settings;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.widget.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/** Resolve the installed handler before displaying an external destination. */
+final class Dashboard {
+    private final Page page;
+    private final List<LinearLayout> cards = new ArrayList<>();
+    private final LinearLayout grid;
+    private final View hero;
+
+    static void populate(Page p, View hero, Runnable glass, Runnable motion) {
+        Dashboard d = new Dashboard(p, hero);
+        d.card(R.string.motion, R.string.motion_desc, motion,
+                R.string.open_duration, R.string.damping, R.string.spring);
+        d.link(R.string.wallpaper, R.string.wallpaper_info, Intent.ACTION_SET_WALLPAPER);
+        var home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                .resolveActivity(p.getPackageManager());
+        if (home != null) d.destination(R.string.home, R.string.home_info,
+                new Intent(Intent.ACTION_APPLICATION_PREFERENCES).setPackage(home.getPackageName()));
+        d.link(R.string.notify, R.string.notify_info, Settings.ACTION_ALL_APPS_NOTIFICATION_SETTINGS);
+        d.link(R.string.display, R.string.display_info, Settings.ACTION_DISPLAY_SETTINGS);
+        d.card(R.string.credits, R.string.thanks,
+                () -> p.startActivity(new Intent(p, CreditsActivity.class)));
+        d.card(R.string.glass, R.string.customize, glass, R.string.intensity, R.string.blur,
+                R.string.refraction, R.string.tint, R.string.edge, R.string.quality,
+                R.string.glass_settings, R.string.glass_launcher);
+        d.filter("");
+    }
+
+    private Dashboard(Page p, View hero) {
+        this.hero = hero;
+        page = p;
+        grid = p.column();
+        EditText search = new EditText(p);
+        search.setHint(R.string.find);
+        search.setSingleLine();
+        search.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        search.setMinHeight(p.dp(52));
+        search.setTextSize(16);
+        search.setTextColor(p.ink);
+        search.setHintTextColor(p.secondary);
+        search.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            public void afterTextChanged(Editable s) {
+                filter(s.toString().trim().toLowerCase(Locale.getDefault()));
+            }
+        });
+        p.body.addView(search, p.body.indexOfChild(hero));
+        p.body.addView(grid);
+    }
+
+    private void link(int name, int detail, String action) {
+        destination(name, detail, new Intent(action));
+    }
+
+    private void destination(int name, int detail, Intent intent) {
+        if (intent.resolveActivity(page.getPackageManager()) == null) return;
+        card(name, detail, () -> {
+            try {
+                page.startActivity(intent);
+            } catch (ActivityNotFoundException | SecurityException unavailable) {
+                Toast.makeText(page, R.string.app_missing, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void card(int title, int description, Runnable destination, int... terms) {
+        StringBuilder lookup = new StringBuilder(page.getString(title)).append(' ')
+                .append(page.getString(description));
+        for (int term : terms) lookup.append(' ').append(page.getString(term));
+        LinearLayout card = page.column();
+        card.setTag(lookup.toString().toLowerCase(Locale.getDefault()));
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(page.surface);
+        shape.setCornerRadius(page.dp(22));
+        card.setBackground(new RippleDrawable(
+                ColorStateList.valueOf((page.accent & 0xffffff) | 0x24000000), shape, null));
+        int padding = page.dp(18);
+        card.setPadding(padding, padding, padding, padding);
+        card.setOnClickListener(v -> destination.run());
+        card.setFocusable(true);
+        card.addView(page.label(page.getText(title), 18, page.ink));
+        TextView note = page.label(page.getText(description), 14, page.secondary);
+        note.setPadding(0, page.dp(6), 0, 0);
+        card.addView(note);
+        cards.add(card);
+    }
+
+    private void filter(String query) {
+        var config = page.getResources().getConfiguration();
+        int columns = config.screenWidthDp >= 380 && config.fontScale <= 1.15f ? 2 : 1;
+        // The hero already opens Prism Glass. Supply a result card only while searching.
+        hero.setVisibility(query.isEmpty() ? View.VISIBLE : View.GONE);
+        grid.removeAllViews();
+        LinearLayout row = null;
+        int count = 0;
+        for (LinearLayout card : cards) {
+            if (query.isEmpty() && card == cards.get(cards.size() - 1)) continue;
+            if (!((String) card.getTag()).contains(query)) continue;
+            if (count % columns == 0) {
+                row = new LinearLayout(page);
+                row.setPadding(0, page.dp(12), 0, 0);
+                grid.addView(row, new LinearLayout.LayoutParams(-1, -2));
+            }
+            if (card.getParent() instanceof LinearLayout old) old.removeView(card);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -1, 1);
+            if (count++ % columns != 0) params.setMarginStart(page.dp(12));
+            row.addView(card, params);
+        }
+        if (count == 0) grid.addView(page.label(page.getText(R.string.empty), 16, page.secondary));
+    }
+}

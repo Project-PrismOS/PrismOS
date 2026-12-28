@@ -43,6 +43,9 @@ final class Sample extends View {
         for (String key : Glass.KEYS) {
             host.getContentResolver().registerContentObserver(Settings.Secure.getUriFor(key), false, settings);
         }
+        for (String key : new String[]{org.prismos.glass.GlassPolicy.QUALITY, "high_text_contrast_enabled"}) {
+            host.getContentResolver().registerContentObserver(Settings.Secure.getUriFor(key), false, settings);
+        }
         host.registerReceiver(power, new IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
                 Context.RECEIVER_NOT_EXPORTED);
         refresh();

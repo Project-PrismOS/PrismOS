@@ -16,7 +16,7 @@
     <string name="blur">Blur</string>
     <string name="tint">Tint opacity</string>
     <string name="edge">Edge highlights</string>
-    <string name="glass_scope">The preview uses Prism Glass. Supported surfaces use an opaque background when Battery Saver is on.</string>
+    <string name="glass_scope">Battery Saver and high-contrast text pause glass effects. Low-memory devices limit blur.</string>
     <string name="enabled_motion">Customize launcher motion</string>
     <string name="open_duration">Opening duration</string>
     <string name="spring">Return stiffness</string>
@@ -34,4 +34,24 @@
         <item>Android Open Source Project</item>
         <item>LineageOS</item>
     </string-array>
+    <string name="quality">Glass quality</string>
+    <string-array name="levels">
+        <item>Low</item>
+        <item>Balanced</item>
+        <item>High</item>
+    </string-array>
+    <string name="surfaces">Where to use glass</string>
+    <string name="glass_settings">Settings · About phone</string>
+    <string name="glass_launcher">Launcher · Dock</string>
+    <string name="find">Search Prism Studio</string>
+    <string name="empty">No matching controls</string>
+    <string name="wallpaper">Wallpaper</string>
+    <string name="wallpaper_info">Choose a background and colors</string>
+    <string name="home">Home screen</string>
+    <string name="home_info">Open launcher preferences</string>
+    <string name="notify">Notifications</string>
+    <string name="notify_info">Choose which apps can send alerts</string>
+    <string name="display">Display</string>
+    <string name="display_info">Brightness, text and dark theme</string>
+    <string name="app_missing">This screen is unavailable.</string>
 </resources>

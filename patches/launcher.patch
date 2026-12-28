@@ -1,3 +1,15 @@
+diff --git a/Android.bp b/Android.bp
+index 72e18b77f4a841e6668154bfbe600a1dcc6c0b6b..eefd4ddbd2f67f6cc3d5876f34f3dcc3251dccbb 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -289,6 +289,7 @@ android_library {
+     srcs: [],
+     resource_dirs: ["res"],
+     static_libs: [
++        "PrismGlass",
+         "dynamiccolors",
+         "LauncherPluginLib",
+         "launcher_quickstep_log_protos_lite",
 diff --git a/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java b/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java
 index 4fe7c2c5ada8bd65553ee31201476c2dbc1a10a2..c8605796d532c4e80e462dd6dd020b3628e13699 100644
 --- a/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java
@@ -81,3 +93,16 @@ index 568663f44337ce091de11c1ed5f207421297108f..e557f66bc6cc7e89fe417c6f9c859502
              this.startRect = startRect;
              this.targetRect = targetRect;
          }
+diff --git a/src/com/android/launcher3/Hotseat.java b/src/com/android/launcher3/Hotseat.java
+index 1fe1e931af532922420a7862d84bf238d99f2596..e5f863f520d3c9edcc3f47e8a3e7805ca6c2f359 100644
+--- a/src/com/android/launcher3/Hotseat.java
++++ b/src/com/android/launcher3/Hotseat.java
+@@ -112,6 +112,8 @@ public class Hotseat extends CellLayout implements Insettable {
+         mQsb = LauncherComponentProvider.get(context).getQsbWidgetFactory().createView(this);
+ 
+         addView(mQsb);
++        org.prismos.glass.GlassBackground.install(getShortcutsAndWidgets(),
++                org.prismos.glass.GlassPolicy.DOCK);
+         mIconsAlphaChannels = new MultiValueAlpha(getShortcutsAndWidgets(),
+                 ALPHA_CHANNEL_CHANNELS_COUNT);
+         mIconsAlphaChannels.setUpdateVisibility(true);

@@ -63,8 +63,9 @@ require("device/xiaomi/tornado-kernel" in tornado, "tornado kernel")
 require(device_paths("mt6835") == air | tornado, "Incomplete combined manifest")
 print(f"Verified optional device manifests for air ({len(air)}), tornado ({len(tornado)}) and both ({len(air | tornado)})")
 
-for p in (root / "studio").rglob("*.xml"):
-    ET.parse(p)
+for project in ["studio", "glass"]:
+    for p in (root / project).rglob("*.xml"):
+        ET.parse(p)
 studio = (root / "studio/src/org/prismos/studio/StudioActivity.java").read_text()
 motion = (root / "patches/launcher.patch").read_text()
 keys = lambda s: set(re.findall(r'"(prism_motion_[a-z_]+)"', s))
@@ -75,7 +76,7 @@ for tag in ET.parse(root / "studio/AndroidManifest.xml").iter("activity"):
     require("org.prismos.studio" + activity in routes, "Missing Settings route " + activity)
 for p in (root / "patches").glob("*.patch"):
     for path in re.findall(r"^\+\+\+ b/(.+)$", p.read_text(), re.M):
-        require(path.startswith(("res/", "quickstep/")) and ".." not in Path(path).parts,
+        require((path.startswith(("res/", "quickstep/", "src/com/android/launcher3/")) or path == "Android.bp") and ".." not in Path(path).parts,
                 "Unexpected patch target " + path)
 print(f"Checked {len(projects)} project paths, Settings routes and motion keys")
 archive = root / "artwork/bootanimation.zip"

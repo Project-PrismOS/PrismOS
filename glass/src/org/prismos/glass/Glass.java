@@ -8,6 +8,7 @@ import android.os.PowerManager;
 import android.provider.Settings;
 
 /** Apply only to a caller-owned background layer, never to foreground text or another window. */
+@android.annotation.TargetApi(33)
 public final class Glass {
     public static final String ENABLE = "prism_glass_enabled";
     public static final String INTENSITY = "prism_glass_intensity";
@@ -36,6 +37,9 @@ public final class Glass {
 
     private final RuntimeShader shader = new RuntimeShader(LENS);
 
+    public static final String[] OPTIONS = {GlassPolicy.QUALITY, GlassPolicy.SETTINGS_ENABLED,
+            GlassPolicy.DOCK_ENABLED};
+
     public static int read(Context c, int i) {
         int value = Settings.Secure.getInt(c.getContentResolver(), KEYS[i], DEFAULTS[i]);
         return Math.max(0, Math.min(i == 0 ? 1 : 100, value));
@@ -49,13 +53,22 @@ public final class Glass {
     /** Studio can preview one slider locally without flooding SettingsProvider with writes. */
     public RenderEffect effect(Context c, int w, int h, float radius, boolean dark,
             int previewKey, int previewValue) {
-        if (w <= 0 || h <= 0 || read(c, 0) == 0 ||
-                c.getSystemService(PowerManager.class).isPowerSaveMode()) return null;
+        return effect(c, w, h, radius, dark, previewKey, previewValue, GlassPolicy.STUDIO);
+    }
+
+    RenderEffect effect(Context c, int w, int h, float radius, boolean dark,
+            int previewKey, int previewValue, int client) {
+        if (w <= 0 || h <= 0 || radius <= 0) return null;
+        android.content.ContentResolver resolver = c.getContentResolver();
+        boolean allowed = client == GlassPolicy.STUDIO ||
+                Settings.Secure.getInt(resolver, OPTIONS[client], 1) == 1;
         int[] values = new int[KEYS.length];
         for (int i = 1; i < values.length; i++) {
             values[i] = i == previewKey ? Math.max(0, Math.min(100, previewValue)) : read(c, i);
         }
-        float amount = values[1] / 100f;
+        float amount = GlassPolicy.strength(read(c, 0), values[1], allowed,
+                c.getSystemService(PowerManager.class).isPowerSaveMode(),
+                Settings.Secure.getInt(resolver, "high_text_contrast_enabled", 0) == 1);
         if (amount == 0) return null;
         float r = Math.min(Math.min(w, h) / 2f, radius);
         shader.setFloatUniform("size", (float) w, (float) h);
@@ -65,7 +78,9 @@ public final class Glass {
         shader.setFloatUniform("light", amount * values[5] / 100f);
         shader.setFloatUniform("shade", dark ? 0.05f : 1f);
         RenderEffect lens = RenderEffect.createRuntimeShaderEffect(shader, "backdrop");
-        float blur = Math.min(60f, r * amount * values[2] / 100f);
+        int cap = GlassPolicy.blurLimit(Settings.Secure.getInt(resolver, GlassPolicy.QUALITY, 1),
+                c.getSystemService(android.app.ActivityManager.class).isLowRamDevice());
+        float blur = Math.min(cap, r * amount * values[2] / 100f);
         if (blur < 0.5f) return lens;
         return RenderEffect.createChainEffect(lens,
                 RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP));
