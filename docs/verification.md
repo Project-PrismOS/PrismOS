@@ -5,7 +5,7 @@ Prism's patches adapt LineageOS files directly. The manifest pins the four input
 | LineageOS project · lineage-24.0 | Integration | Revert |
 |---|---|---|
 | [Settings](https://github.com/LineageOS/android_packages_apps_Settings/tree/3e01adbaf64049d4a67ee492739eed8257da0565) | Three homepage XML resources, shared library, row typography, theme, About phone header, local strings and a vector menu icon in `patches/settings.patch` | `tools/prepare --undo` |
-| [Launcher3](https://github.com/LineageOS/android_packages_apps_Launcher3/tree/09d6825267129355be19677e3caf513ba3e7b3ef) | `QuickstepTransitionManager` and `RectFSpringAnim` plus the hotseat, folder paging, drawer grid, pin menu, Recents actions and task transforms in `patches/launcher.patch` | Use `tools/prepare --undo` |
+| [Launcher3](https://github.com/LineageOS/android_packages_apps_Launcher3/tree/09d6825267129355be19677e3caf513ba3e7b3ef) | `QuickstepTransitionManager` and `RectFSpringAnim` plus the hotseat, folder paging, workspace sizing, drawer grid, pin menu, freeform bounds, Recents actions and task transforms in `patches/launcher.patch` | Use `tools/prepare --undo` |
 | [SystemUI](https://github.com/LineageOS/android_frameworks_base/tree/a13cf5bff16adc794aabde96c1855f2851fcbd4f/packages/SystemUI) | Expanded panel order, tile shape and volume spring in `patches/systemui.patch` | Reset Control Centre or use `tools/prepare --undo` |
 | [Vendor](https://github.com/LineageOS/android_vendor_lineage/tree/39b0e18717003d60942340aa9de88c89c1103424) | Reuse product inheritance and the existing animation override. No vendor diff | Omit generated artwork for the default animation |
 

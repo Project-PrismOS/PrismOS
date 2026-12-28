@@ -30,7 +30,7 @@ final class Dashboard {
         d.card(R.string.drawer, R.string.drawer_summary, drawer, R.string.drawer_columns,
                 R.string.pin_hint, R.string.folder_hint);
         d.card(R.string.recents, R.string.recents_detail, recents, R.string.card_style,
-                R.string.stack, R.string.recents_note, R.string.keep_hint);
+                R.string.stack, R.string.recents_note, R.string.keep_hint, R.string.float_size);
         d.card(R.string.motion, R.string.motion_desc, motion,
                 R.string.open_duration, R.string.damping, R.string.spring,
                 R.string.close_duration, R.string.easing, R.string.presets);

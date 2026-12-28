@@ -105,10 +105,15 @@ index 4fe7c2c5ada8bd65553ee31201476c2dbc1a10a2..e0437a17a4a92f1329bbddac31d4e7fa
          float startShadowRadius = areAllSurfacesTranslucent(appSurfaces) ? 0 : mMaxShadowRadius;
          closingAnimator.setDuration(duration);
 diff --git a/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java b/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
-index ea1949b625fc7b6cced814447539392d6fe378dc..e4e837274e615b776d97adabe15f94977824f533 100644
+index ea1949b625fc7b6cced814447539392d6fe378dc..33fbdc040a37027e35b9a4f0e7f2e4912180d6c6 100644
 --- a/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
 +++ b/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
-@@ -550,6 +550,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+@@ -546,10 +546,12 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+         if (Utilities.isWorkspaceEditAllowed(this)
+                 && (container == CONTAINER_HOTSEAT || container == CONTAINER_DESKTOP
+                 || /* Folder */ container > 0)) {
++            if (container == CONTAINER_DESKTOP) shortcuts.add(SystemShortcut.PRISM_SIZE);
+             shortcuts.add(REMOVE);
          } else if (Utilities.isWorkspaceEditAllowed(this) && isPinnable
                  && (container == CONTAINER_ALL_APPS
                  || container == CONTAINER_ALL_APPS_PREDICTION)) {
@@ -117,13 +122,21 @@ index ea1949b625fc7b6cced814447539392d6fe378dc..e4e837274e615b776d97adabe15f9497
          }
          shortcuts.add(DONT_SUGGEST_APP);
 diff --git a/quickstep/src/com/android/quickstep/TaskOverlayFactory.java b/quickstep/src/com/android/quickstep/TaskOverlayFactory.java
-index c8aa5594707d1c0cea43e97910f26738e6e9ddc0..1e3ff1fe87434a8862dbde15426328de5fb92022 100644
+index c8aa5594707d1c0cea43e97910f26738e6e9ddc0..357947130712b87ddca26be669071b1d2603cb83 100644
 --- a/quickstep/src/com/android/quickstep/TaskOverlayFactory.java
 +++ b/quickstep/src/com/android/quickstep/TaskOverlayFactory.java
-@@ -89,11 +89,35 @@ public class TaskOverlayFactory {
+@@ -89,11 +89,43 @@ public class TaskOverlayFactory {
                  }
                  shortcuts.addAll(menuShortcuts);
              }
++            if (!(taskView instanceof DesktopTaskView) && !(taskView instanceof GroupedTaskView)
++                    && !mPerTaskShortcutFactories.contains(TaskShortcutFactory.FREE_FORM)
++                    && org.prismos.controls.Home.floatPercent(android.provider.Settings.Secure.getInt(
++                            taskView.getContext().getContentResolver(), org.prismos.controls.Home.FLOAT, 0)) > 0) {
++                List<SystemShortcut> floating =
++                        TaskShortcutFactory.FREE_FORM.getShortcuts(container, taskContainer);
++                if (floating != null) shortcuts.addAll(floating);
++            }
 +            if (!(taskView instanceof DesktopTaskView)) {
 +                var prefs = taskView.getContext().getSharedPreferences("prism_keep", 0);
 +                String key = prismKeepKey(taskContainer);
@@ -156,6 +169,72 @@ index c8aa5594707d1c0cea43e97910f26738e6e9ddc0..1e3ff1fe87434a8862dbde15426328de
      /** Creates a {@link TaskOverlay} associated with the provide {@link TaskContainer}. */
      public TaskOverlay<?> createOverlay(TaskContainer taskContainer) {
          return new TaskOverlay<>(taskContainer);
+diff --git a/quickstep/src/com/android/quickstep/TaskShortcutFactory.java b/quickstep/src/com/android/quickstep/TaskShortcutFactory.java
+index a8ac4e021d9af5498e918b9232569482864ce4bf..cb83fa1bf6a2d1b52b4f441a39a4882bf1662dfe 100644
+--- a/quickstep/src/com/android/quickstep/TaskShortcutFactory.java
++++ b/quickstep/src/com/android/quickstep/TaskShortcutFactory.java
+@@ -271,13 +271,27 @@ public interface TaskShortcutFactory {
+         private ActivityOptions makeLaunchOptions(RecentsViewContainer container) {
+             ActivityOptions activityOptions = ActivityOptions.makeBasic();
+             activityOptions.setLaunchWindowingMode(WINDOWING_MODE_FREEFORM);
+-            // Arbitrary bounds only because freeform is in dev mode right now
+             final View decorView = container.getWindow().getDecorView();
+             final WindowInsets insets = decorView.getRootWindowInsets();
+-            final Rect r = new Rect(0, 0, decorView.getWidth() / 2, decorView.getHeight() / 2);
+-            r.offsetTo(insets.getSystemWindowInsetLeft() + 50,
+-                    insets.getSystemWindowInsetTop() + 50);
+-            activityOptions.setLaunchBounds(r);
++            int width = decorView.getWidth();
++            int height = decorView.getHeight();
++            if (insets == null || width <= 0 || height <= 0) return activityOptions;
++            int percent = org.prismos.controls.Home.floatPercent(Settings.Secure.getInt(
++                    decorView.getContext().getContentResolver(), org.prismos.controls.Home.FLOAT, 0));
++            if (percent == 0) {
++                Rect r = new Rect(0, 0, width / 2, height / 2);
++                r.offsetTo(insets.getSystemWindowInsetLeft() + 50,
++                        insets.getSystemWindowInsetTop() + 50);
++                activityOptions.setLaunchBounds(r);
++            } else {
++                var safe = insets.getInsetsIgnoringVisibility(
++                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
++                Rect r = new Rect(safe.left, safe.top, width - safe.right, height - safe.bottom);
++                if (!r.isEmpty()) {
++                    r.inset(r.width() * (100 - percent) / 200, r.height() * (100 - percent) / 200);
++                    activityOptions.setLaunchBounds(r);
++                }
++            }
+             return activityOptions;
+         }
+     }
+@@ -384,15 +398,23 @@ public interface TaskShortcutFactory {
+ 
+             return Collections.singletonList(new FreeformSystemShortcut(
+                     R.drawable.ic_caption_desktop_button_foreground,
+-                    R.string.recent_task_option_freeform, container, taskContainer,
++                    prismFloat(container) ? R.string.prism_float : R.string.recent_task_option_freeform,
++                    container, taskContainer,
+                     LAUNCHER_SYSTEM_SHORTCUT_FREE_FORM_TAP));
+         }
+ 
++        private boolean prismFloat(RecentsViewContainer container) {
++            return org.prismos.controls.Home.floatPercent(Settings.Secure.getInt(
++                    container.asContext().getContentResolver(), org.prismos.controls.Home.FLOAT, 0)) > 0;
++        }
++
+         private boolean isAvailable(RecentsViewContainer container) {
+-            return Settings.Global.getInt(
+-                    container.asContext().getContentResolver(),
+-                    Settings.Global.DEVELOPMENT_ENABLE_FREEFORM_WINDOWS_SUPPORT, 0) != 0
+-                    && !DesktopModeStatus.canEnterDesktopMode(container.asContext());
++            if (DesktopModeStatus.canEnterDesktopMode(container.asContext())) return false;
++            boolean developer = Settings.Global.getInt(container.asContext().getContentResolver(),
++                    Settings.Global.DEVELOPMENT_ENABLE_FREEFORM_WINDOWS_SUPPORT, 0) != 0;
++            return developer || (prismFloat(container)
++                    && container.asContext().getPackageManager().hasSystemFeature(
++                            android.content.pm.PackageManager.FEATURE_FREEFORM_WINDOW_MANAGEMENT));
+         }
+     };
+ 
 diff --git a/quickstep/src/com/android/quickstep/util/RectFSpringAnim.java b/quickstep/src/com/android/quickstep/util/RectFSpringAnim.java
 index 568663f44337ce091de11c1ed5f207421297108f..e557f66bc6cc7e89fe417c6f9c85950280d495ff 100644
 --- a/quickstep/src/com/android/quickstep/util/RectFSpringAnim.java
@@ -485,10 +564,10 @@ index f530ac84edafaa3e4bcf252b6f849ab82e1ffab3..06a2d244a62db20efd21d11454e085a6
                  splitSelectTranslationY +
 diff --git a/res/values/prism_home.xml b/res/values/prism_home.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..f0cffd0f4e09b71162fe572df9ecfc9e855503da
+index 0000000000000000000000000000000000000000..be303c1811980df524ed0eed7fa84dcdceac4e12
 --- /dev/null
 +++ b/res/values/prism_home.xml
-@@ -0,0 +1,13 @@
+@@ -0,0 +1,21 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="prism_pin_app">Pin to top of drawer</string>
@@ -501,7 +580,59 @@ index 0000000000000000000000000000000000000000..f0cffd0f4e09b71162fe572df9ecfc9e
 +        <item>Up to 2 × 2 per page</item>
 +        <item>Up to 3 × 3 per page</item>
 +    </string-array>
++    <string name="prism_super">Super Icon</string>
++    <string name="prism_small">Regular · 1 × 1</string>
++    <string name="prism_large">Enlarged · 2 × 2</string>
++    <string name="prism_xxl">XXL · 3 × 3</string>
++    <string name="prism_desktop_size">Home screen size</string>
++    <string name="prism_no_room">Make space to the right and below this item first.</string>
++    <string name="prism_more">Open folder</string>
++    <string name="prism_float">Floating window</string>
 +</resources>
+diff --git a/src/com/android/launcher3/BubbleTextView.java b/src/com/android/launcher3/BubbleTextView.java
+index 0def97e9863834537f026be4eff8198c9056fba4..315161d5e3cddaccaeb104b455c835247bb3cf7b 100644
+--- a/src/com/android/launcher3/BubbleTextView.java
++++ b/src/com/android/launcher3/BubbleTextView.java
+@@ -194,7 +194,8 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
+ 
+     private boolean mLayoutHorizontal;
+     private final boolean mIsRtl;
+-    private final int mIconSize;
++    private final int mRegularIconSize;
++    private int mIconSize;
+ 
+     @ViewDebug.ExportedProperty(category = "launcher")
+     private boolean mHideBadge = false;
+@@ -388,7 +389,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
+         }
+ 
+ 
+-        mIconSize = a.getDimensionPixelSize(R.styleable.BubbleTextView_iconSizeOverride,
++        mRegularIconSize = mIconSize = a.getDimensionPixelSize(R.styleable.BubbleTextView_iconSizeOverride,
+                 defaultIconSize);
+         a.recycle();
+ 
+@@ -1110,7 +1111,19 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
+     @Override
+     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+         int height = MeasureSpec.getSize(heightMeasureSpec);
+-        if (mCenterVertically) {
++        int size = mRegularIconSize;
++        if (mDisplay == DISPLAY_WORKSPACE && getTag() instanceof WorkspaceItemInfo app
++                && app.container == com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP
++                && app.spanX == 2 && app.spanY == 2) {
++            int label = getLineHeight() * getCellSpecMaxTextLineCount() + getCompoundDrawablePadding();
++            int width = MeasureSpec.getSize(widthMeasureSpec) - getPaddingLeft() - getPaddingRight();
++            size = Math.max(size, Math.min(size * 2, Math.min(width, height - label)));
++        }
++        if (size != mIconSize) {
++            mIconSize = size;
++            if (mIcon != null) applyCompoundDrawables(mIcon);
++        }
++        if (mCenterVertically || size != mRegularIconSize) {
+             Paint.FontMetrics fm = getPaint().getFontMetrics();
+             int cellHeightPx = mIconSize + getCompoundDrawablePadding() +
+                     (int) Math.ceil(fm.bottom - fm.top) * getCellSpecMaxTextLineCount();
 diff --git a/src/com/android/launcher3/Hotseat.java b/src/com/android/launcher3/Hotseat.java
 index 1fe1e931af532922420a7862d84bf238d99f2596..e5f863f520d3c9edcc3f47e8a3e7805ca6c2f359 100644
 --- a/src/com/android/launcher3/Hotseat.java
@@ -516,10 +647,17 @@ index 1fe1e931af532922420a7862d84bf238d99f2596..e5f863f520d3c9edcc3f47e8a3e7805c
                  ALPHA_CHANNEL_CHANNELS_COUNT);
          mIconsAlphaChannels.setUpdateVisibility(true);
 diff --git a/src/com/android/launcher3/Launcher.java b/src/com/android/launcher3/Launcher.java
-index 9d3341aa308553b5165417c9c26c497fd9fac67d..fee45006a7a7616742d5dca05b51f0cf7c7a7ba8 100644
+index 9d3341aa308553b5165417c9c26c497fd9fac67d..f91ebd06d9792ed035dfee905e03f63eace77f85 100644
 --- a/src/com/android/launcher3/Launcher.java
 +++ b/src/com/android/launcher3/Launcher.java
-@@ -2811,6 +2811,10 @@ public class Launcher extends StatefulActivity<LauncherState>
+@@ -2805,12 +2805,16 @@ public class Launcher extends StatefulActivity<LauncherState>
+     public Stream<SystemShortcut.Factory> getSupportedShortcuts(ItemInfo itemInfo) {
+         int container = itemInfo.container;
+         if (container == CONTAINER_DESKTOP || container == CONTAINER_HOTSEAT) {
+-            return Stream.of(APP_INFO, WIDGETS, INSTALL, REMOVE);
++            return Stream.of(APP_INFO, WIDGETS, INSTALL, SystemShortcut.PRISM_SIZE, REMOVE);
+         } else if (container == CONTAINER_ALL_APPS || container == CONTAINER_ALL_APPS_PREDICTION) {
+             // TODO(b/444744861): Update private space apps to have its own container.
              boolean isPinnable = itemInfo instanceof ItemInfoWithIcon info
                      && (info.runtimeStatusFlags & FLAG_NOT_PINNABLE) == 0;
              if (isPinnable) {
@@ -530,6 +668,109 @@ index 9d3341aa308553b5165417c9c26c497fd9fac67d..fee45006a7a7616742d5dca05b51f0cf
                  return Stream.of(APP_INFO, WIDGETS, INSTALL, ADD_TO_HOME_SCREEN);
              } else {
                  return Stream.of(APP_INFO, WIDGETS, INSTALL);
+diff --git a/src/com/android/launcher3/PrismSize.java b/src/com/android/launcher3/PrismSize.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..bd09951295f537d8e2bd1a6c3cda134913560af2
+--- /dev/null
++++ b/src/com/android/launcher3/PrismSize.java
+@@ -0,0 +1,65 @@
++package com.android.launcher3;
++
++import android.app.AlertDialog;
++import android.view.View;
++import android.widget.Toast;
++
++import com.android.launcher3.celllayout.CellLayoutLayoutParams;
++import com.android.launcher3.folder.FolderIcon;
++import com.android.launcher3.model.data.ItemInfo;
++
++import org.prismos.controls.Home;
++
++/** Resize in place, keeping the original cell and never displacing a neighbor. */
++public final class PrismSize {
++    private PrismSize() {}
++
++    public static void choose(Launcher launcher, View icon, ItemInfo item) {
++        if (item.id < 0 || icon.getTag() != item || !icon.isAttachedToWindow()) return;
++        boolean folder = icon instanceof FolderIcon;
++        String[] sizes = new String[folder ? 3 : 2];
++        sizes[0] = launcher.getString(R.string.prism_small);
++        sizes[1] = launcher.getString(R.string.prism_large);
++        if (folder) sizes[2] = launcher.getString(R.string.prism_xxl);
++        new AlertDialog.Builder(launcher)
++                .setTitle(folder ? R.string.prism_desktop_size : R.string.prism_super)
++                .setSingleChoiceItems(sizes, item.spanX - 1, (dialog, index) -> {
++                    dialog.dismiss();
++                    if (index + 1 != item.spanX && !resize(launcher, icon, item, index + 1)) {
++                        Toast.makeText(launcher, R.string.prism_no_room, Toast.LENGTH_SHORT).show();
++                    }
++                })
++                .setNegativeButton(android.R.string.cancel, null)
++                .show();
++    }
++
++    private static boolean resize(Launcher launcher, View icon, ItemInfo item, int size) {
++        if (!icon.isAttachedToWindow() || icon.getTag() != item
++                || item.container != LauncherSettings.Favorites.CONTAINER_DESKTOP
++                || !Utilities.isWorkspaceEditAllowed(launcher)
++                || launcher.getDragController().isDragging()
++                || !(icon.getLayoutParams() instanceof CellLayoutLayoutParams lp)
++                || lp.useTmpCoords || !lp.isLockedToGrid) return false;
++        var pos = launcher.getCellPosMapper().mapModelToPresenter(item);
++        CellLayout grid = launcher.getWorkspace().getScreenWithId(pos.screenId);
++        if (grid == null || icon.getParent() != grid.getShortcutsAndWidgets()
++                || pos.cellX != lp.getCellX() || pos.cellY != lp.getCellY()
++                || !Home.fits(pos.cellX, pos.cellY, size, grid.getCountX(), grid.getCountY())) {
++            return false;
++        }
++        grid.markCellsAsUnoccupiedForView(icon);
++        try {
++            if (!grid.isRegionVacant(pos.cellX, pos.cellY, size, size)) return false;
++            launcher.getModelWriter().modifyItemInDatabase(item, item.container, pos.screenId,
++                    pos.cellX, pos.cellY, size, size);
++            item.minSpanX = item.minSpanY = size;
++            lp.cellHSpan = lp.cellVSpan = size;
++        } finally {
++            grid.markCellsAsOccupiedForView(icon);
++        }
++        if (icon instanceof FolderIcon folder) folder.refreshPrismGrid();
++        icon.requestLayout();
++        icon.invalidate();
++        return true;
++    }
++}
+diff --git a/src/com/android/launcher3/Workspace.java b/src/com/android/launcher3/Workspace.java
+index 6e417053a9c5402339a5cb46abd93fae18fa7d3d..e6caa22a870858cc3dae0ee3220fd6af4fbeab33 100644
+--- a/src/com/android/launcher3/Workspace.java
++++ b/src/com/android/launcher3/Workspace.java
+@@ -2014,6 +2014,10 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
+      */
+     @Override
+     public boolean acceptDrop(DragObject d) {
++        if (d.dragInfo.spanX > 1 && (d.dragInfo instanceof WorkspaceItemInfo
++                || d.dragInfo instanceof FolderInfo) && mLauncher.isHotseatLayout(mDropToLayout)) {
++            return false;
++        }
+         // If it's an external drop (e.g. from All Apps), check if it should be accepted
+         CellLayout dropTargetLayout = mDropToLayout;
+         if (d.dragSource != this) {
+@@ -2105,6 +2109,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
+     }
+ 
+     boolean willCreateUserFolder(ItemInfo info, View dropOverView, boolean considerTimeout) {
++        if (info.spanX > 1 || (dropOverView != null
++                && dropOverView.getTag() instanceof ItemInfo target && target.spanX > 1)) return false;
+         if (dropOverView != null) {
+             CellLayoutLayoutParams lp = (CellLayoutLayoutParams) dropOverView.getLayoutParams();
+             if (lp.useTmpCoords && (lp.getTmpCellX() != lp.getCellX()
+@@ -2914,6 +2920,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
+     }
+ 
+     private boolean shouldUseHotseatAsDropLayout(DragObject dragObject) {
++        if (dragObject.dragInfo.spanX > 1 || dragObject.dragInfo.spanY > 1) return false;
+         Hotseat hotseat = mLauncher.getHotseat();
+         if (hotseat == null || !hotseat.isValidDropTarget(dragObject)) {
+             return false;
 diff --git a/src/com/android/launcher3/allapps/ActivityAllAppsContainerView.java b/src/com/android/launcher3/allapps/ActivityAllAppsContainerView.java
 index b5d4b5de847f9ec13a5914d4aac7873c5d715ba2..3247ce9e1614938e48913c75b8774e47c076be1b 100644
 --- a/src/com/android/launcher3/allapps/ActivityAllAppsContainerView.java
@@ -624,10 +865,19 @@ index b0e467f94b91cb86ae5bd4b884d271fbfbcfa417..7b89b37eed0ad5d28e89bd772d4060aa
              if (Flags.enablePrivateSpace()) {
                  position = addPrivateSpaceItems(position);
 diff --git a/src/com/android/launcher3/folder/Folder.java b/src/com/android/launcher3/folder/Folder.java
-index 9d6c625fc458cfae1a063aedada55735a0c4b6ab..72282d3b16b2dc704dfb928fd5bfb46ed12cb8ff 100644
+index 9d6c625fc458cfae1a063aedada55735a0c4b6ab..815afbac37541445ce5bede4028288ebb8271dc1 100644
 --- a/src/com/android/launcher3/folder/Folder.java
 +++ b/src/com/android/launcher3/folder/Folder.java
-@@ -254,6 +254,46 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
+@@ -189,7 +189,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
+      * Checks if {@code o} is an {@link ItemInfo} type that can be placed in folders.
+      */
+     public static boolean willAccept(Object o) {
+-        return o instanceof ItemInfo info && willAcceptItemType(info.itemType);
++        return o instanceof ItemInfo info && info.spanX == 1 && willAcceptItemType(info.itemType);
+     }
+ 
+     private Alarm mReorderAlarm = new Alarm(getContext().getMainLooper());
+@@ -254,6 +254,54 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
  
      private boolean mItemAddedBackToSelfViaIcon = false;
      private boolean mIsEditingName = false;
@@ -652,8 +902,16 @@ index 9d6c625fc458cfae1a063aedada55735a0c4b6ab..72282d3b16b2dc704dfb928fd5bfb46e
 +    private boolean choosePrismGrid(View anchor) {
 +        if (mState != STATE_OPEN || mIsDragInProgress || mIsEditingName || mInfo.id < 0
 +                || !Utilities.isWorkspaceEditAllowed(getContext())) return false;
-+        new android.app.AlertDialog.Builder(getContext())
-+                .setTitle(R.string.prism_folder_grid)
++        var dialogBuilder = new android.app.AlertDialog.Builder(getContext());
++        if (mActivityContext instanceof Launcher launcher && mInfo.container
++                == com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP) {
++            dialogBuilder.setNeutralButton(R.string.prism_desktop_size, (d, which) -> {
++                if (mState != STATE_OPEN || mIsDragInProgress) return;
++                close(false);
++                com.android.launcher3.PrismSize.choose(launcher, mFolderIcon, mInfo);
++            });
++        }
++        dialogBuilder.setTitle(R.string.prism_folder_grid)
 +                .setSingleChoiceItems(R.array.prism_folder_sizes, mPrismGrid, (dialog, choice) -> {
 +                    dialog.dismiss();
 +                    if (choice == mPrismGrid || mState != STATE_OPEN || mIsDragInProgress) return;
@@ -674,7 +932,7 @@ index 9d6c625fc458cfae1a063aedada55735a0c4b6ab..72282d3b16b2dc704dfb928fd5bfb46e
  
      @ViewDebug.ExportedProperty(category = "launcher")
      private boolean mDestroyed;
-@@ -343,6 +383,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
+@@ -343,6 +391,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
          mFolderName.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                  dp.getFolderProfile().getLabelTextSizePx());
          mFolderName.setOnBackKeyListener(this);
@@ -683,7 +941,7 @@ index 9d6c625fc458cfae1a063aedada55735a0c4b6ab..72282d3b16b2dc704dfb928fd5bfb46e
          mFolderName.setOnEditorActionListener(this);
          mFolderName.setSelectAllOnFocus(true);
          mFolderName.setInputType(mFolderName.getInputType()
-@@ -592,6 +634,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
+@@ -592,6 +642,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
  
      void bind(FolderInfo info) {
          mInfo = info;
@@ -691,6 +949,15 @@ index 9d6c625fc458cfae1a063aedada55735a0c4b6ab..72282d3b16b2dc704dfb928fd5bfb46e
          mFromTitle = info.title;
          mFromLabelState = info.getFromLabelState();
          updateItemLocationsInDatabaseBatch(true);
+@@ -1067,7 +1118,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
+ 
+     @Override
+     public boolean acceptDrop(DragObject d) {
+-        return willAcceptItemType(d.dragInfo.itemType);
++        return willAccept(d.dragInfo);
+     }
+ 
+     public void onDragEnter(DragObject d) {
 diff --git a/src/com/android/launcher3/folder/FolderAnimationManager.java b/src/com/android/launcher3/folder/FolderAnimationManager.java
 index 51108768d372a9a9c4fcbc8af44a7121395a7ba8..352323c18dc67a921d13b28d820a56f0c204ee2f 100644
 --- a/src/com/android/launcher3/folder/FolderAnimationManager.java
@@ -733,6 +1000,161 @@ index f7a3da01504092664c1bbe10579e8761e094375b..1d7a44866662f8295416433effd7ca84
                  .setFolderInfo(folder.mInfo)
                  .previewItemsForPage(page, folder.iconsInReadingOrder)
          }
+diff --git a/src/com/android/launcher3/folder/FolderIcon.java b/src/com/android/launcher3/folder/FolderIcon.java
+index c426a7c52f2e0c10ab07ef4ed629a1e16db1d4d3..803f3d35c1b381b78f5aeba5956a63eceb91dcd7 100644
+--- a/src/com/android/launcher3/folder/FolderIcon.java
++++ b/src/com/android/launcher3/folder/FolderIcon.java
+@@ -284,7 +284,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
+     }
+ 
+     private boolean willAcceptItem(ItemInfo item) {
+-        return (willAcceptItemType(item.itemType) && item != mInfo && !mFolder.isOpen());
++        return item.spanX == 1 && willAcceptItemType(item.itemType) && item != mInfo && !mFolder.isOpen();
+     }
+ 
+     public boolean acceptDrop(ItemInfo dragInfo) {
+@@ -594,9 +594,77 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
+     @Override
+     public void setIconVisible(boolean visible) {
+         mBackgroundIsVisible = visible;
++        if (mPrismGrid != null) mPrismGrid.setVisibility(visible ? VISIBLE : INVISIBLE);
+         invalidate();
+     }
+ 
++    private android.widget.LinearLayout mPrismGrid;
++
++    public void refreshPrismGrid() {
++        if (mPrismGrid != null) {
++            removeView(mPrismGrid);
++            mPrismGrid = null;
++        }
++        if (!(mActivity instanceof Launcher) || mInfo == null || mInfo.spanX < 2
++                || mInfo.container != com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP) {
++            return;
++        }
++        final int n = mInfo.spanX;
++        final int unit = mActivity.getDeviceProfile().getWorkspaceProfile().getIconSizePx();
++        var panel = new android.widget.LinearLayout(getContext());
++        panel.setOrientation(android.widget.LinearLayout.VERTICAL);
++        var plate = new android.graphics.drawable.GradientDrawable();
++        boolean dark = (getResources().getConfiguration().uiMode
++                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
++                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
++        plate.setColor(dark ? 0xb32a2a30 : 0xcceeeef4);
++        plate.setCornerRadius(unit * .48f);
++        panel.setBackground(plate);
++        panel.setPadding(unit / 9, unit / 9, unit / 9, unit / 9);
++        var contents = mInfo.getContents();
++        for (int y = 0; y < n; y++) {
++            var row = new android.widget.LinearLayout(getContext());
++            panel.addView(row, new android.widget.LinearLayout.LayoutParams(-1, 0, 1f));
++            for (int x = 0; x < n; x++) {
++                int index = y * n + x;
++                View child;
++                if (index < n * n - 1 && index < contents.size()
++                        && contents.get(index) instanceof WorkspaceItemInfo app
++                        && !app.hasPromiseIconUi()) {
++                    var image = new android.widget.ImageView(getContext());
++                    image.setImageDrawable(app.newIcon(getContext(),
++                            com.android.launcher3.icons.BitmapInfo.FLAG_THEMED));
++                    int inset = unit / 8;
++                    image.setPadding(inset, inset, inset, inset);
++                    image.setTag(app);
++                    image.setContentDescription(app.contentDescription);
++                    image.setOnClickListener(v -> {
++                        if (!isSelected() && contents.contains(app)) {
++                            mActivity.getItemOnClickListener().onClick(v);
++                        }
++                    });
++                    child = image;
++                } else if (index == n * n - 1) {
++                    var more = new android.widget.TextView(getContext());
++                    more.setGravity(android.view.Gravity.CENTER);
++                    more.setText("•••");
++                    more.setTextSize(18);
++                    more.setTextColor(dark ? 0xffffffff : 0xff303038);
++                    more.setContentDescription(getContext().getText(R.string.prism_more));
++                    more.setOnClickListener(v -> performClick());
++                    child = more;
++                } else {
++                    child = new android.widget.Space(getContext());
++                }
++                if (child.isClickable()) child.setOnLongClickListener(v -> performLongClick());
++                row.addView(child, new android.widget.LinearLayout.LayoutParams(0, -1, 1f));
++            }
++        }
++        mPrismGrid = panel;
++        panel.setVisibility(mBackgroundIsVisible ? VISIBLE : INVISIBLE);
++        addView(panel, 0, new FrameLayout.LayoutParams(1, 1, android.view.Gravity.CENTER_HORIZONTAL));
++    }
++
+     public boolean getIconVisible() {
+         return mBackgroundIsVisible;
+     }
+@@ -619,6 +687,10 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
+         super.dispatchDraw(canvas);
+ 
+         if (!mBackgroundIsVisible) return;
++        if (mPrismGrid != null) {
++            drawDot(canvas);
++            return;
++        }
+ 
+         mPreviewItemManager.recomputePreviewDrawingParams();
+ 
+@@ -647,8 +719,13 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
+             iconBounds.top = getPaddingTop();
+             iconBounds.bottom = iconBounds.top + iconSize;
+ 
+-            float iconScale = (float) mBackground.previewSize / iconSize;
+-            Utilities.scaleRectAboutCenter(iconBounds, iconScale);
++            if (mPrismGrid != null) {
++                int right = mPrismGrid.getRight();
++                iconBounds.set(right - iconSize, getPaddingTop(), right, getPaddingTop() + iconSize);
++            } else {
++                float iconScale = (float) mBackground.previewSize / iconSize;
++                Utilities.scaleRectAboutCenter(iconBounds, iconScale);
++            }
+ 
+             // If we are animating to the accepting state, animate the dot out.
+             mDotParams.scale = Math.max(0, mDotScale - mBackground.getAcceptScaleProgress());
+@@ -660,7 +737,19 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
+     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+         boolean shouldCenterIcon = mActivity.getDeviceProfile().getWorkspaceProfile()
+                 .getIconCenterVertically();
+-        if (shouldCenterIcon) {
++        FrameLayout.LayoutParams title = (FrameLayout.LayoutParams) mFolderName.getLayoutParams();
++        var profile = mActivity.getDeviceProfile().getWorkspaceProfile();
++        title.topMargin = profile.getIconSizePx() + profile.getIconDrawablePaddingPx();
++        if (mPrismGrid != null) {
++            int label = mFolderName.getLineHeight() + profile.getIconDrawablePaddingPx();
++            int width = MeasureSpec.getSize(widthMeasureSpec) - getPaddingLeft() - getPaddingRight();
++            int height = MeasureSpec.getSize(heightMeasureSpec);
++            int side = Math.max(1, Math.min(width, height - label));
++            setPadding(getPaddingLeft(), Math.max(0, (height - label - side) / 2), getPaddingRight(), 0);
++            mPrismGrid.getLayoutParams().width = side;
++            mPrismGrid.getLayoutParams().height = side;
++            title.topMargin = side + profile.getIconDrawablePaddingPx();
++        } else if (shouldCenterIcon) {
+             int iconSize = mActivity.getDeviceProfile().getWorkspaceProfile().getIconSizePx();
+             Paint.FontMetrics fm = mFolderName.getPaint().getFontMetrics();
+             int cellHeightPx = iconSize + mFolderName.getCompoundDrawablePadding()
+@@ -703,6 +792,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
+         mPreviewItemManager.updatePreviewItems(animate);
+         mCurrentPreviewItems.clear();
+         mCurrentPreviewItems.addAll(getPreviewItemsOnPage(0));
++        refreshPrismGrid();
+     }
+ 
+     /**
+@@ -710,6 +800,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
+      */
+     public void updatePreviewItems(Predicate<ItemInfo> itemCheck) {
+         mPreviewItemManager.updatePreviewItems(itemCheck);
++        if (mPrismGrid != null) refreshPrismGrid();
+     }
+ 
+     public void onItemsChanged(boolean animate) {
 diff --git a/src/com/android/launcher3/folder/FolderPagedView.java b/src/com/android/launcher3/folder/FolderPagedView.java
 index be52bfc4731f802f365c762799012e89c49d7ab5..c27b842fc2a291daf4d60548b21ea4644dd18a27 100644
 --- a/src/com/android/launcher3/folder/FolderPagedView.java
@@ -750,14 +1172,92 @@ index be52bfc4731f802f365c762799012e89c49d7ab5..c27b842fc2a291daf4d60548b21ea464
      private final ViewCache mViewCache;
  
      private int mAllocatedContentSize;
+diff --git a/src/com/android/launcher3/model/LoaderCursor.kt b/src/com/android/launcher3/model/LoaderCursor.kt
+index e0606b90419fdd065f323d092dab685e34f11abc..2c53b736f695afd97c62bb13fab9264b4d1ab873 100644
+--- a/src/com/android/launcher3/model/LoaderCursor.kt
++++ b/src/com/android/launcher3/model/LoaderCursor.kt
+@@ -15,6 +15,8 @@
+  */
+ package com.android.launcher3.model
+ 
++import com.android.launcher3.LauncherSettings
++
+ import android.content.ContentValues
+ import android.content.Context
+ import android.content.Intent
+@@ -454,6 +456,15 @@ constructor(
+ 
+         val countX = idp.numColumns
+         val countY = idp.numRows
++        // A smaller grid after migration must not discard an otherwise valid icon.
++        if ((item.itemType == LauncherSettings.Favorites.ITEM_TYPE_APPLICATION ||
++                item.itemType == LauncherSettings.Favorites.ITEM_TYPE_FOLDER) &&
++            !org.prismos.controls.Home.fits(item.cellX, item.cellY, item.spanX, countX, countY)) {
++            item.spanX = 1
++            item.spanY = 1
++            item.minSpanX = 1
++            item.minSpanY = 1
++        }
+         if (
+             item.container == CONTAINER_DESKTOP && item.cellX < 0 ||
+                 item.cellY < 0 ||
+diff --git a/src/com/android/launcher3/model/WorkspaceItemProcessor.kt b/src/com/android/launcher3/model/WorkspaceItemProcessor.kt
+index d10f8d17e71695f0fd3a5f8c9b1b194dfc06ca14..4f68648fb64105728fe9c91e6f3f030ca0433a5e 100644
+--- a/src/com/android/launcher3/model/WorkspaceItemProcessor.kt
++++ b/src/com/android/launcher3/model/WorkspaceItemProcessor.kt
+@@ -397,8 +397,13 @@ class WorkspaceItemProcessor(
+             c.applyCommonProperties(info)
+             info.intent = intent
+             info.rank = c.rank
+-            info.spanX = 1
+-            info.spanY = 1
++            val size = if (info.itemType == Favorites.ITEM_TYPE_APPLICATION &&
++                info.container == Favorites.CONTAINER_DESKTOP)
++                org.prismos.controls.Home.span(c.spanX, c.spanY, false) else 1
++            info.spanX = size
++            info.spanY = size
++            info.minSpanX = size
++            info.minSpanY = size
+             info.runtimeStatusFlags = info.runtimeStatusFlags or disabledState
+             if (isSafeMode && !appInfoWrapper.isSystem()) {
+                 info.runtimeStatusFlags =
+@@ -491,8 +496,12 @@ class WorkspaceItemProcessor(
+         c.applyCommonProperties(collection)
+         // Do not trim the folder label, as is was set by the user.
+         collection.title = c.title
+-        collection.spanX = 1
+-        collection.spanY = 1
++        val size = if (collection is FolderInfo && collection.container == Favorites.CONTAINER_DESKTOP)
++            org.prismos.controls.Home.span(c.spanX, c.spanY, true) else 1
++        collection.spanX = size
++        collection.spanY = size
++        collection.minSpanX = size
++        collection.minSpanY = size
+         if (collection is FolderInfo) {
+             collection.options = c.options
+         } else {
 diff --git a/src/com/android/launcher3/popup/SystemShortcut.java b/src/com/android/launcher3/popup/SystemShortcut.java
-index 2bfa140d89fd8890b2c7b0beb2524b53211e2fef..9fa883c99831f159806b15ee2e5006b7d8192041 100644
+index 2bfa140d89fd8890b2c7b0beb2524b53211e2fef..0efd11db8b59514035e3cc52263e5280f18fcd92 100644
 --- a/src/com/android/launcher3/popup/SystemShortcut.java
 +++ b/src/com/android/launcher3/popup/SystemShortcut.java
-@@ -146,6 +146,26 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
+@@ -146,6 +146,40 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
          SystemShortcut<T> getShortcut(T context, ItemInfo itemInfo, @NonNull View originalView);
      }
  
++    public static final Factory<ActivityContext> PRISM_SIZE = (target, info, view) -> {
++        if (!(target instanceof com.android.launcher3.Launcher launcher)
++                || info.container != LauncherSettings.Favorites.CONTAINER_DESKTOP
++                || info.itemType != LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
++                || !com.android.launcher3.Utilities.isWorkspaceEditAllowed(launcher)) return null;
++        return new SystemShortcut<ActivityContext>(R.drawable.ic_pin, R.string.prism_super,
++                target, info, view, false) {
++            @Override public void onClick(View v) {
++                dismissTaskMenuView();
++                com.android.launcher3.PrismSize.choose(launcher, view, info);
++            }
++        };
++    };
++
 +    public static final Factory<ActivityContext> PRISM_PIN = (target, info, view) -> {
 +        if (!(target instanceof com.android.launcher3.Launcher launcher)
 +                || !android.os.Process.myUserHandle().equals(info.user)

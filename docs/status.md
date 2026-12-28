@@ -4,10 +4,10 @@
 
 | V12 | Present in this branch | Still open |
 |---|---|---|
-| 1 Multitasking | Phone Recents styles, preview and per-app Clear all exceptions | Prism Float, File Dock, EdgeGo, clone profiles and independent audio |
+| 1 Multitasking | Phone Recents styles, Clear all exceptions and freeform launch sizes on supported devices | Edge minimization, File Dock, EdgeGo, clone profiles and independent audio |
 | 2 Premium UI | Glass preview, About phone and dock backgrounds, QS panel order, tile corners and volume spring presets | Full shade layouts, notifications, media, volume panel design and Prism Island |
 | 3 Lock screen | Upstream | Depth, parallax, clocks, widgets, AOD, lighting and animations |
-| 4 Launcher | Motion, portrait Recents, open folder grid sizes, drawer columns and pinned favorites | Resizable home-screen folder icons, direct launch, widgets, Super Icons, iOS and One UI drawer layouts |
+| 4 Launcher | Motion, portrait Recents, folder grids, 2 × 2 and 3 × 3 home folders with app shortcuts, 2 × 2 Super Icons, drawer columns and pinned favorites | Folder motion, glass, widgets, iOS and One UI drawer layouts |
 | 5 Gaming | Upstream | GameSpace, metrics, profiles, HAL capability checks and performance tests |
 | 6 Utilities | Upstream Seedvault reference | Validate backup, app lock, weather, phone icons, power menu and build variants |
 | 7 Xiaomi apps | Deferred | Successful baseline boot, authorized packages and rights review first |
@@ -40,6 +40,8 @@ Test portrait paging in both layout directions. Check the running task, dismiss,
 
 ## Folders, favorites and Clear all
 
-* Long-press the title or footer of an open folder. Pick a 2 × 2 or 3 × 3 limit and check page overflow, drag and drop, renaming, rotation and reopening after restart. The desktop icon still occupies one cell.
+* Long-press the title or footer of an open folder. Pick a 2 × 2 or 3 × 3 limit and check page overflow, drag and drop, renaming, rotation and reopening after restart. Choose **Home screen size** for the separate desktop footprint. Test 1 × 1, 2 × 2 and 3 × 3 sizes. Tap an app to launch it or tap the dots for the full folder.
+* Long-press a home screen app and select **Super Icon**. Check both sizes, a blocked expansion, dragging, a launcher restart and grid changes. Resize to one cell before moving it into the dock or a folder.
+* In Studio, open **Recent apps** and select a floating window size. Try a resizable app on a device with freeform enabled. Check cutouts, landscape, a non-resizable app, desktop mode and system defaults. Android can adjust the requested bounds.
 * In Studio, open **App drawer and folders**. Try both column limits and restore the device default. Long-press a personal app in the drawer to pin or unpin it. Check alphabetical order within favorites, search, private space and work profile isolation.
 * In the Recents app menu, choose **Keep when clearing all**. Check that Clear all keeps the app and its split pair, manual swipes still dismiss tasks, and **Include in Clear all** reverses the choice. While any exceptions are saved, Quickstep clears individual task IDs on the current display and leaves desktop groups alone. Android can still reclaim memory.

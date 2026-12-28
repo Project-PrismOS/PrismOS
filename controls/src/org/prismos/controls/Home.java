@@ -5,6 +5,20 @@ public final class Home {
     private Home() {}
     public static final String DRAWER = "prism_drawer_columns";
 
+    public static final String FLOAT = "prism_float_size";
+
+    public static int floatPercent(int choice) {
+        return choice == 1 ? 50 : choice == 2 ? 68 : choice == 3 ? 84 : 0;
+    }
+
+    public static int span(int x, int y, boolean folder) {
+        return x == y && x >= 1 && x <= (folder ? 3 : 2) ? x : 1;
+    }
+
+    public static boolean fits(int x, int y, int size, int columns, int rows) {
+        return size > 0 && x >= 0 && y >= 0 && x <= columns - size && y <= rows - size;
+    }
+
     public static int columns(int stock, int choice) {
         if (choice == 1) return Math.min(stock, 3);
         if (choice == 2) return Math.min(stock, 4);

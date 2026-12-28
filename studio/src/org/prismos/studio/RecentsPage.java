@@ -6,6 +6,7 @@ import android.provider.Settings;
 import android.view.View;
 import android.widget.LinearLayout;
 import org.prismos.controls.Recents;
+import org.prismos.controls.Home;
 
 final class RecentsPage extends View {
     private final StudioActivity host;
@@ -22,8 +23,10 @@ final class RecentsPage extends View {
         sample.addView(host.label(host.getText(R.string.keep_hint), 14, host.secondary));
         readStyle();
         host.choices(Recents.STYLE, R.string.card_style, R.array.recents_styles, reload, this::readStyle);
+        var sizes = host.choices(Home.FLOAT, R.string.float_size, R.array.float_sizes, reload, () -> {});
+        sizes.addView(host.label(host.getText(R.string.float_hint), 14, host.secondary));
         host.body.addView(host.action(R.string.reset, () -> {
-            if (host.write(Recents.STYLE, Recents.STOCK)) reload.run();
+            if (host.write(Recents.STYLE, Recents.STOCK) && host.write(Home.FLOAT, 0)) reload.run();
         }));
     }
 

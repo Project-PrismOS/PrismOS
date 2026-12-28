@@ -6,6 +6,13 @@ import org.prismos.controls.Recents;
 
 public final class ControlsTest {
     public static void main(String[] args) {
+        assert Home.span(2, 2, false) == 2 && Home.span(3, 3, false) == 1;
+        assert Home.span(3, 3, true) == 3 && Home.span(3, 2, true) == 1;
+        assert Home.span(-1, -1, true) == 1 && Home.span(4, 4, true) == 1;
+        assert Home.fits(1, 2, 3, 4, 5) && !Home.fits(2, 2, 3, 4, 5);
+        assert !Home.fits(-1, 0, 2, 5, 5) && !Home.fits(0, 4, 2, 5, 5);
+        assert Home.floatPercent(0) == 0 && Home.floatPercent(-1) == 0;
+        assert Home.floatPercent(1) == 50 && Home.floatPercent(2) == 68 && Home.floatPercent(3) == 84;
         for (int stock = 2; stock <= 9; stock++) {
             assert Home.columns(stock, -1) == stock && Home.columns(stock, 0) == stock;
             assert Home.columns(stock, 1) == Math.min(3, stock);
