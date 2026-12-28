@@ -1,0 +1,32 @@
+# PrismOS
+
+Android 17 · LineageOS 24.0 · `prism-17`
+
+One source manifest for device maintainers. The default checkout selects no phone, SoC, kernel or vendor blobs. Prism uses the existing LineageOS product definitions, so keep the product names and hardware configuration from your device tree. Each target still needs a compatible device port.
+
+## Working on Prism
+
+A regular Git clone of this repository contains the product configuration, Studio, glass renderer, boot artwork and Android patches. Run `python3 tools/check` to check these files offline. [Source status](docs/status.md) tracks the [V12 specification](docs/V12.txt). No system image has been built or booted.
+
+## Preparing Android source
+
+Use a fresh directory on a Linux workstation with Repo, Git LFS, Python 3, a desktop JDK 17 or newer and authenticated Git access to this private repository. Keep credentials out of manifest URLs. A full sync downloads the Android source.
+
+```sh
+repo init -u https://github.com/really-yash/PrismOS.git -b prism-17 --git-lfs
+```
+
+Add your own compatible projects under `.repo/local_manifests/` on that workstation. Reserve `vendor/prism` and `vendor/extra/product.mk` for Prism. The latter is a Repo link, so move any existing custom additions into a separate inherited makefile before syncing.
+
+```sh
+repo sync -c
+python3 vendor/prism/tools/prepare --check
+python3 vendor/prism/tools/prepare
+python3 vendor/prism/tools/check
+```
+
+Preparation checks both patch sets before touching either project. It renders the boot animation locally and applies the Settings and Quickstep changes to the working tree. It does not create commits or launch a build. The Studio package is selected when the Settings integration is present. For a lightweight manifest test, sync only `vendor/prism` and run `tools/check` from that directory. Skip preparation until Settings, Launcher3 and vendor/lineage are available.
+
+Before a later sync, save your edits and run `python3 vendor/prism/tools/prepare --undo`. This reverses the two source patches. Run preparation again after syncing. The generated ZIP is ignored by Git. Move it out of `vendor/prism/artwork/` to restore the upstream animation.
+
+[Upstream inputs](docs/upstream.md) · [Source and test records](docs/verification.md)
