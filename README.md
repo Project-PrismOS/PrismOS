@@ -6,14 +6,14 @@ One source manifest for device maintainers. The default checkout selects no phon
 
 ## Working on Prism
 
-A regular Git clone of this repository contains the product configuration, Studio, glass renderer, boot artwork and Android patches. Run `python3 tools/check` to check these files offline. [Source status](docs/status.md) tracks the [V12 specification](docs/V12.txt). No system image has been built or booted.
+A regular Git clone of this repository contains the product configuration, Studio, glass renderer, [boot animation and download](artwork/README.md) and Android patches. Run `python3 tools/check` to check these files offline. [Source status](docs/status.md) tracks the [V12 specification](docs/V12.txt). No system image has been built or booted.
 
 ## Preparing Android source
 
 Use a fresh directory on a Linux workstation with Repo, Git LFS, Python 3, a desktop JDK 17 or newer and authenticated Git access to this private repository. Keep credentials out of manifest URLs. A full sync downloads the Android source.
 
 ```sh
-repo init -u https://github.com/really-yash/PrismOS.git -b prism-17 --git-lfs
+repo init -u https://github.com/Project-PrismOS/PrismOS.git -b prism-17 --git-lfs
 ```
 
 Add your own compatible projects under `.repo/local_manifests/` on that workstation. Reserve `vendor/prism` and `vendor/extra/product.mk` for Prism. The latter is a Repo link, so move any existing custom additions into a separate inherited makefile before syncing.

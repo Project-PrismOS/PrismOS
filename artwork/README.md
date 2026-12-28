@@ -1,9 +1,20 @@
-# PrismOS boot preview
+# PrismOS Motion
 
-![PrismOS logo with light moving from left to right](PrismOS-boot.webp)
+![PrismOS Motion](PrismOS-boot.webp)
 
-[Open animation](PrismOS-boot.webp?raw=true) · [Download bootanimation.zip](bootanimation.zip?raw=true)
+[Watch the preview](PrismOS-boot.webp?raw=true) · [Download bootanimation.zip](bootanimation.zip?raw=true)
 
-The preview repeats the 2.5-second loop from the Android archive. The animation is 540 × 540 pixels and appears centered on a black background during boot. The size in a browser depends on the display.
+Android plays the logo entrance once, then repeats the light sweep every four seconds until startup finishes. The WebP replays the entire 6.7 seconds. The artwork is centered on black in a 640 × 800 canvas at 60 fps.
 
-This ZIP contains animation frames and the Android playback descriptor. **Do not flash it in recovery.** To test the file without changing your phone, import it in a boot animation previewer. The main source branch regenerates it with `java -Djava.awt.headless=true artwork/Boot.java` from the root of the PrismOS repository.
+**Do not flash this ZIP in recovery.** Open it with a boot animation previewer to test playback.
+
+## Rebuild
+
+Run these commands from the repository root with JDK 17 and Python 3.
+
+```sh
+java -Djava.awt.headless=true artwork/Boot.java
+python3 tools/check
+```
+
+The renderer reads the five PNG layers from `artwork/motion` and writes `artwork/bootanimation.zip`. The Android source preparation script runs it automatically unless you pass `--skip-art`.
