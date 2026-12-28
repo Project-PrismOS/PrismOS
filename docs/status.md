@@ -23,7 +23,7 @@
 | 17 Original Xiaomi packages | Stock providers retained | After baseline boot, test authorized apps and dependencies. No silent substitutes |
 | 18 Prism Motion | Launcher opening duration, return stiffness and damping | Closing duration, easing, geometry, presets, preview, gestures and interruption tests |
 | 19 Brand | Approved monochrome reference | Vector master, asset clearance and remaining brand surfaces |
-| 20 Boot | Silent 150-frame logo sweep and product hook | Display scaling, boot handoff, frame pacing and memory testing |
+| 20 Boot | Five-layer logo entrance, repeating light sweep and product hook | Display scaling, boot handoff, frame pacing and memory testing |
 | 21 Prism Studio | Settings route, material preview, motion controls and reset | More clients, adaptive dashboard, search and the remaining categories |
 | 22 Settings | Entries in three homepage layouts and XML About phone | Full redesign, alternate metadata routes and regression audit |
 | 23 Credits | Logo and two current upstream projects | Confirm founder display name and audit actual donors before release |

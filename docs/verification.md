@@ -24,6 +24,6 @@ For every port, record the feature, original author, licence, public commit URL,
 * Android Repo initialized the private manifest and selectively synced the Prism project. Termux needed a local scratch path for Repo's temporary socket directory. No Android project tree was synced in full.
 * LineageOS source files used in the patch checks matched the pinned Git blobs. Both patches applied, were recognized on a repeat run and reversed on those files.
 * AAPT2 linked the Studio resources and javac checked Studio and Glass against API 35 public stubs. This does not exercise Android 17 Soong, Quickstep compilation, signed permissions or the runtime shader.
-* The host renderer produced a stored ZIP with 150 frames at 60 fps. First and last frames matched byte for byte.
+* The host renderer produced a stored ZIP with 239 PNGs at 60 fps. The last entrance frame and both endpoints of the light sweep matched byte for byte.
 
 Before any release, repeat the checks on the full pinned projects, test the stock fallback, then test Studio on-device in each profile and in battery saver. Confirm the actual system package, launcher, boot animation and Settings routes on each supported target.

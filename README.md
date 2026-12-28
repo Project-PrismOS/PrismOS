@@ -6,14 +6,14 @@ One source manifest for device maintainers. The default checkout selects no phon
 
 ## Working on Prism
 
-A regular Git clone of this repository contains the product configuration, Studio, glass renderer, boot artwork and Android patches. Run `python3 tools/check` to check these files offline. [Source status](docs/status.md) tracks the [V12 specification](docs/V12.txt). No system image has been built or booted.
+A regular Git clone of this repository contains the product configuration, Studio, glass renderer, [boot animation and download](artwork/README.md) and Android patches. Run `python3 tools/check` to check these files offline. [Source status](docs/status.md) tracks the [V12 specification](docs/V12.txt). No system image has been built or booted.
 
 ## Preparing Android source
 
 Use a fresh directory on a Linux workstation with Repo, Git LFS, Python 3, a desktop JDK 17 or newer and authenticated Git access to this private repository. Keep credentials out of manifest URLs. A full sync downloads the Android source.
 
 ```sh
-repo init -u https://github.com/really-yash/PrismOS.git -b prism-17 --git-lfs
+repo init -u https://github.com/Project-PrismOS/PrismOS.git -b prism-17 --git-lfs
 ```
 
 ## Device manifests
@@ -30,7 +30,7 @@ For a supported target, append one option below to the `repo init` command above
 For example, initialize both phones in one workspace with
 
 ```sh
-repo init -u https://github.com/really-yash/PrismOS.git -b prism-17 -m mt6835.xml --git-lfs
+repo init -u https://github.com/Project-PrismOS/PrismOS.git -b prism-17 -m mt6835.xml --git-lfs
 ```
 
 The shared dependencies are MediaTek hardware, vendor SELinux policy, IMS and Xiaomi hardware. Projects follow `mt6835-devs` branch `lineage-24.0` except IMS and Dolby on `android-17-qpr0`. These manifests have been checked at the source level. Compilation and runtime compatibility remain untested, including possible module conflicts between the two cameras.
