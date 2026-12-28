@@ -47,6 +47,31 @@ index 0000000000000000000000000000000000000000..0f1ed197692bf19ac8a6a014acaf445c
 +    <string name="prism_os_name" translatable="false">PrismOS</string>
 +    <string name="prism_credits_title">Credits</string>
 +</resources>
+diff --git a/res/values/themes.xml b/res/values/themes.xml
+index 7422dbc2572ecef87893c5e51365c513813c2de1..e55527bda100cff7e385c5697831a73ded63d9ec 100644
+--- a/res/values/themes.xml
++++ b/res/values/themes.xml
+@@ -32,7 +32,10 @@
+         <item name="android:clipToPadding">false</item>
+         <item name="android:clipChildren">false</item>
+         <item name="preferenceTheme">@style/SettingsPreferenceTheme</item>
+-        <item name="android:listPreferredItemHeight">72dip</item>
++        <item name="android:listPreferredItemHeight">68dp</item>
++        <item name="android:listPreferredItemPaddingStart">20dp</item>
++        <item name="android:listPreferredItemPaddingEnd">20dp</item>
++        <item name="android:dialogCornerRadius">24dp</item>
+         <item name="android:homeAsUpIndicator">@drawable/ic_arrow_back</item>
+         <item name="android:navigationBarColor">@android:color/transparent</item>
+         <item name="android:datePickerDialogTheme">@style/PickerDialogTheme.Settings</item>
+@@ -187,7 +190,7 @@
+     <style name="Theme.Settings.HomeBase" parent="Theme.Settings.NoActionBar">
+         <item name="colorPrimary">@*android:color/primary_device_default_settings_light</item>
+         <item name="colorAccent">@*android:color/accent_device_default_light</item>
+-        <item name="android:listPreferredItemPaddingStart">16dp</item>
++        <item name="android:listPreferredItemPaddingStart">20dp</item>
+         <item name="preferenceTheme">@style/SettingsPreferenceTheme</item>
+ 
+         <!-- action bar, needed for search bar icon tinting -->
 diff --git a/res/xml/my_device_info.xml b/res/xml/my_device_info.xml
 index 9148a9d23f13a53ef0f5cbabd0a5ffa366eff4d5..a23c0663585175d9a0fc089a63d32b0624a20dac 100644
 --- a/res/xml/my_device_info.xml
@@ -143,3 +168,29 @@ index 16335e2de93ce94d723706576af5f47f7de5635a..67aca8f447044fa909e945f563e77eb1
          <com.android.settings.widget.HomepagePreference
              android:fragment="com.android.settings.applications.AppDashboardFragment"
              android:icon="@drawable/ic_homepage_apps"
+diff --git a/src/com/android/settings/widget/HomepagePreference.java b/src/com/android/settings/widget/HomepagePreference.java
+index 77101e537e74ddc013fc7b8bbc41b5d8b427819a..6bf34a38760076744a184ed8e635384f67cc39bc 100644
+--- a/src/com/android/settings/widget/HomepagePreference.java
++++ b/src/com/android/settings/widget/HomepagePreference.java
+@@ -57,6 +57,21 @@ public class HomepagePreference extends Preference implements
+     public void onBindViewHolder(PreferenceViewHolder holder) {
+         super.onBindViewHolder(holder);
+         mHelper.onBindViewHolder(holder);
++        // Keep the row layout, original ripple, restrictions and search targets.
++        android.view.View row = holder.itemView;
++        android.widget.TextView title = row.findViewById(android.R.id.title);
++        android.widget.TextView summary = row.findViewById(android.R.id.summary);
++        if (title != null) {
++            title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
++            title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 17);
++            title.setLetterSpacing(-0.01f);
++        }
++        if (summary != null) {
++            summary.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
++            summary.setLineSpacing(0, 1.08f);
++        }
++        int min = Math.round(68 * row.getResources().getDisplayMetrics().density);
++        row.setMinimumHeight(Math.max(min, row.getMinimumHeight()));
+     }
+ 
+     @Override
