@@ -2,7 +2,7 @@
 
 Android 17 · LineageOS 24.0 · `prism-17`
 
-One source manifest for device maintainers. The default checkout selects no phone, SoC, kernel or vendor blobs. Prism uses the existing LineageOS product definitions, so keep the product names and hardware configuration from your device tree. Each target still needs a compatible device port.
+One source manifest for device maintainers. The default checkout selects no phone, SoC, kernel or vendor blobs. Prism uses the existing LineageOS product definitions, so keep the product names and hardware configuration from your device tree. Each target still needs a compatible device port. For Xiaomi air and tornado, see [the optional device manifests](#device-manifests).
 
 ## Working on Prism
 
@@ -16,7 +16,26 @@ Use a fresh directory on a Linux workstation with Repo, Git LFS, Python 3, a des
 repo init -u https://github.com/really-yash/PrismOS.git -b prism-17 --git-lfs
 ```
 
-Add your own compatible projects under `.repo/local_manifests/` on that workstation. Reserve `vendor/prism` and `vendor/extra/product.mk` for Prism. The latter is a Repo link, so move any existing custom additions into a separate inherited makefile before syncing.
+## Device manifests
+
+For a supported target, append one option below to the `repo init` command above. Existing checkouts can rerun initialization with the same URL and branch plus the chosen option before syncing. Use separate clean checkouts to test each phone when possible.
+
+| Selection | Option | Additional projects |
+|---|---|---|
+| Generic | `-m default.xml` | None |
+| Xiaomi air | `-m air.xml` | 11, including kernel source, modules, Mi Camera and Dolby |
+| Xiaomi tornado | `-m tornado.xml` | 9, including the prebuilt kernel, headers and Mi Camera |
+| Both phones | `-m mt6835.xml` | 16, sharing the four common projects |
+
+For example, initialize both phones in one workspace with
+
+```sh
+repo init -u https://github.com/really-yash/PrismOS.git -b prism-17 -m mt6835.xml --git-lfs
+```
+
+The shared dependencies are MediaTek hardware, vendor SELinux policy, IMS and Xiaomi hardware. Projects follow `mt6835-devs` branch `lineage-24.0` except IMS and Dolby on `android-17-qpr0`. These manifests have been checked at the source level. Compilation and runtime compatibility remain untested, including possible module conflicts between the two cameras.
+
+Do not clone over paths supplied by your selected manifest or duplicate them in local manifests. For other targets, add compatible projects under `.repo/local_manifests/` on your workstation. Reserve `vendor/prism` and `vendor/extra/product.mk` for Prism. The latter is a Repo link, so move any existing custom additions into a separate inherited makefile before syncing.
 
 ```sh
 repo sync -c

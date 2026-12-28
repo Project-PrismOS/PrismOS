@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <project path="device/xiaomi/tornado" name="mt6835-devs/android_device_xiaomi_tornado"
+           revision="refs/heads/lineage-24.0" />
+  <project path="vendor/xiaomi/tornado" name="mt6835-devs/android_vendor_xiaomi_tornado"
+           revision="refs/heads/lineage-24.0" />
+  <project path="device/xiaomi/tornado-kernel" name="mt6835-devs/android_device_xiaomi_tornado-kernel"
+           revision="refs/heads/lineage-24.0" />
+  <project path="device/xiaomi/tornado-micam" name="mt6835-devs/android_device_xiaomi_tornado-micam"
+           revision="refs/heads/lineage-24.0" />
+  <project path="vendor/xiaomi/tornado-micam" name="mt6835-devs/android_vendor_xiaomi_tornado-micam"
+           revision="refs/heads/lineage-24.0" />
+</manifest>

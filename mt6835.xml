@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <include name="default.xml" />
+  <include name="snippets/mt6835-common.xml" />
+  <include name="snippets/mt6835-air.xml" />
+  <include name="snippets/mt6835-tornado.xml" />
+</manifest>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <project path="hardware/mediatek" name="mt6835-devs/android_hardware_mediatek"
+           revision="refs/heads/lineage-24.0" />
+  <project path="device/mediatek/sepolicy_vndr" name="mt6835-devs/android_device_mediatek_sepolicy_vndr"
+           revision="refs/heads/lineage-24.0" />
+  <project path="vendor/mediatek/ims" name="mt6835-devs/android_vendor_mediatek_ims"
+           revision="refs/heads/android-17-qpr0" />
+  <project path="hardware/xiaomi" name="mt6835-devs/android_hardware_xiaomi"
+           revision="refs/heads/lineage-24.0" />
+</manifest>

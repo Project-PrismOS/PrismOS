@@ -35,6 +35,34 @@ for n in items:
     if n.tag == "project" and n.get("path") == "vendor/prism":
         require(n.find("linkfile[@src='product.mk'][@dest='vendor/extra/product.mk']") is not None,
                 "Missing product link")
+def device_paths(manifest):
+    paths = {}
+    for node in nodes(manifest + ".xml"):
+        if node.tag != "project" or not node.get("name").startswith("mt6835-devs/"):
+            continue
+        path = node.get("path")
+        require(path not in paths and path not in projects, "Duplicate device path " + path)
+        require(node.get("name") == "mt6835-devs/android_" + path.replace("/", "_"), path)
+        branch = "android-17-qpr0" if path in ("vendor/mediatek/ims", "hardware/dolby") else "lineage-24.0"
+        require(node.get("revision") == "refs/heads/" + branch, "Wrong branch for " + path)
+        paths[path] = node.get("name")
+    return set(paths)
+
+
+require(not device_paths("default"), "Keep the base device independent")
+common = {"hardware/mediatek", "device/mediatek/sepolicy_vndr", "vendor/mediatek/ims", "hardware/xiaomi"}
+air, tornado = device_paths("air"), device_paths("tornado")
+for model, selected, other in (("air", air, tornado), ("tornado", tornado, air)):
+    for partition in ("device", "vendor"):
+        for suffix in ("", "-micam"):
+            path = f"{partition}/xiaomi/{model}{suffix}"
+            require(path in selected and path not in other, path)
+require(air & tornado == common, "Shared hardware mismatch")
+require({"kernel/xiaomi/mt6835", "kernel/xiaomi/mt6835-modules", "hardware/dolby"} <= air, "air")
+require("device/xiaomi/tornado-kernel" in tornado, "tornado kernel")
+require(device_paths("mt6835") == air | tornado, "Incomplete combined manifest")
+print(f"Verified optional device manifests for air ({len(air)}), tornado ({len(tornado)}) and both ({len(air | tornado)})")
+
 for p in (root / "studio").rglob("*.xml"):
     ET.parse(p)
 studio = (root / "studio/src/org/prismos/studio/StudioActivity.java").read_text()
