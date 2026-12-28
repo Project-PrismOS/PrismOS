@@ -2,10 +2,20 @@ import java.util.Arrays;
 import org.prismos.controls.Centre;
 import org.prismos.controls.Motion;
 import org.prismos.controls.Home;
+import org.prismos.controls.Shelf;
 import org.prismos.controls.Recents;
 
 public final class ControlsTest {
     public static void main(String[] args) {
+        var files = Shelf.read("first\nsecond\nfirst\n\n");
+        assert files.equals(Arrays.asList("first", "second"));
+        assert !Shelf.add(files, "invalid\nuri");
+        for (int i = 2; i < Shelf.LIMIT; i++) assert Shelf.add(files, "document-" + i);
+        assert Shelf.add(files, "second") && !Shelf.add(files, "overflow");
+        assert Shelf.read(String.join("\n", files) + "\nextra").equals(files);
+        files.remove("first");
+        assert Shelf.add(files, "replacement") && files.get(0).equals("second");
+        assert Shelf.read("").isEmpty();
         assert !Home.allowDrop(true, false);
         assert Home.allowDrop(true, true) && Home.allowDrop(false, false);
         assert Home.folderStiffness(0, 380f) == 380f && Home.folderDamping(-1, .8f) == .8f;
@@ -62,6 +72,6 @@ public final class ControlsTest {
                 last = y;
             }
         }
-        System.out.println("Folder, drawer, Recents, motion and Control Centre policies passed");
+        System.out.println("EdgeGo, folder, drawer, Recents, motion and Control Centre policies passed");
     }
 }

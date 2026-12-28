@@ -29,6 +29,8 @@ final class Dashboard {
                 R.string.panel_order, R.string.tile_shape, R.string.volume_motion);
         d.card(R.string.drawer, R.string.drawer_summary, drawer, R.string.drawer_columns,
                 R.string.pin_hint, R.string.folder_hint, R.string.lock_folders, R.string.folder_motion);
+        d.card(R.string.edgego, R.string.edge_detail,
+                () -> p.startActivity(EdgeActivity.intent(p)), R.string.file_dock, R.string.favorites);
         d.card(R.string.recents, R.string.recents_detail, recents, R.string.card_style,
                 R.string.stack, R.string.recents_note, R.string.keep_hint, R.string.float_size);
         d.card(R.string.motion, R.string.motion_desc, motion,

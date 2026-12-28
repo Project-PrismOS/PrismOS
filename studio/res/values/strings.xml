@@ -110,4 +110,29 @@
     <string-array name="folder_curves">
         <item>Launcher default</item><item>Smooth</item><item>Spring</item>
     </string-array>
+    <style name="EdgePanel" parent="StudioTheme">
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.26</item>
+        <item name="android:windowCloseOnTouchOutside">true</item>
+    </style>
+    <string name="edgego">EdgeGo</string>
+    <string name="edge_detail">Favorite apps and File Dock</string>
+    <string name="favorites">Favorite apps</string>
+    <string name="file_dock">File Dock</string>
+    <string name="pick_apps">Choose apps</string>
+    <string name="pick_files">Add files</string>
+    <string name="edge_side">Show on the left</string>
+    <string name="edge_tile">Add to Quick Settings</string>
+    <string name="edge_tile_error">Add EdgeGo from the Quick Settings editor.</string>
+    <string name="file_hint">Tap a file for options or drag it into another app. Removing it from the dock keeps the original.</string>
+    <string name="dock_remove">Remove from dock</string>
+    <string name="dock_open">Open</string>
+    <string name="dock_share">Share</string>
+    <string name="dock_limit">You can keep up to %1$d items in this section.</string>
+    <string name="file_missing">File unavailable</string>
+    <string name="grant_failed">Could not keep access to this file. Try a different provider.</string>
+    <string name="close_edge">Close panel</string>
 </resources>

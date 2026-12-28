@@ -13,7 +13,7 @@
                   revision="39b0e18717003d60942340aa9de88c89c1103424" upstream="refs/heads/lineage-24.0" />
 
   <remote name="prism" fetch="https://github.com/Project-PrismOS" />
-  <project name="PrismOS" path="vendor/prism" remote="prism" revision="refs/heads/prism-17-next">
+  <project name="PrismOS" path="vendor/prism" remote="prism" revision="refs/heads/prism-17-stage6">
     <linkfile src="product.mk" dest="vendor/extra/product.mk" />
   </project>
 </manifest>

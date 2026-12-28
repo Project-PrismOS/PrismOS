@@ -4,7 +4,7 @@
 
 | V12 | Present in this branch | Still open |
 |---|---|---|
-| 1 Multitasking | Phone Recents styles, Clear all exceptions and freeform launch sizes on supported devices | Edge minimization, File Dock, EdgeGo, clone profiles and independent audio |
+| 1 Multitasking | Recents, Clear all exceptions, freeform launch sizes, EdgeGo panel and File Dock | Edge minimization, sidebar gesture, clone profiles and independent audio |
 | 2 Premium UI | Glass preview, About phone and dock backgrounds, QS panel order, tile corners and volume spring presets | Full shade layouts, notifications, media, volume panel design and Prism Island |
 | 3 Lock screen | Upstream | Depth, parallax, clocks, widgets, AOD, lighting and animations |
 | 4 Launcher | Motion, portrait Recents, folder grids, 2 × 2 and 3 × 3 home folders with app shortcuts, 2 × 2 Super Icons, drawer favorites, folder motion, folder glass, drag protection and one-app folders | Gesture testing, widgets, iOS and One UI drawer layouts |
@@ -37,12 +37,18 @@ These stages group the outstanding items in the table. Source checks cover only 
 
 | Stage | Work remaining |
 |---|---|
-| 6 · Multitasking and launcher | File Dock, EdgeGo, edge minimization, clone profiles, app audio, widgets and the remaining drawer layouts |
+| 6 · Multitasking and launcher | EdgeGo gesture, file transfer tests, edge minimization, clone profiles, app audio, widgets and the remaining drawer layouts |
 | 7 · System UI | Notification shade, full panel layouts, media and volume controls, Prism Island, status bar and glass integration |
 | 8 · Lock screen | Clock styles, wallpaper depth, widgets, lighting and always-on display |
 | 9 · Apps and utilities | Gaming, utilities, backup, phone and contacts, donor reviews and authorized app integration after baseline boot |
 | 10 · Setup and design | Provisioning, Settings and Studio coverage, search, credits, branding and motion review |
 | 11 · Device validation | Boot and regression testing, accessibility, performance, security, OTA and release checks |
+
+## EdgeGo and File Dock
+
+In Prism Studio, open **EdgeGo**. Choose up to 12 personal apps and 12 documents. Switch sides and add the panel to Quick Settings. The tile requests unlock before opening the panel. No always-on overlay or edge swipe is installed.
+
+On a device, verify that service binding, unlock and user switching keep each profile separate. Check that selections survive a restart. Test open, share and dragging to another app that accepts files. Removing an entry releases the persisted read grant and leaves the original file intact. Check removal with an offline provider and a revoked grant.
 
 ## Quickstep checks for maintainers
 

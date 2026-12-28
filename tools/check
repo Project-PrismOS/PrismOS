@@ -78,9 +78,18 @@ for key in ("Centre.LAYOUT", "Centre.SHAPE", "Centre.VOLUME"):
 for patch in (systemui, motion):
     require('"PrismControls"' in patch, "Missing shared controls dependency")
 routes = (root / "patches/settings.patch").read_text()
-for tag in ET.parse(root / "studio/AndroidManifest.xml").iter("activity"):
-    activity = tag.get("{http://schemas.android.com/apk/res/android}name")
-    require("org.prismos.studio" + activity in routes, "Missing Settings route " + activity)
+manifest = ET.parse(root / "studio/AndroidManifest.xml")
+android = "{http://schemas.android.com/apk/res/android}"
+activities = {tag.get(android + "name"): tag for tag in manifest.iter("activity")}
+for activity in (".StudioActivity", ".CreditsActivity"):
+    require(activity in activities and "org.prismos.studio" + activity in routes,
+            "Missing Settings route " + activity)
+require(activities[".EdgeActivity"].get(android + "exported") == "false", "Private EdgeGo panel")
+tile = next(tag for tag in manifest.iter("service") if tag.get(android + "name") == ".EdgeTile")
+require(tile.get(android + "permission") == "android.permission.BIND_QUICK_SETTINGS_TILE"
+        and tile.get(android + "exported") == "true"
+        and any(tag.get(android + "name") == "android.service.quicksettings.action.QS_TILE"
+                for tag in tile.iter("action")), "Missing or unprotected EdgeGo tile")
 for p in (root / "patches").glob("*.patch"):
     for path in re.findall(r"^\+\+\+ b/(.+)$", p.read_text(), re.M):
         require((path.startswith(("packages/SystemUI/", "res/", "quickstep/", "src/com/android/launcher3/")) or path in ("Android.bp", "src/com/android/settings/widget/HomepagePreference.java")) and ".." not in Path(path).parts,

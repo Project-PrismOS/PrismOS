@@ -1,8 +1,8 @@
 # PrismOS
 
-Android 17 · LineageOS 24.0 · `prism-17-next`
+Android 17 · LineageOS 24.0 · `prism-17-stage6`
 
-This development branch keeps the existing `prism-17` test checkout independent. Use a fresh directory. The default checkout selects no phone, SoC, kernel or vendor blobs. Prism uses the existing LineageOS product definitions, so keep the product names and hardware configuration from your device tree. Each target still needs a compatible device port. For Xiaomi air and tornado, see [the optional device manifests](#device-manifests).
+This branch includes EdgeGo and File Dock. It leaves the `prism-17-next` build branch unchanged. Use a fresh directory. The default checkout selects no phone, SoC, kernel or vendor blobs. Prism uses the existing LineageOS product definitions, so keep the product names and hardware configuration from your device tree. Each target still needs a compatible device port. For Xiaomi air and tornado, see [the optional device manifests](#device-manifests).
 
 ## Working on Prism
 
@@ -13,7 +13,7 @@ A regular Git clone of this repository contains the product configuration, Studi
 Use a fresh directory on a Linux workstation with Repo, Git LFS, Python 3, a desktop JDK 17 or newer and authenticated Git access to this private repository. Keep credentials out of manifest URLs. A full sync downloads the Android source.
 
 ```sh
-repo init -u https://github.com/Project-PrismOS/PrismOS.git -b prism-17-next --git-lfs
+repo init -u https://github.com/Project-PrismOS/PrismOS.git -b prism-17-stage6 --git-lfs
 ```
 
 ## Device manifests
@@ -30,7 +30,7 @@ For a supported target, append one option below to the `repo init` command above
 For example, initialize both phones in one workspace with
 
 ```sh
-repo init -u https://github.com/Project-PrismOS/PrismOS.git -b prism-17-next -m mt6835.xml --git-lfs
+repo init -u https://github.com/Project-PrismOS/PrismOS.git -b prism-17-stage6 -m mt6835.xml --git-lfs
 ```
 
 The shared dependencies are MediaTek hardware, vendor SELinux policy, IMS and Xiaomi hardware. Projects follow `mt6835-devs` branch `lineage-24.0` except IMS and Dolby on `android-17-qpr0`. These manifests have been checked at the source level. Compilation and runtime compatibility remain untested, including possible module conflicts between the two cameras.
