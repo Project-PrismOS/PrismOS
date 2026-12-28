@@ -28,7 +28,7 @@ final class Dashboard {
         d.card(R.string.centre, R.string.centre_detail, centre,
                 R.string.panel_order, R.string.tile_shape, R.string.volume_motion);
         d.card(R.string.drawer, R.string.drawer_summary, drawer, R.string.drawer_columns,
-                R.string.pin_hint, R.string.folder_hint);
+                R.string.pin_hint, R.string.folder_hint, R.string.lock_folders, R.string.folder_motion);
         d.card(R.string.recents, R.string.recents_detail, recents, R.string.card_style,
                 R.string.stack, R.string.recents_note, R.string.keep_hint, R.string.float_size);
         d.card(R.string.motion, R.string.motion_desc, motion,
@@ -45,7 +45,7 @@ final class Dashboard {
                 () -> p.startActivity(new Intent(p, CreditsActivity.class)));
         d.card(R.string.glass, R.string.customize, glass, R.string.intensity, R.string.blur,
                 R.string.refraction, R.string.tint, R.string.edge, R.string.quality,
-                R.string.glass_settings, R.string.glass_launcher);
+                R.string.glass_settings, R.string.glass_launcher, R.string.glass_folders);
         d.filter("");
     }
 

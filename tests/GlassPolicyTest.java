@@ -12,6 +12,8 @@ public class GlassPolicyTest {
                 else assert amount == Math.min(100, value) / 100f;
             }
         }
+        assert GlassPolicy.FOLDERS != GlassPolicy.DOCK;
+        assert !GlassPolicy.FOLDERS_ENABLED.equals(GlassPolicy.DOCK_ENABLED);
         assert GlassPolicy.blurLimit(2, true) == 12;
         assert GlassPolicy.blurLimit(0, false) == 12;
         assert GlassPolicy.blurLimit(1, false) == 32;

@@ -7,7 +7,7 @@
 | 1 Multitasking | Phone Recents styles, Clear all exceptions and freeform launch sizes on supported devices | Edge minimization, File Dock, EdgeGo, clone profiles and independent audio |
 | 2 Premium UI | Glass preview, About phone and dock backgrounds, QS panel order, tile corners and volume spring presets | Full shade layouts, notifications, media, volume panel design and Prism Island |
 | 3 Lock screen | Upstream | Depth, parallax, clocks, widgets, AOD, lighting and animations |
-| 4 Launcher | Motion, portrait Recents, folder grids, 2 × 2 and 3 × 3 home folders with app shortcuts, 2 × 2 Super Icons, drawer columns and pinned favorites | Folder motion, glass, widgets, iOS and One UI drawer layouts |
+| 4 Launcher | Motion, portrait Recents, folder grids, 2 × 2 and 3 × 3 home folders with app shortcuts, 2 × 2 Super Icons, drawer favorites, folder motion, folder glass, drag protection and one-app folders | Gesture testing, widgets, iOS and One UI drawer layouts |
 | 5 Gaming | Upstream | GameSpace, metrics, profiles, HAL capability checks and performance tests |
 | 6 Utilities | Upstream Seedvault reference | Validate backup, app lock, weather, phone icons, power menu and build variants |
 | 7 Xiaomi apps | Deferred | Successful baseline boot, authorized packages and rights review first |
@@ -17,7 +17,7 @@
 | 11 Setup | Original setup remains | Two-screen welcome, provisioning, accessibility and ownership checks on both variants |
 | 12 Phone and contacts | Upstream | Verify donor, calling UI, multi-SIM, IMS, emergency and routing tests |
 | 13 Miscellaneous | No changes to integrity checks | Verify project identity and review compatible utilities |
-| 14 Prism Glass | Shared renderer, Studio preview, per-user quality, supported-client switches for Settings and Launcher, low RAM cap and power/contrast fallback | Validate shader on hardware, integrate SystemUI and benchmark |
+| 14 Prism Glass | Shared renderer, Studio preview, per-user quality, separate Settings, dock and folder switches, low RAM cap and power/contrast fallback | Validate shader on hardware, integrate SystemUI and benchmark |
 | 15 Source review | Provenance and patch checks | Verify individual donor commits, licences and dependencies before porting |
 | 16 Quality | Source checks and reversible patches | Boot, enforcing policy, stability, privacy, accessibility, OTA, power and frame timing |
 | 17 Original Xiaomi packages | Stock providers retained | After baseline boot, test authorized apps and dependencies. No silent substitutes |
@@ -31,12 +31,31 @@
 
 The first runtime gate is a clean boot on a maintainer-selected target using the shared product. Record the exact device revisions separately. An unsupported effect must fall back to standard rendering. Keep security, ownership verification, media providers and hardware protections intact.
 
+## Six remaining stages
+
+These stages group the outstanding items in the table. Source checks cover only part of each stage. The first device boot is still pending.
+
+| Stage | Work remaining |
+|---|---|
+| 6 · Multitasking and launcher | File Dock, EdgeGo, edge minimization, clone profiles, app audio, widgets and the remaining drawer layouts |
+| 7 · System UI | Notification shade, full panel layouts, media and volume controls, Prism Island, status bar and glass integration |
+| 8 · Lock screen | Clock styles, wallpaper depth, widgets, lighting and always-on display |
+| 9 · Apps and utilities | Gaming, utilities, backup, phone and contacts, donor reviews and authorized app integration after baseline boot |
+| 10 · Setup and design | Provisioning, Settings and Studio coverage, search, credits, branding and motion review |
+| 11 · Device validation | Boot and regression testing, accessibility, performance, security, OTA and release checks |
+
 ## Quickstep checks for maintainers
 
 In Prism Studio, open **Recent apps** and switch between Stock, Stacked, Compact and Lifted. Stacked hides Screenshot and removes the leading gap before Split. Check that switching back restores both. Compact and Lifted are original variants. OxygenOS and Kami parity is still open.
 
 Test portrait paging in both layout directions. Check the running task, dismiss, Clear all, split selection, rotation, tablet grid and app launch. The running surface keeps its own transform while live. Test **Fluid motion** with an icon, a widget and an app launched from a notification. Check the fallback close duration separately from spring returns and repeat with animations disabled.
 
+
+## Folder acceptance checks
+
+* Turn on glass in Studio and enable **Launcher · Folders**. Check the open panel and enlarged folder icons with different wallpaper palettes. The effect uses a generated palette layer. Test the fallback with Battery Saver and high contrast.
+* In **App drawer and folders**, test each motion setting. With **Keep apps inside folders** on by default, reorder within a folder, then drag outside or fling toward Remove. The item should return to its original rank. Check a one-app folder, pagination and a cancelled drag.
+* Turn protection off to move an app out. Check that a one-app folder keeps its name, span and only app after restarting the launcher. Moving the last app out should remove the empty folder.
 
 ## Folders, favorites and Clear all
 

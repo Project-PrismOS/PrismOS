@@ -5,6 +5,21 @@ public final class Home {
     private Home() {}
     public static final String DRAWER = "prism_drawer_columns";
 
+    public static final String LOCK_FOLDERS = "prism_folder_lock";
+    public static final String FOLDER_MOTION = "prism_folder_motion";
+
+    public static boolean allowDrop(boolean locked, boolean sameFolder) {
+        return !locked || sameFolder;
+    }
+
+    public static float folderStiffness(int motion, float original) {
+        return motion == 1 ? 425f : motion == 2 ? 560f : original;
+    }
+
+    public static float folderDamping(int motion, float original) {
+        return motion == 1 ? .91f : motion == 2 ? .77f : original;
+    }
+
     public static final String FLOAT = "prism_float_size";
 
     public static int floatPercent(int choice) {

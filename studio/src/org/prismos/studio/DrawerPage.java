@@ -21,6 +21,18 @@ final class DrawerPage extends View {
         sample.addView(host.label(host.getText(R.string.drawer_hint), 14, host.secondary));
         read();
         host.choices(Home.DRAWER, R.string.drawer_columns, R.array.drawer_sizes, reload, this::read);
+        LinearLayout guard = host.group();
+        android.widget.Switch lock = new android.widget.Switch(host);
+        lock.setText(R.string.lock_folders);
+        lock.setTextSize(16);
+        lock.setMinHeight(host.dp(52));
+        lock.setChecked(Settings.Secure.getInt(host.getContentResolver(), Home.LOCK_FOLDERS, 1) != 0);
+        lock.setOnClickListener(v -> {
+            if (!host.write(Home.LOCK_FOLDERS, lock.isChecked() ? 1 : 0)) lock.toggle();
+        });
+        guard.addView(lock);
+        guard.addView(host.label(host.getText(R.string.lock_hint), 14, host.secondary));
+        host.choices(Home.FOLDER_MOTION, R.string.folder_motion, R.array.folder_curves, reload, () -> {});
         LinearLayout tips = host.group();
         tips.addView(host.label(host.getText(R.string.pin_hint), 15, host.ink));
         var folder = host.label(host.getText(R.string.folder_hint), 15, host.ink);

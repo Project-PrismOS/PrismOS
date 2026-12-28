@@ -2,10 +2,12 @@ package org.prismos.glass;
 
 /** Per-user Prism material. Optional clients may opt out but cannot turn on a disabled material. */
 public final class GlassPolicy {
-    public static final int STUDIO = 0, SETTINGS = 1, DOCK = 2;
+    public static final int STUDIO = 0, SETTINGS = 1, DOCK = 2, FOLDERS = 3;
     public static final String QUALITY = "prism_glass_quality";
     public static final String SETTINGS_ENABLED = "prism_glass_settings";
     public static final String DOCK_ENABLED = "prism_glass_dock";
+
+    public static final String FOLDERS_ENABLED = "prism_glass_folders";
 
     private GlassPolicy() {}
 

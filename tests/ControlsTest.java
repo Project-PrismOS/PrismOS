@@ -6,6 +6,14 @@ import org.prismos.controls.Recents;
 
 public final class ControlsTest {
     public static void main(String[] args) {
+        assert !Home.allowDrop(true, false);
+        assert Home.allowDrop(true, true) && Home.allowDrop(false, false);
+        assert Home.folderStiffness(0, 380f) == 380f && Home.folderDamping(-1, .8f) == .8f;
+        for (int motion = 1; motion <= 2; motion++) {
+            assert Home.folderStiffness(motion, 0) > 0;
+            float damping = Home.folderDamping(motion, 0);
+            assert damping > 0 && damping < 1;
+        }
         assert Home.span(2, 2, false) == 2 && Home.span(3, 3, false) == 1;
         assert Home.span(3, 3, true) == 3 && Home.span(3, 2, true) == 1;
         assert Home.span(-1, -1, true) == 1 && Home.span(4, 4, true) == 1;

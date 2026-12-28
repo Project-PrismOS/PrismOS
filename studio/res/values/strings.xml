@@ -103,4 +103,11 @@
     <string-array name="float_sizes">
         <item>System default</item><item>Compact</item><item>Balanced</item><item>Large</item>
     </string-array>
+    <string name="glass_folders">Launcher · Folders</string>
+    <string name="lock_folders">Keep apps inside folders</string>
+    <string name="lock_hint">Reorder apps inside a folder. Turn this off to drag an app out. Folders stay on your home screen even with just one app.</string>
+    <string name="folder_motion">Folder motion</string>
+    <string-array name="folder_curves">
+        <item>Launcher default</item><item>Smooth</item><item>Spring</item>
+    </string-array>
 </resources>

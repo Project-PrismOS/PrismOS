@@ -34,6 +34,16 @@ public final class GlassBackground extends Drawable implements View.OnAttachStat
         if (view.isAttachedToWindow()) drawable.onViewAttachedToWindow(view);
     }
 
+    /** Composite with Launcher’s own shape and keep its animation drawable intact. */
+    public static Drawable folderLayer(View host) {
+        if (Build.VERSION.SDK_INT < 33) return new android.graphics.drawable.ColorDrawable(0);
+        GlassBackground layer = new GlassBackground(host, GlassPolicy.FOLDERS);
+        layer.setAlpha(176);
+        host.addOnAttachStateChangeListener(layer);
+        if (host.isAttachedToWindow()) layer.onViewAttachedToWindow(host);
+        return layer;
+    }
+
     private GlassBackground(View view, int client) {
         host = view;
         this.client = client;
