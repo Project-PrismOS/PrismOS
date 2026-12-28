@@ -46,7 +46,7 @@ class Boot {
                     double center = -160 + (SIZE + 320) * n / (double)(FRAMES - 1);
                     for (int x = 0; x < SIZE; x++) {
                         double d = (x - center) / 47;
-                        double white = 203 + 52 * Math.exp(-0.5 * d * d);
+                        double white = (n == 0 || n == FRAMES - 1) ? 203 : 203 + 52 * Math.exp(-0.5 * d * d);
                         for (int i = x; i < pixels.length; i += SIZE)
                             pixels[i] = (byte)Math.round(ink[i] * white);
                     }
