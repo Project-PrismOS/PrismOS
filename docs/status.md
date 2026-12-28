@@ -4,10 +4,10 @@
 
 | V12 | Present in this branch | Still open |
 |---|---|---|
-| 1 Multitasking | Phone Recents styles and preview | Prism Float, File Dock, EdgeGo, task locking, clone profiles and independent audio |
+| 1 Multitasking | Phone Recents styles, preview and per-app Clear all exceptions | Prism Float, File Dock, EdgeGo, clone profiles and independent audio |
 | 2 Premium UI | Glass preview, About phone and dock backgrounds, QS panel order, tile corners and volume spring presets | Full shade layouts, notifications, media, volume panel design and Prism Island |
 | 3 Lock screen | Upstream | Depth, parallax, clocks, widgets, AOD, lighting and animations |
-| 4 Launcher | Quickstep motion controls and portrait Recents transforms | Original resizable folders, widgets, Super Icons, drawer and dock |
+| 4 Launcher | Motion, portrait Recents, open folder grid sizes, drawer columns and pinned favorites | Resizable home-screen folder icons, direct launch, widgets, Super Icons, iOS and One UI drawer layouts |
 | 5 Gaming | Upstream | GameSpace, metrics, profiles, HAL capability checks and performance tests |
 | 6 Utilities | Upstream Seedvault reference | Validate backup, app lock, weather, phone icons, power menu and build variants |
 | 7 Xiaomi apps | Deferred | Successful baseline boot, authorized packages and rights review first |
@@ -36,3 +36,10 @@ The first runtime gate is a clean boot on a maintainer-selected target using the
 In Prism Studio, open **Recent apps** and switch between Stock, Stacked, Compact and Lifted. Stacked hides Screenshot and removes the leading gap before Split. Check that switching back restores both. Compact and Lifted are original variants. OxygenOS and Kami parity is still open.
 
 Test portrait paging in both layout directions. Check the running task, dismiss, Clear all, split selection, rotation, tablet grid and app launch. The running surface keeps its own transform while live. Test **Fluid motion** with an icon, a widget and an app launched from a notification. Check the fallback close duration separately from spring returns and repeat with animations disabled.
+
+
+## Folders, favorites and Clear all
+
+* Long-press the title or footer of an open folder. Pick a 2 × 2 or 3 × 3 limit and check page overflow, drag and drop, renaming, rotation and reopening after restart. The desktop icon still occupies one cell.
+* In Studio, open **App drawer and folders**. Try both column limits and restore the device default. Long-press a personal app in the drawer to pin or unpin it. Check alphabetical order within favorites, search, private space and work profile isolation.
+* In the Recents app menu, choose **Keep when clearing all**. Check that Clear all keeps the app and its split pair, manual swipes still dismiss tasks, and **Include in Clear all** reverses the choice. While any exceptions are saved, Quickstep clears individual task IDs on the current display and leaves desktop groups alone. Android can still reclaim memory.

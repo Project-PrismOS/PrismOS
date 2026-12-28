@@ -1,10 +1,20 @@
 import java.util.Arrays;
 import org.prismos.controls.Centre;
 import org.prismos.controls.Motion;
+import org.prismos.controls.Home;
 import org.prismos.controls.Recents;
 
 public final class ControlsTest {
     public static void main(String[] args) {
+        for (int stock = 2; stock <= 9; stock++) {
+            assert Home.columns(stock, -1) == stock && Home.columns(stock, 0) == stock;
+            assert Home.columns(stock, 1) == Math.min(3, stock);
+            assert Home.columns(stock, 2) == Math.min(4, stock);
+            assert Home.folderLimit(stock, 0) == stock && Home.folderLimit(stock, 9) == stock;
+            assert Home.folderLimit(stock, 1) == Math.min(2, stock);
+            assert Home.folderLimit(stock, 2) == Math.min(3, stock);
+        }
+        assert !Home.keepKey(0, "org.example").equals(Home.keepKey(10, "org.example"));
         for (int style = 0; style <= 3; style++) {
             int[] order = Centre.order(style);
             Arrays.sort(order);
@@ -37,6 +47,6 @@ public final class ControlsTest {
                 last = y;
             }
         }
-        System.out.println("Recents, motion and Control Centre policies passed");
+        System.out.println("Folder, drawer, Recents, motion and Control Centre policies passed");
     }
 }

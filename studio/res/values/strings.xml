@@ -88,4 +88,14 @@
     <string-array name="easings">
         <item>Launcher default</item><item>Gentle ease-out</item><item>Quick ease-out</item>
     </string-array>
+    <string name="drawer">App drawer and folders</string>
+    <string name="drawer_summary">Grid, favorites and folder sizes</string>
+    <string name="drawer_columns">Drawer columns</string>
+    <string name="drawer_hint">The launcher uses fewer columns if needed to fit your screen. Search keeps its own layout.</string>
+    <string name="pin_hint">Long-press a personal app in the drawer and choose “Pin to top of drawer”. Favorites appear first, in alphabetical order.</string>
+    <string name="folder_hint">Long-press an open folder’s title or footer to choose how many apps fit on each page. Extra apps move to the next page.</string>
+    <string name="keep_hint">In Recents, tap the app icon and choose “Keep when clearing all”. You can still swipe the app away. Android can still reclaim its memory.</string>
+    <string-array name="drawer_sizes">
+        <item>Device default</item><item>Up to 3 columns</item><item>Up to 4 columns</item>
+    </string-array>
 </resources>

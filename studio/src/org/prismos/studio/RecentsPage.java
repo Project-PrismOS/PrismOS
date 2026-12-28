@@ -19,6 +19,7 @@ final class RecentsPage extends View {
         LinearLayout sample = host.group();
         sample.addView(this, new LinearLayout.LayoutParams(-1, host.dp(192)));
         sample.addView(host.label(host.getText(R.string.recents_note), 14, host.secondary));
+        sample.addView(host.label(host.getText(R.string.keep_hint), 14, host.secondary));
         readStyle();
         host.choices(Recents.STYLE, R.string.card_style, R.array.recents_styles, reload, this::readStyle);
         host.body.addView(host.action(R.string.reset, () -> {

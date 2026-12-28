@@ -5,7 +5,7 @@ Prism's patches adapt LineageOS files directly. The manifest pins the four input
 | LineageOS project · lineage-24.0 | Integration | Revert |
 |---|---|---|
 | [Settings](https://github.com/LineageOS/android_packages_apps_Settings/tree/3e01adbaf64049d4a67ee492739eed8257da0565) | Three homepage XML resources, shared library, row typography, theme, About phone header, local strings and a vector menu icon in `patches/settings.patch` | `tools/prepare --undo` |
-| [Launcher3](https://github.com/LineageOS/android_packages_apps_Launcher3/tree/09d6825267129355be19677e3caf513ba3e7b3ef) | `QuickstepTransitionManager` and `RectFSpringAnim` plus the hotseat, overview actions, Recents and task transforms in `patches/launcher.patch` | Select Stock or use `tools/prepare --undo` |
+| [Launcher3](https://github.com/LineageOS/android_packages_apps_Launcher3/tree/09d6825267129355be19677e3caf513ba3e7b3ef) | `QuickstepTransitionManager` and `RectFSpringAnim` plus the hotseat, folder paging, drawer grid, pin menu, Recents actions and task transforms in `patches/launcher.patch` | Use `tools/prepare --undo` |
 | [SystemUI](https://github.com/LineageOS/android_frameworks_base/tree/a13cf5bff16adc794aabde96c1855f2851fcbd4f/packages/SystemUI) | Expanded panel order, tile shape and volume spring in `patches/systemui.patch` | Reset Control Centre or use `tools/prepare --undo` |
 | [Vendor](https://github.com/LineageOS/android_vendor_lineage/tree/39b0e18717003d60942340aa9de88c89c1103424) | Reuse product inheritance and the existing animation override. No vendor diff | Omit generated artwork for the default animation |
 
@@ -32,6 +32,6 @@ Before any release, repeat the checks on the full pinned projects, test the stoc
 
 ## QPR0 development branch
 
-Use `bash tools/test /absolute/path/to/android.jar` with an API 37 SDK for the offline checks. Without the JAR the tests cover the manifest, source contracts, glass policy, Recents card ordering, motion curves and Control Centre defaults. Power saver, high contrast and global off take precedence over client preferences. The clients draw their own wallpaper-colored layers. No wallpaper pixels or cross-window content are sampled.
+Use `bash tools/test /absolute/path/to/android.jar` with an API 37 SDK for the offline checks. Without the JAR the tests cover the manifest, source contracts, glass policy, grid bounds, profile-specific keys, Recents card ordering, motion curves and Control Centre defaults. Power saver, high contrast and global off take precedence over client preferences. The clients draw their own wallpaper-colored layers. No wallpaper pixels or cross-window content are sampled.
 
 The four manifests were expanded with Repo. Tests used isolated Git checkouts of the affected upstream files for preparation, repeat application, Settings resource compilation and rollback. Full platform compilation, device boot, shader execution, screenshots and thermal profiling remain outstanding.

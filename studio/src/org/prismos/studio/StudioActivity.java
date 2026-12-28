@@ -39,6 +39,11 @@ public final class StudioActivity extends Page {
     private void show(int page) {
         screen = page;
         preview = null;
+        if (page == 5) {
+            heading(R.string.drawer, this::up);
+            new DrawerPage(this, () -> show(5));
+            return;
+        }
         if (page == 4) {
             heading(R.string.recents, this::up);
             new RecentsPage(this, () -> show(4));
@@ -65,7 +70,8 @@ public final class StudioActivity extends Page {
             if (page == 0) hero.addView(action(R.string.customize, () -> show(1)));
         }
         if (page == 0) {
-            Dashboard.populate(this, (View) preview.getParent(), () -> show(1), () -> show(2), () -> show(3), () -> show(4));
+            Dashboard.populate(this, (View) preview.getParent(), () -> show(1), () -> show(2),
+                    () -> show(3), () -> show(4), () -> show(5));
             return;
         }
         boolean glass = page == 1;
