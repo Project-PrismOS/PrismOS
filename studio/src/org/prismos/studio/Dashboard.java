@@ -22,8 +22,10 @@ final class Dashboard {
     private final LinearLayout grid;
     private final View hero;
 
-    static void populate(Page p, View hero, Runnable glass, Runnable motion) {
+    static void populate(Page p, View hero, Runnable glass, Runnable motion, Runnable centre) {
         Dashboard d = new Dashboard(p, hero);
+        d.card(R.string.centre, R.string.centre_detail, centre,
+                R.string.panel_order, R.string.tile_shape, R.string.volume_motion);
         d.card(R.string.motion, R.string.motion_desc, motion,
                 R.string.open_duration, R.string.damping, R.string.spring);
         d.link(R.string.wallpaper, R.string.wallpaper_info, Intent.ACTION_SET_WALLPAPER);

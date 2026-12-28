@@ -54,4 +54,19 @@
     <string name="display">Display</string>
     <string name="display_info">Brightness, text and dark theme</string>
     <string name="app_missing">This screen is unavailable.</string>
+    <string name="centre">Control Centre</string>
+    <string name="centre_detail">Quick Settings, media and volume</string>
+    <string name="panel_order">Panel order</string>
+    <string name="tile_shape">Quick Settings tiles</string>
+    <string name="volume_motion">Volume panel motion</string>
+    <string name="centre_note">Shows the expanded portrait layout. Media appears during playback. In landscape, tiles and media can share a row.</string>
+    <string-array name="panel_orders">
+        <item>Stock</item><item>Tiles first</item><item>Media first</item><item>Brightness at the bottom</item>
+    </string-array>
+    <string-array name="tile_shapes">
+        <item>Stock</item><item>Soft square</item><item>Rounded</item><item>Pill</item>
+    </string-array>
+    <string-array name="volume_presets">
+        <item>Stock</item><item>Quick</item><item>Spring</item>
+    </string-array>
 </resources>

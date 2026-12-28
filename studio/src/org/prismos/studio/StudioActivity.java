@@ -36,6 +36,11 @@ public final class StudioActivity extends Page {
     private void show(int page) {
         screen = page;
         preview = null;
+        if (page == 3) {
+            heading(R.string.centre, this::up);
+            new CentrePage(this, () -> show(3));
+            return;
+        }
         heading(page == 0 ? R.string.app_name : page == 1 ? R.string.glass : R.string.motion, this::up);
         if (page != 2) {
             LinearLayout hero = group();
@@ -52,7 +57,7 @@ public final class StudioActivity extends Page {
             if (page == 0) hero.addView(action(R.string.customize, () -> show(1)));
         }
         if (page == 0) {
-            Dashboard.populate(this, (View) preview.getParent(), () -> show(1), () -> show(2));
+            Dashboard.populate(this, (View) preview.getParent(), () -> show(1), () -> show(2), () -> show(3));
             return;
         }
         boolean glass = page == 1;
@@ -170,7 +175,7 @@ public final class StudioActivity extends Page {
         });
     }
 
-    private boolean write(String key, int value) {
+    boolean write(String key, int value) {
         try {
             if (Settings.Secure.putInt(getContentResolver(), key, value)) return true;
         } catch (SecurityException denied) {

@@ -1,0 +1,249 @@
+diff --git a/packages/SystemUI/Android.bp b/packages/SystemUI/Android.bp
+index 9382f88c38efb5b8360e5622363814c33ac1d363..26c4ec732716424ae6afbcd4bf0f8696d49250b8 100644
+--- a/packages/SystemUI/Android.bp
++++ b/packages/SystemUI/Android.bp
+@@ -486,6 +486,7 @@ android_library {
+     }),
+     defaults: ["SystemUI-srcs-defaults"],
+     static_libs: [
++        "PrismControls",
+         "//frameworks/libs/systemui:compilelib",
+         "com.android.systemui.bundle.phone_api",
+         "SystemUI-res",
+diff --git a/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt b/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt
+index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..cfb3ccd5d137330e422445caf22fcc1c409902e6 100644
+--- a/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt
++++ b/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt
+@@ -16,6 +16,10 @@
+ 
+ package com.android.systemui.qs.ui.composable
+ 
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.key
++import com.android.systemui.qs.panels.ui.compose.infinitegrid.LocalPrismTileShape
++import org.prismos.controls.Centre
+ import androidx.compose.foundation.layout.Arrangement.spacedBy
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.Column
+@@ -56,6 +60,7 @@ fun ContentScope.QuickSettingsContent(
+     mediaSquishiness: () -> Float = { 1f },
+ ) {
+     QuickSettingsPanelLayout(
++        layout = viewModel.prismLayout,
+         brightness =
+             @Composable {
+                 if (viewModel.isBrightnessSliderVisible) {
+@@ -96,11 +101,13 @@ fun ContentScope.QuickSettingsContent(
+ 
+                 Box {
+                     GridAnchor()
+-                    TileGrid(
+-                        viewModel.tileGridViewModel,
+-                        listening = { listening },
+-                        modifier = Modifier.element(Elements.QuickSettingsTiles),
+-                    )
++                    CompositionLocalProvider(LocalPrismTileShape provides viewModel.prismShape) {
++                        TileGrid(
++                            viewModel.tileGridViewModel,
++                            listening = { listening },
++                            modifier = Modifier.element(Elements.QuickSettingsTiles),
++                        )
++                    }
+                 }
+             },
+         media =
+@@ -133,6 +140,7 @@ fun ContentScope.QuickSettingsContent(
+ 
+ @Composable
+ private fun QuickSettingsPanelLayout(
++    layout: Int,
+     brightness: @Composable () -> Unit,
+     tiles: @Composable () -> Unit,
+     media: @Composable () -> Unit,
+@@ -145,14 +153,17 @@ private fun QuickSettingsPanelLayout(
+             horizontalAlignment = Alignment.CenterHorizontally,
+             modifier = modifier,
+         ) {
+-            brightness()
++            val below = Centre.sliderBelow(layout)
++            if (!below) brightness()
+             Row(
+                 horizontalArrangement = spacedBy(QuickSettingsShade.Dimensions.HorizontalPadding),
+                 verticalAlignment = Alignment.CenterVertically,
+             ) {
+-                Box(modifier = Modifier.weight(1f)) { tiles() }
+-                Box(modifier = Modifier.weight(1f)) { media() }
++                val leadingMedia = Centre.mediaFirst(layout)
++                Box(modifier = Modifier.weight(1f)) { if (leadingMedia) media() else tiles() }
++                Box(modifier = Modifier.weight(1f)) { if (leadingMedia) tiles() else media() }
+             }
++            if (below) brightness()
+         }
+     } else {
+         Column(
+@@ -160,9 +171,16 @@ private fun QuickSettingsPanelLayout(
+             horizontalAlignment = Alignment.CenterHorizontally,
+             modifier = modifier,
+         ) {
+-            brightness()
+-            tiles()
+-            media()
++            for (slot in Centre.order(layout)) {
++                key(slot) {
++                    when (slot) {
++                        Centre.LIGHT -> brightness()
++                        Centre.TILES -> tiles()
++                        Centre.MEDIA -> media()
++                        else -> Unit
++                    }
++                }
++            }
+         }
+     }
+ }
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt b/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt
+index 2d6145d17d761cb163bc8ddf90ad6ab350da2a3e..8a7a8814bb12a7c5f9116144e8111c9f98229f3c 100644
+--- a/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt
++++ b/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt
+@@ -18,6 +18,9 @@
+ 
+ package com.android.systemui.qs.panels.ui.compose.infinitegrid
+ 
++import androidx.compose.runtime.compositionLocalOf
++import androidx.compose.ui.unit.dp
++import org.prismos.controls.Centre
+ import android.content.Context
+ import android.content.res.Resources
+ import android.os.Trace
+@@ -618,6 +621,8 @@ private object TileDefaults {
+ 
+     @Composable
+     fun tileRadius(uiState: TileUiState): Dp {
++        val radius = Centre.cornerDp(LocalPrismTileShape.current)
++        if (radius != 0) return radius.dp
+         return when (uiState.visualState) {
+             STATE_ACTIVE -> ActiveTileCornerRadius
+             STATE_INACTIVE -> InactiveTileCornerRadius
+@@ -664,3 +669,5 @@ private fun resources(): Resources {
+     LocalConfiguration.current
+     return LocalResources.current
+ }
++
++internal val LocalPrismTileShape = compositionLocalOf { 0 }
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModel.kt b/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModel.kt
+index 1b1ead78500cc460c7858b8c5372de924c46b852..a955b2928cfcf3d0535f16826a1152f502e407ce 100644
+--- a/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModel.kt
++++ b/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModel.kt
+@@ -16,6 +16,8 @@
+ 
+ package com.android.systemui.qs.ui.viewmodel
+ 
++import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
++import org.prismos.controls.Centre
+ import android.view.Display
+ import com.android.systemui.brightness.ui.viewmodel.BrightnessSliderViewModel
+ import com.android.systemui.display.data.repository.DisplayTypeRepository
+@@ -50,9 +52,13 @@ constructor(
+     private val mediaCarouselInteractor: MediaCarouselInteractor,
+     val mediaViewModelFactory: MediaViewModel.Factory,
+     mediaInRowInLandscapeViewModelFactory: MediaInRowInLandscapeViewModel.Factory,
++    prismSettings: SecureSettingsRepository,
+     @ShadeDisplayAware shadeDisplayTypeRepository: DisplayTypeRepository,
+ ) : HydratedActivatable() {
+ 
++    val prismLayout by prismSettings.intSetting(Centre.LAYOUT).hydratedStateOf(initialValue = 0)
++    val prismShape by prismSettings.intSetting(Centre.SHAPE).hydratedStateOf(initialValue = 0)
++
+     val isBrightnessSliderVisible by
+         shadeDisplayTypeRepository.displayType
+             // The shade could be on an external display: in that case the slider shouldn't
+diff --git a/packages/SystemUI/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinder.kt b/packages/SystemUI/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinder.kt
+index afc71ab220a0d563d5f8fe08eaf24f226fe748ea..52ed47a8ffebef5e451d82be7187824ea1b2d82e 100644
+--- a/packages/SystemUI/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinder.kt
++++ b/packages/SystemUI/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinder.kt
+@@ -16,6 +16,8 @@
+ 
+ package com.android.systemui.volume.dialog.ui.binder
+ 
++import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
++import org.prismos.controls.Centre
+ import android.app.Dialog
+ import android.content.Context
+ import android.view.Gravity
+@@ -77,6 +79,7 @@ constructor(
+     private val captionsButtonViewModel: VolumeDialogCaptionsButtonViewModel,
+     private val jankListenerFactory: JankListenerFactory,
+     private val tracer: VolumeTracer,
++    private val prismSettings: SecureSettingsRepository,
+     @VolumeDialog private val viewBinders: List<@JvmSuppressWildcards ViewBinder>,
+ ) {
+ 
+@@ -201,10 +204,11 @@ constructor(
+ 
+         view.applyAnimationProgress(FRACTION_HIDE, isLeft)
+         val animationValueHolder = FloatValueHolder(FRACTION_HIDE)
++        val prismSpring = SpringForce()
+         val animation: SpringAnimation =
+             SpringAnimation(animationValueHolder)
+                 .setSpring(
+-                    SpringForce()
++                    prismSpring
+                         .setStiffness(SPRING_STIFFNESS)
+                         .setDampingRatio(SPRING_DAMPING_RATIO)
+                 )
+@@ -212,6 +216,15 @@ constructor(
+                 .addUpdateListener { _, value, _ -> view.applyAnimationProgress(value, isLeft) }
+         var junkListener: DynamicAnimation.OnAnimationUpdateListener? = null
+ 
++        // Maintain the existing spring, gesture direction and accessibility behavior.
++        prismSettings.intSetting(Centre.VOLUME)
++            .onEach { preset ->
++                prismSpring
++                    .setStiffness(Centre.stiffness(preset, SPRING_STIFFNESS))
++                    .setDampingRatio(Centre.damping(preset, SPRING_DAMPING_RATIO))
++            }
++            .launchInTraced("PrismVolumeMotion", this)
++
+         visibilityModel
+             .conflate()
+             .onEach {
+diff --git a/packages/SystemUI/tests/utils/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModelKosmos.kt b/packages/SystemUI/tests/utils/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModelKosmos.kt
+index 6e1f96db7d55822a9bd7d0b493cc42d29670316a..7bf25a25a77471e919af8e9e1ae4fc21a18aea59 100644
+--- a/packages/SystemUI/tests/utils/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModelKosmos.kt
++++ b/packages/SystemUI/tests/utils/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModelKosmos.kt
+@@ -16,6 +16,7 @@
+ 
+ package com.android.systemui.qs.ui.viewmodel
+ 
++import com.android.systemui.shared.settings.data.repository.secureSettingsRepository
+ import com.android.systemui.brightness.ui.viewmodel.brightnessSliderViewModelFactory
+ import com.android.systemui.display.domain.interactor.shadeDisplayTypeRepository
+ import com.android.systemui.kosmos.Kosmos
+@@ -43,6 +44,7 @@ val Kosmos.quickSettingsContainerViewModelFactory by
+                     mediaCarouselInteractor = mediaCarouselInteractor,
+                     mediaViewModelFactory = mediaViewModelFactory,
+                     mediaInRowInLandscapeViewModelFactory = mediaInRowInLandscapeViewModelFactory,
++                    prismSettings = secureSettingsRepository,
+                     shadeDisplayTypeRepository = shadeDisplayTypeRepository,
+                 )
+             }
+diff --git a/packages/SystemUI/tests/utils/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinderKosmos.kt b/packages/SystemUI/tests/utils/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinderKosmos.kt
+index ff459aba7371d902f36683a7e5a68259ad1aeaac..f2abb0ffc2beafb2a6b337086863f725c0be707d 100644
+--- a/packages/SystemUI/tests/utils/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinderKosmos.kt
++++ b/packages/SystemUI/tests/utils/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinderKosmos.kt
+@@ -16,6 +16,7 @@
+ 
+ package com.android.systemui.volume.dialog.ui.binder
+ 
++import com.android.systemui.shared.settings.data.repository.secureSettingsRepository
+ import android.content.applicationContext
+ import com.android.systemui.kosmos.Kosmos
+ import com.android.systemui.volume.dialog.captions.ui.binder.volumeDialogCaptionsButtonViewBinder
+@@ -47,6 +48,7 @@ val Kosmos.volumeDialogViewBinder by
+             volumeDialogCaptionsButtonViewModelKosmos,
+             jankListenerFactory,
+             volumeTracer,
++            secureSettingsRepository,
+             volumeDialogViewBinders,
+         )
+     }

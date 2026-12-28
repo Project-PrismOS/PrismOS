@@ -3,6 +3,8 @@
   <include name="lineage.xml" />
 
   <!-- Keep the source patch inputs stable when syncing a new workspace. -->
+  <extend-project name="LineageOS/android_frameworks_base"
+                  revision="a13cf5bff16adc794aabde96c1855f2851fcbd4f" upstream="refs/heads/lineage-24.0" />
   <extend-project name="LineageOS/android_packages_apps_Settings"
                   revision="3e01adbaf64049d4a67ee492739eed8257da0565" upstream="refs/heads/lineage-24.0" />
   <extend-project name="LineageOS/android_packages_apps_Launcher3"

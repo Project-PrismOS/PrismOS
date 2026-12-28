@@ -16,7 +16,7 @@ if [ "$#" -gt 0 ]; then
     aapt2 link --manifest studio/AndroidManifest.xml -I "$1" -o "$tmp/resources.ap_" \
         --java "$tmp/java" --extra-packages org.prismos.glass --min-sdk-version 33 \
         --target-sdk-version 37 "$tmp/studio.zip" "$tmp/glass.zip"
-    find glass/src studio/src "$tmp/java" -name '*.java' > "$tmp/sources"
+    find glass/src studio/src controls/src "$tmp/java" -name '*.java' > "$tmp/sources"
     javac --release 17 -cp "$1" -d "$tmp/classes" @"$tmp/sources"
     echo 'Glass and Studio resources and Java passed'
 fi
