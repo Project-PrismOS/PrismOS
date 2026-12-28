@@ -5,6 +5,7 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 import zipfile
+import struct
 
 root = Path(__file__).resolve().parents[1]
 
@@ -83,8 +84,18 @@ archive = root / "artwork/bootanimation.zip"
 if archive.exists():
     with zipfile.ZipFile(archive) as z:
         require(z.testzip() is None, "Broken ZIP")
-        require(z.read("desc.txt") == b"540 540 60\np 0 0 part0 #000000\n", "Unexpected loop")
+        require(z.read("desc.txt") == b"640 800 60\np 1 23 part0 #000000\np 0 140 part1 #000000\n",
+                "Unexpected boot animation timing")
         require(all(i.compress_type == zipfile.ZIP_STORED for i in z.infolist()), "Compressed entry")
-        frames = [z.read(f"part0/{i:03}.png") for i in range(150)]
-        require(frames[0] == frames[-1] and len(set(frames)) > 120, "Loop seam or static artwork")
-        print("Checked 150 frames, ZIP storage and seamless endpoints")
+        intro = [f"part0/{i:03}.png" for i in range(139)]
+        loop = [f"part1/{i:03}.png" for i in range(100)]
+        require(z.namelist() == ["desc.txt"] + intro + loop, "Missing or unordered frames")
+        header = b"\x89PNG\r\n\x1a\n" + struct.pack(">I4sII", 13, b"IHDR", 640, 800)
+        for name in intro + loop:
+            with z.open(name) as frame:
+                require(frame.read(len(header)) == header,
+                        f"Expected a 640 x 800 PNG at {name}")
+        require(z.read(intro[-1]) == z.read(loop[0]) == z.read(loop[-1]), "Visible loop seam")
+        for part in (intro, loop):
+            require(len({z.getinfo(name).CRC for name in part}) > 80, "Too few distinct frames")
+        print("Checked 239 frames, ZIP storage, timing and loop endpoints")
