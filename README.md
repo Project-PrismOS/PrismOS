@@ -2,7 +2,7 @@
 
 Android 17 · LineageOS 24.0 · `prism-17-next`
 
-One source manifest for device maintainers. The default checkout selects no phone, SoC, kernel or vendor blobs. Prism uses the existing LineageOS product definitions, so keep the product names and hardware configuration from your device tree. Each target still needs a compatible device port. For Xiaomi air and tornado, see [the optional device manifests](#device-manifests).
+This development branch keeps the existing `prism-17` test checkout independent. Use a fresh directory. The default checkout selects no phone, SoC, kernel or vendor blobs. Prism uses the existing LineageOS product definitions, so keep the product names and hardware configuration from your device tree. Each target still needs a compatible device port. For Xiaomi air and tornado, see [the optional device manifests](#device-manifests).
 
 ## Working on Prism
 

@@ -4,8 +4,8 @@ Prism's patches adapt LineageOS files directly. The manifest pins the three inpu
 
 | LineageOS project · lineage-24.0 | Integration | Revert |
 |---|---|---|
-| [Settings](https://github.com/LineageOS/android_packages_apps_Settings/tree/3e01adbaf64049d4a67ee492739eed8257da0565) | Three homepage XML resources, About phone XML, local strings and a vector menu icon in `patches/settings.patch` | `tools/prepare --undo` |
-| [Launcher3](https://github.com/LineageOS/android_packages_apps_Launcher3/tree/09d6825267129355be19677e3caf513ba3e7b3ef) | `QuickstepTransitionManager` and `RectFSpringAnim` in `patches/launcher.patch` | Disable motion or reverse both patches |
+| [Settings](https://github.com/LineageOS/android_packages_apps_Settings/tree/3e01adbaf64049d4a67ee492739eed8257da0565) | Three homepage XML resources, shared library, row typography, theme, About phone header, local strings and a vector menu icon in `patches/settings.patch` | `tools/prepare --undo` |
+| [Launcher3](https://github.com/LineageOS/android_packages_apps_Launcher3/tree/09d6825267129355be19677e3caf513ba3e7b3ef) | `QuickstepTransitionManager` and `RectFSpringAnim` plus the hotseat background and shared library in `patches/launcher.patch` | Disable motion or reverse both patches |
 | [Vendor](https://github.com/LineageOS/android_vendor_lineage/tree/39b0e18717003d60942340aa9de88c89c1103424) | Reuse product inheritance and the existing animation override. No vendor diff | Omit generated artwork for the default animation |
 
 The boot renderer reads the original shared reference linked in V12 section 19. It uses the monochrome mark and wordmark, omitting the card margins. The displayed name for the founder remains undecided. The ROM has no release version assigned.
@@ -23,7 +23,14 @@ For every port, record the feature, original author, licence, public commit URL,
 
 * Android Repo initialized the private manifest and selectively synced the Prism project. Termux needed a local scratch path for Repo's temporary socket directory. No Android project tree was synced in full.
 * LineageOS source files used in the patch checks matched the pinned Git blobs. Both patches applied, were recognized on a repeat run and reversed on those files.
-* AAPT2 linked the Studio resources and javac checked Studio and Glass against API 35 public stubs. This does not exercise Android 17 Soong, Quickstep compilation, signed permissions or the runtime shader.
+* AAPT2 linked the Studio resources and javac checked Studio and Glass against Android 17 API 37.0 public stubs. This does not exercise Android 17 Soong, Quickstep compilation, signed permissions or the runtime shader.
 * The host renderer produced a stored ZIP with 150 frames at 60 fps. First and last frames matched byte for byte.
 
 Before any release, repeat the checks on the full pinned projects, test the stock fallback, then test Studio on-device in each profile and in battery saver. Confirm the actual system package, launcher, boot animation and Settings routes on each supported target.
+
+
+## QPR0 development branch
+
+Use `bash tools/test /absolute/path/to/android.jar` with an API 37 SDK for the offline checks. Without the JAR the tests cover the manifest, source contracts and glass policy. Power saver, high contrast and global off take precedence over client preferences. The clients draw their own wallpaper-colored layers. No wallpaper pixels or cross-window content are sampled.
+
+The four manifests were expanded with Repo. Tests used isolated Git checkouts of the affected upstream files for preparation, repeat application, Settings resource compilation and rollback. Full platform compilation, device boot, shader execution, screenshots and thermal profiling remain outstanding.
