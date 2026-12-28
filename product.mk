@@ -3,3 +3,7 @@
 ifneq ($(wildcard vendor/prism/artwork/bootanimation.zip),)
 TARGET_BOOTANIMATION := vendor/prism/artwork/bootanimation.zip
 endif
+
+ifneq ($(wildcard packages/apps/Settings/res/values/prism.xml),)
+PRODUCT_PACKAGES += PrismStudio
+endif

@@ -1,0 +1,108 @@
+diff --git a/res/drawable/ic_prism_studio.xml b/res/drawable/ic_prism_studio.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..a49e46dc3f666260c27b5dfdb6383db3e0e78ba5
+--- /dev/null
++++ b/res/drawable/ic_prism_studio.xml
+@@ -0,0 +1,7 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp"
++    android:viewportWidth="24" android:viewportHeight="24"
++    android:tint="?android:attr/colorControlNormal">
++    <path android:fillColor="@android:color/white"
++        android:pathData="M4,6 L11,2 L19,6.4 Q20,7 20,8.2 L20,11 L11,6 Z M3.5,10.2 L8.6,7.2 L8.6,12.4 L4.1,15 L4.1,22 L3.5,22 Z M4.6,16.2 L8.2,14 L8.2,19.5 L4.6,21.6 Z M8.7,13.7 L16.1,9.6 L19.8,11.6 Q19.5,12.1 19,12.4 L8.7,18 Z"/>
++</vector>
+diff --git a/res/values/prism.xml b/res/values/prism.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..0f1ed197692bf19ac8a6a014acaf445cdd40b761
+--- /dev/null
++++ b/res/values/prism.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="prism_studio_title" translatable="false">Prism Studio</string>
++    <string name="prism_os_name" translatable="false">PrismOS</string>
++    <string name="prism_credits_title">Credits</string>
++</resources>
+diff --git a/res/xml/my_device_info.xml b/res/xml/my_device_info.xml
+index 9148a9d23f13a53ef0f5cbabd0a5ffa366eff4d5..a83e3eada4d29265f2f5a27dd26b7e35ede7d9f6 100644
+--- a/res/xml/my_device_info.xml
++++ b/res/xml/my_device_info.xml
+@@ -153,6 +153,15 @@
+             android:summary="@string/summary_placeholder"
+             settings:enableCopying="true"
+             settings:controller="com.android.settings.deviceinfo.firmwareversion.LineageVersionDetailPreferenceController"/>
++        <Preference
++            android:key="prism_credits"
++            android:order="44"
++            android:title="@string/prism_credits_title"
++            android:summary="@string/prism_os_name">
++            <intent android:action="android.intent.action.MAIN"
++                android:targetPackage="org.prismos.studio"
++                android:targetClass="org.prismos.studio.CreditsActivity" />
++        </Preference>
+     </PreferenceCategory>
+ 
+     <PreferenceCategory
+diff --git a/res/xml/top_level_settings.xml b/res/xml/top_level_settings.xml
+index 93f4c9fa963499f92b3a0f984459394b50bfc081..f6a46e01854e742b0a52257aa6a99508560903ac 100644
+--- a/res/xml/top_level_settings.xml
++++ b/res/xml/top_level_settings.xml
+@@ -55,6 +55,16 @@
+         android:order="-120"
+         android:key="top_level_personalize_category"
+         android:layout="@layout/settingslib_expressive_untitled_preference_category">
++        <com.android.settings.widget.HomepagePreference
++            android:key="top_level_prism_studio"
++            android:icon="@drawable/ic_prism_studio"
++            android:order="-65"
++            android:title="@string/prism_studio_title">
++            <intent android:action="android.intent.action.MAIN"
++                android:targetPackage="org.prismos.studio"
++                android:targetClass="org.prismos.studio.StudioActivity" />
++        </com.android.settings.widget.HomepagePreference>
++
+         <com.android.settings.widget.HomepagePreference
+             android:fragment="com.android.settings.applications.AppDashboardFragment"
+             android:icon="@drawable/ic_apps_filled"
+diff --git a/res/xml/top_level_settings_expressive.xml b/res/xml/top_level_settings_expressive.xml
+index 818c59b66f29643e2a4f642dd7985d412d193935..0e9d541075eb3749fd02056acf805bbb8b5d8102 100644
+--- a/res/xml/top_level_settings_expressive.xml
++++ b/res/xml/top_level_settings_expressive.xml
+@@ -47,6 +47,16 @@
+     <com.android.settingslib.widget.UntitledPreferenceCategory
+         android:order="-120"
+         android:key="top_level_personalize_category">
++        <com.android.settings.widget.HomepagePreference
++            android:key="top_level_prism_studio"
++            android:icon="@drawable/ic_prism_studio"
++            android:order="-65"
++            android:title="@string/prism_studio_title">
++            <intent android:action="android.intent.action.MAIN"
++                android:targetPackage="org.prismos.studio"
++                android:targetClass="org.prismos.studio.StudioActivity" />
++        </com.android.settings.widget.HomepagePreference>
++
+         <com.android.settings.widget.HomepagePreference
+             android:fragment="com.android.settings.applications.AppDashboardFragment"
+             android:icon="@drawable/ic_homepage_apps"
+diff --git a/res/xml/top_level_settings_expressive_desktop.xml b/res/xml/top_level_settings_expressive_desktop.xml
+index 16335e2de93ce94d723706576af5f47f7de5635a..67aca8f447044fa909e945f563e77eb1e8f991b5 100644
+--- a/res/xml/top_level_settings_expressive_desktop.xml
++++ b/res/xml/top_level_settings_expressive_desktop.xml
+@@ -65,6 +65,16 @@
+     <com.android.settingslib.widget.UntitledPreferenceCategory
+         android:order="-120"
+         android:key="top_level_personalize_category">
++        <com.android.settings.widget.HomepagePreference
++            android:key="top_level_prism_studio"
++            android:icon="@drawable/ic_prism_studio"
++            android:order="-65"
++            android:title="@string/prism_studio_title">
++            <intent android:action="android.intent.action.MAIN"
++                android:targetPackage="org.prismos.studio"
++                android:targetClass="org.prismos.studio.StudioActivity" />
++        </com.android.settings.widget.HomepagePreference>
++
+         <com.android.settings.widget.HomepagePreference
+             android:fragment="com.android.settings.applications.AppDashboardFragment"
+             android:icon="@drawable/ic_homepage_apps"

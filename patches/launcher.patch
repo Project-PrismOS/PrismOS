@@ -1,0 +1,83 @@
+diff --git a/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java b/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java
+index 4fe7c2c5ada8bd65553ee31201476c2dbc1a10a2..c8605796d532c4e80e462dd6dd020b3628e13699 100644
+--- a/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java
++++ b/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java
+@@ -205,6 +205,17 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
+ 
+     public static final long APP_LAUNCH_DURATION = 500;
+ 
++    private long prismOpeningDuration() {
++        if (!ValueAnimator.areAnimatorsEnabled()) return APP_LAUNCH_DURATION;
++        android.content.ContentResolver resolver = mLauncher.getContentResolver();
++        if (Settings.Secure.getInt(resolver, "prism_motion_enabled", 0) != 1) {
++            return APP_LAUNCH_DURATION;
++        }
++        int ms = Settings.Secure.getInt(resolver, "prism_motion_open_ms", (int) APP_LAUNCH_DURATION);
++        return Math.max(300, Math.min(750, ms));
++    }
++
++
+     private static final long APP_LAUNCH_ALPHA_DURATION = 50;
+     private static final long APP_LAUNCH_ALPHA_START_DELAY = 25;
+ 
+@@ -464,7 +475,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
+         // recents launch or not for sure until we know the opening app targets.
+         long duration = fromRecents
+                 ? RECENTS_LAUNCH_DURATION
+-                : APP_LAUNCH_DURATION;
++                : prismOpeningDuration();
+ 
+         long statusBarTransitionDelay = duration - STATUS_BAR_TRANSITION_DURATION
+                 - STATUS_BAR_TRANSITION_PRE_DELAY;
+@@ -921,7 +932,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
+ 
+         AnimatorSet animatorSet = new AnimatorSet();
+         ValueAnimator appAnimator = ValueAnimator.ofFloat(0, 1);
+-        appAnimator.setDuration(APP_LAUNCH_DURATION);
++        appAnimator.setDuration(prismOpeningDuration());
+         appAnimator.setInterpolator(LINEAR);
+         appAnimator.addListener(floatingView);
+         appAnimator.addListener(new AnimatorListenerAdapter() {
+@@ -1209,7 +1220,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
+ 
+         AnimatorSet animatorSet = new AnimatorSet();
+         ValueAnimator appAnimator = ValueAnimator.ofFloat(0, 1);
+-        appAnimator.setDuration(APP_LAUNCH_DURATION);
++        appAnimator.setDuration(prismOpeningDuration());
+         appAnimator.setInterpolator(LINEAR);
+         appAnimator.addListener(floatingView);
+         appAnimator.addListener(new AnimatorListenerAdapter() {
+@@ -1390,7 +1401,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
+         ObjectAnimator backgroundRadiusAnim = ObjectAnimator.ofFloat(
+                         mLauncher.getDepthController().stateDepth, MULTI_PROPERTY_VALUE,
+                         BACKGROUND_APP.getDepth(mLauncher))
+-                .setDuration(APP_LAUNCH_DURATION);
++                .setDuration(prismOpeningDuration());
+ 
+         if (allowBlurringLauncher) {
+             // Create a temporary effect layer, that lives on top of launcher, so we can apply
+diff --git a/quickstep/src/com/android/quickstep/util/RectFSpringAnim.java b/quickstep/src/com/android/quickstep/util/RectFSpringAnim.java
+index 568663f44337ce091de11c1ed5f207421297108f..e557f66bc6cc7e89fe417c6f9c85950280d495ff 100644
+--- a/quickstep/src/com/android/quickstep/util/RectFSpringAnim.java
++++ b/quickstep/src/com/android/quickstep/util/RectFSpringAnim.java
+@@ -447,6 +447,20 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
+             dampingY = rp.getFloat(R.dimen.swipe_up_rect_y_damping_ratio);
+             rectStiffness = rp.getFloat(R.dimen.swipe_up_rect_scale_stiffness_v2);
+ 
++            android.content.ContentResolver resolver = context.getContentResolver();
++            if (android.animation.ValueAnimator.areAnimatorsEnabled()
++                    && android.provider.Settings.Secure.getInt(resolver, "prism_motion_enabled", 0) == 1) {
++                int k = android.provider.Settings.Secure.getInt(resolver, "prism_motion_stiffness", 100);
++                int z = android.provider.Settings.Secure.getInt(resolver, "prism_motion_damping", 100);
++                float stiffness = Math.max(60, Math.min(180, k)) / 100f;
++                float damping = Math.max(70, Math.min(130, z)) / 100f;
++                stiffnessX *= stiffness;
++                stiffnessY *= stiffness;
++                rectStiffness *= stiffness;
++                dampingX *= damping;
++                dampingY *= damping;
++            }
++
+             this.startRect = startRect;
+             this.targetRect = targetRect;
+         }

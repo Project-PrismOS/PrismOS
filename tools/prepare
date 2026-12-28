@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Check, apply or reverse PrismOS changes in a synced Android source tree."""
+from pathlib import Path
+import argparse
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+CHANGES = (("packages/apps/Launcher3", "launcher"), ("packages/apps/Settings", "settings"))
+
+
+def apply(project, patch, reverse, check):
+    command = ["git", "-C", str(project), "apply", "--whitespace=error"]
+    if reverse:
+        command.append("--reverse")
+    if check:
+        command.append("--check")
+    return subprocess.run(command + [str(patch)], capture_output=True, text=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="read-only compatibility check")
+    parser.add_argument("--undo", action="store_true", help="reverse only source patches")
+    parser.add_argument("--skip-art", action="store_true", help="skip boot animation generation")
+    args = parser.parse_args()
+    tree = ROOT.parents[1]
+    common = tree / "vendor/lineage/config/common.mk"
+    if ROOT != tree / "vendor/prism" or not common.exists() or "vendor/extra/product.mk" not in common.read_text():
+        sys.exit("Use vendor/prism/tools/prepare in a synced PrismOS source tree.")
+    plan = []
+    for path, name in CHANGES:
+        folder = tree / path
+        if not (folder / ".git").exists():
+            sys.exit(f"Missing project {path}")
+        patch = ROOT / "patches" / (name + ".patch")
+        forward = apply(folder, patch, args.undo, True)
+        if not forward.returncode:
+            print(f"{path}  {'remove' if args.undo else 'apply'}")
+            plan.append((folder, patch))
+        elif not apply(folder, patch, not args.undo, True).returncode:
+            print(f"{path}  already in requested state")
+        else:
+            sys.exit(f"{path} has conflicts. No patches applied.\n{forward.stderr}")
+    if args.check:
+        return
+    if not args.undo and not args.skip_art:
+        subprocess.run(["java", "-Djava.awt.headless=true", "artwork/Boot.java"],
+                       check=True, cwd=ROOT)
+    done = []
+    try:
+        for folder, patch in plan:
+            result = apply(folder, patch, args.undo, False)
+            if result.returncode:
+                raise RuntimeError(result.stderr)
+            done.append((folder, patch))
+    except BaseException:
+        for folder, patch in reversed(done):
+            failed = apply(folder, patch, not args.undo, False)
+            if failed.returncode:
+                print(f"Check {folder} manually. {failed.stderr}", file=sys.stderr)
+        raise
+
+
+if __name__ == "__main__":
+    main()
