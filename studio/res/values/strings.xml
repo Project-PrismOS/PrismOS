@@ -1,0 +1,37 @@
+<resources>
+    <style name="StudioTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">@android:color/system_accent1_600</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+    <string name="app_name" translatable="false">Prism Studio</string>
+    <string name="glass" translatable="false">Prism Glass</string>
+    <string name="customize">Customize glass</string>
+    <string name="motion">Fluid motion</string>
+    <string name="motion_desc">App launches and return gestures</string>
+    <string name="enabled_glass">Use Prism Glass</string>
+    <string name="intensity">Intensity</string>
+    <string name="refraction">Refraction</string>
+    <string name="blur">Blur</string>
+    <string name="tint">Tint opacity</string>
+    <string name="edge">Edge highlights</string>
+    <string name="glass_scope">The preview uses Prism Glass. Supported surfaces use an opaque background when Battery Saver is on.</string>
+    <string name="enabled_motion">Customize launcher motion</string>
+    <string name="open_duration">Opening duration</string>
+    <string name="spring">Return stiffness</string>
+    <string name="damping">Return damping</string>
+    <string name="motion_scope">Applies to supported Quickstep transitions. Turn off to restore the launcher defaults.</string>
+    <string name="percent">%1$d%%</string>
+    <string name="milliseconds">%1$d ms</string>
+    <string name="reset">Reset to defaults</string>
+    <string name="back">Back</string>
+    <string name="save_failed">Couldn’t save this setting.</string>
+    <string name="credits">Credits</string>
+    <string name="thanks">Special thanks</string>
+    <string name="os" translatable="false">PrismOS</string>
+    <string-array name="projects" translatable="false">
+        <item>Android Open Source Project</item>
+        <item>LineageOS</item>
+    </string-array>
+</resources>

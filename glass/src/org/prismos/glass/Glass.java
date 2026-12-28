@@ -1,0 +1,63 @@
+package org.prismos.glass;
+
+import android.content.Context;
+import android.graphics.RenderEffect;
+import android.graphics.RuntimeShader;
+import android.graphics.Shader;
+import android.os.PowerManager;
+import android.provider.Settings;
+
+/** Apply only to a caller-owned background layer, never to foreground text or another window. */
+public final class Glass {
+    public static final String ENABLE = "prism_glass_enabled";
+    public static final String INTENSITY = "prism_glass_intensity";
+    public static final String BLUR = "prism_glass_blur";
+    public static final String BEND = "prism_glass_refraction";
+    public static final String TINT = "prism_glass_tint";
+    public static final String EDGE = "prism_glass_edge";
+    public static final String[] KEYS = {ENABLE, INTENSITY, BLUR, BEND, TINT, EDGE};
+    public static final int[] DEFAULTS = {0, 65, 35, 45, 25, 55};
+
+    // Signed distance to a rounded rectangle drives the lens and rim lighting.
+    private static final String LENS =
+        "uniform shader backdrop; uniform float2 size; uniform float radius;" +
+        "uniform float bend; uniform float tint; uniform float light; uniform float shade;" +
+        "half4 main(float2 p) {" +
+        "  float2 c = p - size * 0.5;" +
+        "  float2 q = abs(c) - size * 0.5 + radius;" +
+        "  float d = min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - radius;" +
+        "  float rim = smoothstep(-radius, 0.0, d);" +
+        "  float2 uv = p - c / max(length(c), 1.0) * bend * rim;" +
+        "  half3 col = backdrop.eval(uv).rgb;" +
+        "  col = mix(col, half3(shade), half(tint));" +
+        "  col += half3(light * smoothstep(-2.5, 0.0, d));" +
+        "  return half4(col, 1.0);" +
+        "}";
+
+    private final RuntimeShader shader = new RuntimeShader(LENS);
+
+    public static int read(Context c, int i) {
+        int value = Settings.Secure.getInt(c.getContentResolver(), KEYS[i], DEFAULTS[i]);
+        return Math.max(0, Math.min(i == 0 ? 1 : 100, value));
+    }
+
+    /** Null asks the caller to draw its accessible opaque material. */
+    public RenderEffect effect(Context c, int w, int h, float radius, boolean dark) {
+        if (w <= 0 || h <= 0 || read(c, 0) == 0 ||
+                c.getSystemService(PowerManager.class).isPowerSaveMode()) return null;
+        float amount = read(c, 1) / 100f;
+        if (amount == 0) return null;
+        float r = Math.min(Math.min(w, h) / 2f, radius);
+        shader.setFloatUniform("size", (float) w, (float) h);
+        shader.setFloatUniform("radius", r);
+        shader.setFloatUniform("bend", r * amount * read(c, 3) / 100f);
+        shader.setFloatUniform("tint", amount * read(c, 4) / 100f);
+        shader.setFloatUniform("light", amount * read(c, 5) / 100f);
+        shader.setFloatUniform("shade", dark ? 0.05f : 1f);
+        RenderEffect lens = RenderEffect.createRuntimeShaderEffect(shader, "backdrop");
+        float blur = Math.min(60f, r * amount * read(c, 2) / 100f);
+        if (blur < 0.5f) return lens;
+        return RenderEffect.createChainEffect(lens,
+                RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP));
+    }
+}
