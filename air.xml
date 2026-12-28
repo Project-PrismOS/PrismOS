@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <include name="default.xml" />
+
+  <project path="device/xiaomi/air" name="mt6835-devs/android_device_xiaomi_air"
+           revision="f491f3290e54323c42f38ef7699e59f72341d4bb" upstream="refs/heads/lineage-24.0" />
+  <project path="vendor/xiaomi/air" name="mt6835-devs/android_vendor_xiaomi_air"
+           revision="d00c29656cbef37a914c27a5cb9ee9e796228a22" upstream="refs/heads/lineage-24.0" />
+  <project path="kernel/xiaomi/mt6835" name="mt6835-devs/android_kernel_xiaomi_mt6835"
+           revision="d7add290daa27934d77e40bbcda05971dfe19cce" upstream="refs/heads/lineage-24.0" />
+  <project path="kernel/xiaomi/mt6835-modules" name="mt6835-devs/android_kernel_xiaomi_mt6835-modules"
+           revision="bd640ab5b923ca866959f8bef17ac0b9d846616b" upstream="refs/heads/lineage-24.0" />
+  <project path="hardware/xiaomi" name="mt6835-devs/android_hardware_xiaomi"
+           revision="43bf3e425e6d43f4bbc1fc55e6cc329e60523ebf" upstream="refs/heads/lineage-24.0" />
+  <project path="hardware/mediatek" name="mt6835-devs/android_hardware_mediatek"
+           revision="8cb680b77019e775ebf060623d8a3fe00c7c367f" upstream="refs/heads/lineage-24.0" />
+  <project path="vendor/mediatek/ims" name="mt6835-devs/android_vendor_mediatek_ims"
+           revision="83109e9f5d601e2814c4cefd5d8f42c6e3bf2069" upstream="refs/heads/android-17-qpr0" />
+  <project path="device/mediatek/sepolicy_vndr" name="mt6835-devs/android_device_mediatek_sepolicy_vndr"
+           revision="7768689a093f4559d17a3152e84311f1716237f1" upstream="refs/heads/lineage-24.0" />
+  <project path="device/xiaomi/air-micam" name="mt6835-devs/android_device_xiaomi_air-micam"
+           revision="b1471554a9e9629fdeec1ec566d15c06921dc3bc" upstream="refs/heads/lineage-24.0" />
+  <project path="vendor/xiaomi/air-micam" name="mt6835-devs/android_vendor_xiaomi_air-micam"
+           revision="443c6c0819f59a5554774b5438e1ee720534c0a5" upstream="refs/heads/lineage-23.2" />
+  <project path="hardware/dolby" name="mt6835-devs/android_hardware_dolby"
+           revision="3d951182ae6b40880c5a547bbbe04f4ed4f30ee3" upstream="refs/heads/android-17-qpr0" />
+</manifest>

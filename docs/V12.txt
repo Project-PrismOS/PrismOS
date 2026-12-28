@@ -1,0 +1,371 @@
+PRISMOS — ANDROID 17 FEATURE AND SOURCE PLAN (V12) Base: LineageOS 24.0
+(proposed)
+
+Source labels below are candidate donors, not verified commit-level
+availability. Check branches, licenses and dependencies before porting.
+HyperOS-inspired features must be independently implemented, without
+unauthorized Xiaomi proprietary code, assets or branding. Authorized Xiaomi app integration and deferred reverse engineering are specified in sections 7 and 17.
+
+1.  MULTITASKING
+
+-   LMOFreeform floating windows — Lunaris
+-   Edge minimization — Lunaris
+-   Resizable floating apps — Lunaris / AOSP WindowManager
+-   File Dock — Lunaris
+-   EdgeGo sidebar — Lunaris
+-   Stacked recent apps — custom Launcher3/Quickstep implementation;
+    investigate Lunaris
+-   Quick app switching — AOSP Launcher3 / Lunaris
+-   App cloning — AOSP clone profiles; investigate crDroid
+-   Independent app audio / Multi Audio — Infinity X preferred; frameworks/av and
+    base
+
+2.  PREMIUM UI
+
+-   Liquid Glass refraction — PenguinOS candidate; actual shader-based refraction unverified; Lunaris blur is not equivalent
+-   System-wide blur — PenguinOS
+-   Custom glass borders — shared Liquid Glass engine (section 14); no separate Lunaris renderer
+-   Modular Quick Settings — Lunaris
+-   ColorOS-style control center — Lunaris-inspired custom SystemUI
+-   Dynamic Island / Lunaris Bar — Lunaris
+-   Custom media player — Lunaris
+-   iOS-style stacked notifications — Lunaris
+-   Custom volume panel — Lunaris
+-   Material 3 Expressive UI — AOSP / Google Material design; reuse
+    existing Lineage components first
+
+3.  LOCKSCREEN
+
+-   Depth wallpapers — PenguinOS
+-   3D parallax effects — Lunaris
+-   HyperOS-style clocks — Lunaris or independent implementation
+-   Lockscreen widgets — Lunaris / AOSP
+-   Custom charging animations — Lunaris / crDroid
+-   Custom screen-off animations — Lunaris / crDroid
+-   AOD editor — Lunaris
+-   Edge lighting — crDroid candidate
+-   Clock Maker — Lunaris (previously discussed; optional)
+
+4.  LAUNCHER
+
+-   Super Icons — PenguinOS
+-   Stackable widgets, HyperOS 4-inspired — independently implement in
+    Launcher3 using AppWidgetHost; investigate Lunaris for reusable code
+-   Blurred dock — shared Liquid Glass engine (section 14)
+-   Blurred folder backgrounds — independently developed HyperOS-inspired folder UI using shared glass engine (section 14)
+-   Custom icon shapes — Launcher3 / crDroid
+-   Home screen clocks — Lunaris candidate
+-   Freeform home screen layout — Lunaris candidate
+-   Custom folder styles and resizing — independently developed, using HyperOS
+    only as the visual and behavioral reference. Do not port folder-specific
+    source or resizing logic from PenguinOS, Lunaris, Infinity X, or any
+    AOSP-based ROM. Launcher3 remains the host launcher, not a donor of
+    custom folder features.
+-   Regular (1x1), Enlarged (2x2) and XXL folder styles; final XXL grid
+    dimensions to be determined against the reference.
+-   Long-press folder resizing, automatic icon sizing and alignment,
+    direct app launch from visible icons, smooth resize/open/close animations,
+    wallpaper-aware blur and optional Liquid Glass backgrounds.
+-   Custom folder names, drag-and-drop rearrangement, automatic layout
+    adjustment on adding/removing apps, and overflow handling.
+-   Folder implementation priority: very high. Use original code and assets;
+    verify exact HyperOS behavior before implementation.
+-   PenguinOS Super Icons remain a separate feature; do not reuse their
+    resizing implementation for folders.
+-   Smart widget rotation, swipe transitions, stack editing and
+    third-party widgets — independent Launcher3 implementation
+
+5.  GAMING AND PERFORMANCE
+
+-   GameSpace — crDroid / AxionOS candidate
+-   Per-game Vulkan driver selection — Lunaris candidate; device driver
+    support required
+-   RAM management improvements — LineageOS / AOSP; benchmark AxionOS
+    changes before adoption
+-   Thermal profile controls — LineageOS / crDroid; device Power HAL and
+    thermal HAL support required
+-   FPS overlay — GameSpace / AOSP SurfaceFlinger statistics;
+    distinguish real FPS from refresh rate
+-   FPS spoofing / optional per-game device profiles — investigate
+    open-source ROM implementations; no game-file modification or
+    anti-cheat bypass; does not guarantee higher FPS
+-   Per-game refresh rate and resolution controls — AOSP / Lunaris
+    candidates
+
+6.  EXTRA UTILITIES
+
+-   App lock — crDroid candidate
+-   Native backup and restore — LineageOS / Seedvault
+-   Weather widgets — Lunaris / Launcher3
+-   Custom VoLTE and VoWiFi icons — Lunaris / crDroid
+-   Advanced power menu — LineageOS / crDroid
+-   Vanilla and GApps variants — vendor build configuration; check
+    Google app redistribution permissions
+
+7. HYPEROS 4 ORIGINAL XIAOMI APPS (V10)
+
+- Use original HyperOS 4 Mi Gallery, Xiaomi Gallery Editor and Xiaomi File Manager packages from an authorized source, subject to redistribution rights and compatibility. Mi Gallery is the primary gallery; exclude the stock AOSP/Lineage gallery from the final product, while retaining required media providers and system photo picker.
+- First achieve a successful ROM source build and boot. Do not begin reverse engineering before that milestone. Keep proprietary app integration isolated and optional during baseline bring-up.
+- Initially test original packages and supported dependencies without reverse engineering. Hide AI Erase and every other AI feature requiring Xiaomi account login in the final UI through supported configuration where available; otherwise defer the necessary lawful UI adaptation until after the successful source build. Do not bypass login, entitlement or server checks. Offline supported editing tools should remain available.
+- No independent AI model project. Do not substitute a custom gallery or file manager. See section 17 for integration and release tests.
+
+8. INFINITY X — SELECTED ADDITIONS (35 selections)
+
+Candidate donor for every item in this section: Project Infinity X. Verify actual branch, public implementation, licence and dependencies. Existing overlapping features remain in the plan; implement once using the preferred donor below.
+
+Performance & gaming:
+- Idle Manager — frameworks/base, Settings; integrate with per-app background activity management.
+- FPS spoofing — MistOS preferred (supersedes Infinity X donor); integrate with GameSpace if compatible.
+- Smart Pixels — SystemUI; optional, primarily useful on OLED, not LCD.
+- Smart charging — Settings, framework and device charging HAL/kernel support.
+- Memory boost QS tile — SystemUI; benchmark, avoid indiscriminate process killing.
+- Per-app background activity management — frameworks/base, Settings; shared Idle Manager implementation.
+
+Display & UI:
+- Custom Monet engine — frameworks/base, Settings, ThemePicker.
+- Pulse audio visualizer — SystemUI, audio framework.
+- Camera cutout glow — SystemUI.
+- Camera cutout music progress — SystemUI.
+- Custom boot animation styles — vendor configuration, bootanimation assets and service.
+
+Launcher & multitasking:
+- iOS-style app drawer — Launcher3.
+- OneUI-style app drawer — Launcher3.
+- App pinning — Launcher3 (drawer favorites).
+- OxygenOS recents — Launcher3/Quickstep.
+- Kami recents — Launcher3/Quickstep.
+- Recents app locking — Launcher3/Quickstep; does not guarantee RAM retention.
+- Notification to floating window — SystemUI, WindowManager; integrate with Lunaris LMOFreeform.
+
+Status bar & Quick Settings:
+- Network traffic indicator — SystemUI; superseded by PenguinOS implementation.
+- Custom battery styles — SystemUI.
+- Status bar icon customization — SystemUI, Settings.
+- Status bar clock customization — SystemUI, Settings.
+- Quick Settings customization — SystemUI; merge with modular QS rather than duplicate.
+- Brightness slider customization — SystemUI.
+- Charging information — SystemUI, Settings; hardware data availability varies.
+
+Gestures & utilities:
+- Three-finger screenshot — frameworks/base, SystemUI.
+- Screenshot sound toggle — SystemUI.
+- Advanced gesture controls — frameworks/base, Settings, Launcher3 as applicable.
+- Pocket mode — frameworks/base, Settings; sensor support required.
+- In-call vibration — Telecom, Dialer or framework as applicable.
+- Per-app network firewall — Settings, framework networking services; preserve security boundaries.
+- Per-app volume control — frameworks/av, frameworks/base, SystemUI; single Infinity X audio implementation.
+- Bass haptics — audio framework, vibrator HAL; hardware dependent.
+- Bluetooth timeout — Settings, Bluetooth services.
+- Notification customization — SystemUI, Settings, notification services.
+
+Infinity X source: https://github.com/ProjectInfinity-X
+Infinity X announcements: https://t.me/s/ProjectInfinityX
+Target paths above are proposed integration locations, not verified donor file locations.
+
+9. PENGUINOS — SELECTED ADDITIONS (16 selections)
+
+Candidate donor: Project PenguinOS. All selections retained below; overlapping features are to be implemented once, not removed from the plan. Exact public source, branch, licences and compatibility remain unverified.
+
+Liquid Glass & Control Centre:
+- Liquid Glass QS rendering — SystemUI and graphics framework; verify actual refraction, not just blur.
+- Per-app Liquid Glass toggle — Settings and supported rendering components; scope to verified supported apps.
+- Glass tab bars — supported app UI components; verify donor implementation.
+- Live glass customization preview — Settings / customization UI; reuse rendering parameters.
+- System-wide adjustable blur — frameworks/base, frameworks/native, SystemUI; merge existing blur controls.
+- iOS-style control centre — SystemUI; selectable alongside Lunaris modular and other QS styles.
+- iOS-style expanded brightness and volume sliders — SystemUI; share existing slider infrastructure.
+
+Dynamic Island & Now Bar:
+- Samsung-style Now Bar — SystemUI lockscreen; independent of existing Dynamic Island.
+- Now Bar on AOD — SystemUI doze/AOD; consider power consumption and burn-in protection.
+- Now Bar notification integration — SystemUI notification pipeline; respect lockscreen privacy and supported live activities.
+
+Lockscreen & animations:
+- Oppo-style clock — SystemUI clock plugin / customization settings; use original or licensed assets.
+- Improved depth wallpaper — SystemUI / wallpaper components; merge existing depth wallpaper implementation.
+
+Launcher:
+- Super Icons — Launcher3; consolidate with existing enlarged shortcut feature.
+- Rename applications — Launcher3; local display labels without changing package identity.
+
+System apps & utilities:
+- ColorOS status bar icons — SystemUI; selectable icon style, use original or licensed assets.
+- OxygenOS network speed indicator — SystemUI; preferred single network traffic indicator implementation.
+
+PenguinOS candidate source directory: https://github.com/Project-PenguinOS
+Candidate branch previously discussed: celerity (unverified).
+Integration: adapt AOSPA-derived code to LineageOS interfaces; avoid importing unrelated Qualcomm-specific dependencies into MediaTek targets. Target paths are proposed, not verified donor locations.
+
+SOURCE DIRECTORY LineageOS: https://github.com/LineageOS Lunaris:
+https://github.com/Lunaris-AOSP Lunaris changelogs:
+https://github.com/Lunaris-AOSP/changelogs AxionOS:
+https://github.com/AxionAOSP crDroid: https://github.com/crdroidandroid
+AOSP: https://android.googlesource.com/ Material design:
+https://m3.material.io/ Seedvault:
+https://github.com/seedvault-app/seedvault Aves:
+https://github.com/deckerst/aves
+Xiaomi Mi Gallery, Gallery Editor and File Manager: original HyperOS 4 packages from authorized firmware or official distribution; no verified public source repositories or package versions.
+
+TARGET SOURCE PATHS frameworks/base — SystemUI, window management,
+lockscreen, system services frameworks/native — graphics and compositor
+frameworks/av — audio packages/apps/Settings — configuration UI
+packages/apps/Launcher3 — launcher, widgets, folders and recents
+packages/apps/ThemePicker — wallpapers and personalization
+vendor/lineage — product configuration and build variants
+system/sepolicy — required narrowly scoped SELinux rules Device tree /
+kernel / HALs — hardware-specific gaming and performance support
+
+IMPLEMENTATION RULES Preserve original authorship, copyright and license
+notices. Verify donor code is public and licensed for reuse; a changelog
+does not prove source availability. Port features in small
+dependency-aware commits. Do not redistribute Xiaomi proprietary software or
+protected assets without permission. Test on Xiaomi air and other target devices; make
+heavy blur optional. Keep SELinux enforcing. No exact donor
+commits or Android 17 compatibility have been verified in this planning
+document.
+
+
+10. FINAL DONOR DECISIONS AND DEDUPLICATION
+- PenguinOS: Liquid Glass, adjustable blur, glass tab bars, iOS control centre, Now Bar, Super Icons, depth wallpaper, network speed indicator and ColorOS status bar icons.
+- Lunaris: modular QS, ColorOS QS, floating window engine and Dynamic Island.
+- Infinity X: notification-to-floating-window integration, per-app volume, unified Idle Manager/background management, status bar customization and other selected utilities. No Infinity X QS layouts; retain QS customization and selected tiles.
+- AxionOS: selectively benchmark compatible performance changes.
+- Selectable QS layouts: stock, Lunaris modular, ColorOS, PenguinOS iOS. Recents: stock, stacked, OxygenOS, Kami. App drawer: stock, iOS, OneUI.
+- Xiaomi: original HyperOS 4 Mi Gallery, Gallery Editor and File Manager; reverse engineering deferred until successful source build and boot; no separate AI development.
+- All donor choices are provisional until source, licensing and device compatibility are verified.
+
+
+11. CUSTOM FIRST-BOOT WELCOME AND SETUP
+- ColorOS 17-inspired welcome based on supplied screenshots: pastel gradient, animated black particles and connecting lines, Hello text and white pill-shaped arrow button.
+- Second screen: own ROM branding and multicolor gradient introduction text; original assets and animations.
+- Proceed directly to the home screen after the introduction. No Google sign-in, Wi-Fi, region, backup, security or personalization setup screens; configure later in Settings. Use default locale initially.
+- Base: LineageOS SetupWizard; https://github.com/LineageOS/android_packages_apps_SetupWizard
+- Target Vanilla and GApps variants; verify provisioning, accessibility, required disclosures and Google setup compatibility. Preserve factory reset protection and required ownership verification.
+
+12. PENGUINOS PHONE AND CONTACTS EXPERIENCE
+- PenguinOS Dialer, Contacts, incoming/outgoing call UI, in-call UI, call history and keypad.
+- Replace visible PenguinOS branding with own ROM branding where licences permit; preserve copyright, licence notices and Git authorship. Credit PenguinOS developers in Settings > About phone > Credits.
+- Candidate source: https://github.com/Project-PenguinOS
+- Proposed integration paths: packages/apps/Dialer, packages/apps/Contacts, packages/services/Telecomm, frameworks/base. Exact donor repositories and dependencies unverified.
+- Test dual SIM, VoLTE, VoWiFi, emergency calling, proximity sensor, audio routing and permissions.
+
+13. MISTOS — SPOOFING, PIF AND MISCELLANEOUS
+- Preferred donor for spoofing features, including FPS spoofing where supported, and Play Integrity Fix (PIF) compatibility investigation. Supersedes earlier Infinity X spoofing donor choice; keep a single implementation.
+- MistOS miscellaneous system utilities: review available features before selecting or merging; do not replace existing selected utilities indiscriminately.
+- Candidate source organization: https://github.com/MistOS (verify exact repositories and branches).
+- Preserve app security boundaries and device ownership protections; Play Integrity verdicts are not guaranteed. Review licensing and service requirements.
+- All source choices are provisional pending source availability, licensing and Android 17 / MediaTek compatibility checks.
+
+
+14. UNIFIED HYPEROS 4-INSPIRED LIQUID GLASS (REQUIRED)
+- One visual material and one global controller for all supported surfaces. HyperOS 4 is the visual reference, not a source of proprietary code or assets. PenguinOS is the preferred candidate for the existing blur/intensity controller and reusable licensed rendering code; verify actual refraction before adoption. If absent, independently implement a shared shader. Do not import competing glass engines from other ROMs.
+- Scope: every selectable QS layout, notification shade/cards, media player, volume panel, launcher dock and independently implemented folders, lockscreen glass clocks where applicable, Now Bar, Dynamic Island, floating windows, Settings, supported tab bars and system dialogs. Ordinary third-party apps require explicit integration; no promise of universal glass.
+- Shared material parameters: blur radius, refraction strength, tint/opacity, edge highlights, corner geometry and adaptive contrast. Match material response across surfaces while allowing geometry appropriate to each component. A blur-only fallback is not genuine refraction.
+- Extend PenguinOS controller with a global enable switch, blur and glass intensity, live preview, optional advanced transparency/refraction/edge controls, per-app overrides and reset. Persist per-user settings through a central provider; validate ranges and notify clients on changes. Global off and zero intensity must have predictable behavior; per-app overrides cannot bypass global off. All previews use the production material, not a separate approximation.
+- Proposed target paths: frameworks/base (shared API, settings keys, SystemUI), packages/apps/Settings (controller and preview), packages/apps/Launcher3 (material client), supported system apps (material clients). Investigate HWUI/Skia and frameworks/native only if required; avoid unnecessary compositor forks. Use RuntimeShader/RenderEffect where suitable; cross-window backdrop sampling requires supported compositor APIs, not a screenshot of protected content.
+- Keep secure surfaces protected, preserve lockscreen privacy and avoid exposing underlying private content. Use opaque accessible fallback when backdrop unavailable. On MT6835, benchmark GPU cost, overdraw, memory, frame pacing and thermal behavior. Low/balanced/high quality, battery saver and gaming fallback; suspend expensive effects when invisible. AOD uses power-conscious static treatment.
+
+15. DONOR ACQUISITION AND PORTING PLAYBOOK (WHAT / WHERE / HOW)
+All URLs below are starting points, not verified feature-specific commits. The destination paths are proposed. Do not copy an entire donor framework over LineageOS.
+- PenguinOS: https://github.com/Project-PenguinOS — locate glass controller, shader/material, settings keys, preview, iOS QS and sliders, Now Bar, depth wallpaper, Super Icons, rename apps, status icons, network indicator, Dialer and Contacts. Search candidate celerity branch only after confirming it exists. Adapt SystemUI and settings interfaces from AOSPA to Lineage; retain only needed dependencies. Dialer/Contacts: preserve telecom roles, permissions and call behavior; rebrand visible strings/assets only where permitted.
+- Lunaris: https://github.com/Lunaris-AOSP — locate LMOFreeform, EdgeGo, File Dock, modular/ColorOS QS, island, media/notification/volume UI and selected lockscreen effects. Port window/task organizer dependencies before UI. Replace donor-specific glass styling with shared material; keep layouts selectable.
+- Infinity X: https://github.com/ProjectInfinity-X — locate the selected utilities in section 8, Launcher3 drawer/recents styles, Idle Manager and audio changes. Port one background policy service and one per-app audio implementation; route floating notifications to LMOFreeform. Exclude Infinity X QS layouts, duplicate network indicator and spoofing implementation.
+- MistOS: https://github.com/MistOS (candidate organization; verify) — inspect selected spoofing/PIF and miscellaneous compatibility features; inventory miscellaneous features before approval. Avoid duplicating existing settings; preserve platform security, ownership verification and app boundaries. No integrity verdict guarantees.
+- AxionOS: https://github.com/AxionAOSP — inspect performance patches individually; reject Qualcomm-only assumptions and changes without measured benefit on MT6835.
+- crDroid: https://github.com/crdroidandroid — candidate for app lock, GameSpace, charging/thermal and other selected utilities only where base lacks them. Keep hardware controls conditional on supported HALs.
+- HyperOS folders: use only observed HyperOS behavior as reference; independently write custom folder layout, resize and animation code in host Launcher3. No custom folder source from PenguinOS or any other AOSP ROM. Shared glass API is allowed as a visual material, not as a folder implementation. Test Regular/Enlarged/XXL, overflow, rotation, RTL, grid collisions, direct launch and drag/drop. Keep Penguin Super Icons separate.
+- Xiaomi apps: test authorized original HyperOS 4 packages after successful baseline build and boot. Defer reverse engineering until that milestone. Document dependencies and rights; hide account-dependent AI controls where supported. Do not bypass access controls or redistribute unauthorized binaries/assets.
+- SetupWizard: LineageOS host, original ColorOS-inspired particle animation and branding; two screens then home, no optional setup screens. Preserve required provisioning and ownership checks; test Vanilla/GApps separately.
+
+For each feature, create a source record: donor URL, exact branch and commit SHA, original author, licence, changed files, prerequisite commits, target path, conflicts, test results and rollback commit. Use git ls-remote to confirm branches, git log --all --grep='<feature>', git log -S '<symbol>' and git show to inspect changes. Search code with rg for settings keys, resource IDs, classes and shader symbols. Inspect manifests, build files, overlays, permissions, SELinux and resource dependencies. Fetch donor into a separate remote/worktree; review diffs and use git cherry-pick -x for compatible commits or a documented adaptation preserving attribution. Build and test each small dependency-aware series before merging. Never assume a changelog proves public source availability.
+
+16. POLISH AND REFINEMENT ACCEPTANCE CRITERIA (ALL FEATURES)
+- Establish shared design tokens for spacing, typography, icon stroke, corner radii, color, motion and glass. Use Material 3 Expressive for non-glass fallback; maintain consistent light/dark themes, contrast and original branding. No stray donor labels, duplicate toggles or untranslated strings; keep credits and licence notices.
+- Settings: clear categories, searchable feature names, descriptive summaries, defaults, live previews where useful, disabled-state explanations, reset and persistent per-user settings. Avoid controls that do nothing. Handle rotation, font scaling, RTL, TalkBack and touch targets (normally at least 48dp).
+- Motion: consistent easing and duration tokens, interruption-safe transitions, gesture tracking, no flicker, no abrupt layout jumps. Respect reduced motion and animation scale. Validate QS expand/collapse, recents, folders, widgets, island, Now Bar, calls and setup transitions.
+- Functional checks: QS tiles and sliders work across every layout; notifications respect privacy; floating windows handle IME, rotation and back; launcher state survives restart and upgrades; calls work on both SIMs and supported IMS; gallery handles permissions and large images; first boot and OTA preserve correct provisioning. Test unsupported hardware fallback and feature-off states.
+- Performance: capture baseline and post-port Perfetto traces, frame timing, memory, idle drain, thermal and battery data on target hardware. Aim for refresh-rate frame budgets (16.7 ms at 60 Hz, 8.3 ms at 120 Hz where supported), not guaranteed FPS. Reject regressions or offer measured quality fallback. Avoid blanket process killing and unsafe thermal changes.
+- Release gates: clean build, boot, SELinux enforcing, no recurring crashes/ANRs, no sensitive data leakage, no broken emergency calling, accessibility checks, regression tests, attribution audit and rollback plan. Test clean flash and OTA, Vanilla and GApps, low memory, battery saver, screen off, gaming and long sessions. Record actual results; no feature is complete merely because it compiles.
+- Suggested order: baseline device stability -> shared settings/design tokens and glass prototype -> QS and SystemUI -> launcher/folders/recents -> multitasking -> lockscreen/Now Bar -> phone/contacts -> utilities and performance -> original Xiaomi app integration after successful baseline build and boot -> welcome/provisioning -> full regression and polish. Keep feature flags for unfinished work.
+
+Status: planning only. No donor commits, exact HyperOS 4 shader behavior, hardware benchmarks or ported builds have been verified. Sections 14–16 govern implementation and supersede any conflicting older glass donor notes.
+
+
+17. ORIGINAL HYPEROS 4 GALLERY, EDITOR AND FILE MANAGER (V10 REQUIREMENTS)
+- Source: original Xiaomi HyperOS 4 Mi Gallery, Gallery Editor and File Manager, not independently recreated apps or AOSP gallery. Record exact firmware, package names, versions, signatures, ABI, dependencies and distribution permissions. No Material Files donor.
+- Build gate: first complete a successful source build and verify boot. No reverse engineering before that gate. Test unmodified authorized packages first; use supported configuration and documented integration interfaces. Any necessary lawful reverse engineering is deferred, not automatically required.
+- Mi Gallery is the main photo/video viewer. Remove stock gallery product modules only when Mi Gallery is validated; keep MediaProvider, system photo picker and required document providers. Test camera thumbnail intents, image/video viewing, share, edit, wallpaper, albums, trash and metadata.
+- Gallery Editor: keep supported local crop, filters, adjustments and other working editing tools. AI Erase and all Xiaomi-account-dependent AI tools must be invisible in the final UI, including entry points and menus. Do not merely show disabled buttons. Use supported feature flags/configuration where possible; if unavailable, defer lawful UI changes until after build success. Do not bypass account checks, unlock restricted services or promise offline AI. No independent AI development.
+- File Manager: use original HyperOS 4 File Manager. Validate local storage browsing, categories, recent files, copy/move/rename/delete, search, archives and sharing. Retain Android DocumentsUI or required SAF components for system file picking; File Manager is the user-facing primary file browser. Test File Dock integration if supported.
+- Integration: use isolated product modules for authorized packages, verify manifests, signatures, native libraries, framework dependencies, permissions and SELinux. Do not grant blanket privileges, spoof signatures or weaken platform security. Test on MT6835 and Android 17, Vanilla and GApps. No exact module paths or package names are verified yet.
+- Glass: retain the unified global controller requirement where original apps expose compatible integration; do not assume unmodified proprietary apps can inherit custom glass effects. Defer any necessary adaptation until after the build gate.
+- Release gate: verify all visible functions, no account-required AI entries, no unexpected login prompts for local workflows, no crashes, correct scoped storage, accessibility, light/dark themes, safe file operations and clean flash/OTA. If a package cannot work or cannot legally be distributed, flag it as a blocker rather than claiming completion or silently substituting an AOSP app.
+
+18. APP OPENING AND CLOSING ANIMATION CONTROLLER (V9)
+- Design and behavior reference: Kashi Launcher for HyperOS. Independently implement an integrated controller; exact Kashi controls, source availability and licensing are unverified. Do not assume its code is portable or available.
+- Proposed Settings location: Prism Studio > Fluid motion (linked from Launcher > Home screen > App animations), with a live interactive preview, reset to defaults and optional global enable switch.
+- Proposed controls: separate opening and closing duration/speed, spring stiffness and damping (bounce), easing, icon-to-window scaling, corner-radius interpolation, wallpaper zoom, background blur and transition opacity. Provide stock, smooth and spring presets; allow separate opening/closing configuration. These are proposed controls, not a verified Kashi feature inventory.
+- Opening: animate from the tapped icon or folder icon to the app window. Closing: reverse toward the originating icon when available; provide a smooth fallback for apps launched from notifications or missing icons. Support gesture-driven progress and interruption/reversal without jumps, including rapid app switching.
+- Integration: inspect the target branch's packages/apps/Launcher3 Quickstep (QuickstepTransitionManager, gesture/recents animation classes), frameworks/base/libs/WindowManager/Shell and WindowManager transition APIs. Verify exact classes and paths before coding. Keep one shared transition pipeline, not competing animation engines. Store settings per user and apply changes safely without reboot where practical.
+- Glass and blur: use the existing shared material engine and PenguinOS-based global intensity controller. Any transition-specific blur multiplier must respect global enable/intensity and performance limits; no separate glass renderer.
+- Polish: match HyperOS-inspired motion across icons, folders, app drawer, recents and home gestures; maintain correct icon geometry, window crops, corner radii, wallpaper and system bar transitions. Respect accessibility reduced motion and system animator scale. Test gesture and three-button navigation, rotation, split screen, floating windows, interrupted transitions, low memory and battery saver. Profile frame pacing and GPU cost on MT6835 before enabling defaults.
+- Source acquisition: inspect authorized Kashi Launcher demonstrations and settings to document actual controls; use them as behavioral references, not unverified donor code. Preserve all existing V8 requirements.
+
+
+19. PRISMOS IDENTITY AND OFFICIAL LOGO (V11)
+- ROM name: PrismOS. Selected logo: the first monochrome abstract geometric P with PrismOS wordmark, not the colorful second concept. Preserve the exact silhouette and typography; do not substitute a generic triangle.
+- Official selected logo reference (user supplied): https://chatgpt.com/s/m_6b32217383188191bfdc73e1a8dad619
+- Use consistent branding in SetupWizard, About phone, updater, boot animation and project assets. Create clean vector and raster variants from the approved design; verify visual fidelity and asset rights. Invert to white for dark backgrounds where appropriate. Keep original donor attribution and licence notices. Name/trademark availability has not been verified.
+- Proposed, not mandatory: version 1.0, codename Spectrum, tagline “Beyond ordinary. Refined by design.”
+
+20. PRISMOS BOOT ANIMATION (V11)
+- User requirement: use the approved first logo; light travels from left to right across it.
+- Proposed visual defaults: pure black background, centered white monochrome logo and wordmark, subtle white/iridescent highlight sweeping across the mark from left to right. Keep the silhouette fixed; no spinning, particles, progress bar or audio. Smooth repeat until boot completes, with no abrupt flash at loop boundary.
+- Proposed timing: 2.5 seconds per loop, up to 60 FPS subject to device testing; scale to actual display resolution and boot-time resource budget. Keep static fallback if needed.
+- Implement original frame assets using the approved logo; mask the moving light to the logo, export PNG frames, package uncompressed bootanimation.zip with desc.txt and loop parts. Inspect frameworks/base/cmds/bootanimation and product/vendor build configuration for supported format, install path and precedence; /product/media/bootanimation.zip is a candidate, not a verified target. Test cold boot, reboot, shutdown handoff, loop exit and memory cost on target hardware. Retain existing optional boot animation styles only if they do not replace the default without user choice.
+- No animation asset has been built or tested yet.
+
+21. PRISM STUDIO — CUSTOMIZATION HUB (V11)
+- Name: Prism Studio. Provide a dedicated premium dashboard accessible from Settings, not a collection of disconnected donor menus. Proposed tagline: Make it yours.
+- Layout: large Prism Studio title, prominent Prism Glass hero card with live material preview and Customize glass entry; responsive two-column category cards with icons and concise summaries; single-column fallback for narrow displays and accessibility. HyperOS-inspired visual refinement, consistent glass cards, adaptive wallpaper colors, light/dark themes and shared design tokens. Respect the global glass controller, with readable non-glass fallback.
+- Categories and routing:
+  * Prism Glass: master enable, global intensity, blur, refraction, transparency, edge highlights, per-app overrides, live preview and reset. Adapt PenguinOS controller; use one shared engine (section 14).
+  * Control Centre: stock, Lunaris Modular/ColorOS and PenguinOS iOS-style layouts; tiles, media, brightness and volume controls. No Infinity X layout donor.
+  * Home screen: HyperOS-style independently developed folders, Super Icons, stackable widgets, app drawer styles, dock and launcher customization.
+  * Fluid motion: Prism Motion, app opening/closing controller, spring, duration, zoom and live previews (section 18).
+  * Lock screen: clocks, depth wallpaper, AOD, charging and screen-off animations.
+  * Status bar: battery, network speed, icons and clock customization.
+  * Live activities: Prism Island, Now Bar and AOD/notification integration.
+  * Multitasking: Prism Float, floating windows, File Dock, EdgeGo and recents styles.
+  * Performance: Prism GameSpace, Idle Manager, thermal, memory and charging controls.
+  * Miscellaneous: gestures, app lock, utilities and planned MistOS settings, subject to security and compatibility review.
+- Feature branding: Prism Glass (shared material engine), Prism Motion (animation controller), Prism Island (Dynamic Island), Prism GameSpace (gaming dashboard), Prism Float (floating windows), Prism Launcher (launcher). Retain functional donor credits in About phone > Credits.
+- Implementation: inspect packages/apps/Settings and donor customization settings (including PenguinLaboratory) for navigation, preference keys, resources and dependencies. Use one Prism Studio entry point and shared per-user settings; link existing feature screens or adapt controllers rather than duplicate services/preferences. Search must index real settings, and each control must affect the underlying feature. Candidate paths and exact integration APIs require verification.
+- Polish: interactive previews, smooth interruptible shared-element transitions, consistent icons and typography, accessible contrast/touch targets, searchable settings, category reset, persistent defaults, rotation/RTL/font scaling and reduced-motion support. Test all links, controls, state persistence, theme changes, low-memory behavior and global glass consistency. Follow section 16 release gates.
+
+V11 CHANGE SUMMARY: Adds approved PrismOS identity/logo URL, boot animation specification and Prism Studio layout/branding. All V10 feature requirements retained. New designs are specifications, not completed implementations; donor source availability, asset integration and device testing remain outstanding.
+
+
+22. HYPEROS 4-INSPIRED SYSTEM SETTINGS (V12)
+- Redesign the entire Settings presentation using HyperOS 4 as the visual reference, while retaining all AOSP and LineageOS settings, functionality, security controls and accessibility. This is a UI redesign, not a replacement of the Android settings backend.
+- Use consistent typography, restrained colors, aligned vector icons, rounded grouped preference rows, natural spacing, clear hierarchy, search and smooth scrolling/transitions. Support light/dark themes, tablets, RTL and font scaling. Avoid gratuitous gradients and oversized cards.
+- Integrate Prism Studio as a prominent native Settings entry. All glass surfaces must respect the shared Prism Glass engine and PenguinOS-derived global controller; provide readable opaque fallbacks.
+- About phone: use the approved PrismOS logo and branding, actual device/build information, Android version, security patch, storage, updater and legal information. Include a dedicated Credits entry. Never hardcode inaccurate hardware information.
+- Implementation: inspect packages/apps/Settings, frameworks/base/packages/SettingsLib and relevant target-branch resources and controllers. Reuse preference controllers, search indexing, permission checks, intents, enterprise restrictions and accessibility semantics. Verify exact source paths and APIs. Independently recreate the visual design using original or properly licensed assets; do not copy proprietary HyperOS resources without permission.
+- Release gate: audit all original Settings routes and search results; verify toggles, deep links, user profiles, security, connectivity, accessibility and persistence. No lost AOSP functionality or broken preference screens.
+
+23. AESTHETIC CREDITS PAGE (V12)
+- Location: Settings > About phone > Credits.
+- Display the approved PrismOS logo, then the founder/lead developer name: [DEVELOPER NAME TO BE PROVIDED]. Do not invent a name or ship the placeholder in a release.
+- Below the developer name, show a clean Special thanks section listing project names only, without describing individual contributions: Android Open Source Project, LineageOS, Project PenguinOS, Lunaris AOSP, Project Infinity X, MistOS, AxionOS. Add crDroid and any other projects only if their work is actually used. Audit the final donor list before release.
+- Use restrained typography, balanced spacing, subtle separators, accessible contrast and consistent light/dark styling. Avoid fake team members, unnecessary decorations or unlicensed project logos.
+- Preserve copyright notices, license texts, required attribution, source disclosures and Git authorship separately in legal information and repositories. A names-only visual Credits page does not replace license obligations.
+
+24. PROFESSIONAL DESIGN AND HUMAN QUALITY REVIEW (V12)
+- Goal: cohesive OEM-quality PrismOS experience, not a collection of donor screens or generic AI-generated-looking interfaces. Maintain a documented design system with reusable typography, spacing, icon stroke weights, corner radii, color roles, glass materials and motion tokens.
+- Use purpose-built vector icons, approved branding, consistent layout grids, restrained accent colors and meaningful animation. Avoid generic generated artwork, excessive glass, random gradients, inconsistent icons, filler text, broken controls and decorative clutter.
+- Review all generated or borrowed code and assets manually for correctness, maintainability, licensing and visual consistency. Do not misrepresent authorship or conceal legally required attribution.
+- Perform visual review against authorized HyperOS 4 references and the approved PrismOS design; review screenshots and recordings across light/dark modes, different screen sizes and font scales. Test touch feedback, frame pacing, interruption/reversal, accessibility and battery/GPU costs on target MediaTek hardware.
+- Every feature must be functional, integrated, refined and tested before release. Prefer disabling incomplete features to shipping broken or placeholder UI. Follow the existing release gates and retain all previous feature requirements.
+
+V12 CHANGE SUMMARY: Adds HyperOS 4-inspired Settings redesign preserving AOSP functionality, names-only aesthetic Credits page, and professional design/human quality review requirements. All V11 requirements retained. Developer display name, exact HyperOS 4 references and final donor attribution list remain to be confirmed. No implementation or device testing has been completed by this document update.

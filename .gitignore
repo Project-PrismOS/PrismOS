@@ -1,0 +1,14 @@
+/.repo/
+/out/
+/dist/
+*.jks
+*.keystore
+*.pk8
+*.pem
+*.p12
+*.apk
+*.img
+*.zip
+__pycache__/
+*.class
+.DS_Store
