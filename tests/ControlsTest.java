@@ -2,11 +2,19 @@ import java.util.Arrays;
 import org.prismos.controls.Centre;
 import org.prismos.controls.Motion;
 import org.prismos.controls.Home;
+import org.prismos.controls.EdgeSwipe;
 import org.prismos.controls.Shelf;
 import org.prismos.controls.Recents;
 
 public final class ControlsTest {
     public static void main(String[] args) {
+        assert EdgeSwipe.matches(1, true, 500, 1000, 180, 12, 2);
+        assert EdgeSwipe.matches(2, false, 500, 1000, -180, -12, 2);
+        assert !EdgeSwipe.matches(0, true, 500, 1000, 180, 0, 2);
+        assert !EdgeSwipe.matches(1, false, 500, 1000, -180, 0, 2);
+        assert !EdgeSwipe.matches(1, true, 500, 1000, 175, 0, 2);
+        assert !EdgeSwipe.matches(1, true, 300, 1000, 180, 0, 2);
+        assert !EdgeSwipe.matches(1, true, 500, 1000, 180, 105, 2);
         var files = Shelf.read("first\nsecond\nfirst\n\n");
         assert files.equals(Arrays.asList("first", "second"));
         assert !Shelf.add(files, "invalid\nuri");

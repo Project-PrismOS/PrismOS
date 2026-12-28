@@ -9,6 +9,8 @@
                   revision="3e01adbaf64049d4a67ee492739eed8257da0565" upstream="refs/heads/lineage-24.0" />
   <extend-project name="LineageOS/android_packages_apps_Launcher3"
                   revision="09d6825267129355be19677e3caf513ba3e7b3ef" upstream="refs/heads/lineage-24.0" />
+  <extend-project name="LineageOS/android_packages_apps_SetupWizard"
+                  revision="9a2bbee9594c1adddb5c70fbf994faf79f1d8b6f" upstream="refs/heads/lineage-24.0" />
   <extend-project name="LineageOS/android_vendor_lineage"
                   revision="39b0e18717003d60942340aa9de88c89c1103424" upstream="refs/heads/lineage-24.0" />
 

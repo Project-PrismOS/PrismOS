@@ -1,0 +1,70 @@
+diff --git a/app/Android.bp b/app/Android.bp
+index 636155a336b05f2131f84df9b39d5e74afd067d8..fa0c1fbc48c5dc20697e8ecfd8c80274e6acf4f8 100644
+--- a/app/Android.bp
++++ b/app/Android.bp
+@@ -23,6 +23,7 @@ android_app {
+     },
+ 
+     static_libs: [
++        "PrismWelcome",
+         "androidx.activity_activity",
+         "androidx.leanback_leanback",
+         "SettingsLib",
+diff --git a/app/src/main/java/org/lineageos/setupwizard/WelcomeActivity.kt b/app/src/main/java/org/lineageos/setupwizard/WelcomeActivity.kt
+index f695e0ad11c32ea3d6da9868a56bab0a945d2948..844df1f837d09b1f2af211dc2bb6595146bc2925 100644
+--- a/app/src/main/java/org/lineageos/setupwizard/WelcomeActivity.kt
++++ b/app/src/main/java/org/lineageos/setupwizard/WelcomeActivity.kt
+@@ -27,6 +27,24 @@ import org.lineageos.setupwizard.system.DeviceInfoActivity
+ import org.lineageos.setupwizard.util.SetupWizardUtils
+ 
+ class WelcomeActivity : SubBaseActivity() {
++    private var prism: org.prismos.welcome.PrismWelcome? = null
++
++    override fun onSaveInstanceState(outState: Bundle) {
++        outState.putBoolean("prism_intro", prism?.isIntro == true)
++        super.onSaveInstanceState(outState)
++    }
++
++    private fun completeIntroduction() {
++        // Leave Google-owned, managed and protected setup in the platform wizard.
++        val personal = runCatching {
++            val policy = getSystemService(android.app.admin.DevicePolicyManager::class.java)
++            val block = getSystemService(android.service.persistentdata.PersistentDataBlockManager::class.java)
++            !SetupWizardUtils.hasGMS(this) && policy?.isDeviceManaged == false &&
++                block?.isFactoryResetProtectionActive != true
++        }.getOrDefault(false)
++        if (personal) SetupWizardUtils.finishSetupWizard(this) else onNextPressed()
++    }
++
+ 
+     private val isSkipAvailable: Boolean
+         get() = Build.TYPE == "eng"
+@@ -43,10 +61,27 @@ class WelcomeActivity : SubBaseActivity() {
+         onBackPressedDispatcher.addCallback(
+             this,
+             object : OnBackPressedCallback(true) {
+-                override fun handleOnBackPressed() = Unit
++                override fun handleOnBackPressed() { prism?.back() }
+             },
+         )
+ 
++        if (template is GlifTemplate && SetupWizardUtils.isOwner() &&
++            !SetupWizardUtils.isManagedProfile(this) && !SetupWizardUtils.hasLeanback(this)) {
++            val emergency = if (SetupWizardUtils.hasTelephony(this)) {
++                Runnable { startSubactivity(Intent(ACTION_EMERGENCY_DIAL)) }
++            } else null
++            val panel = org.prismos.welcome.PrismWelcome(
++                this, savedInstanceState?.getBoolean("prism_intro") == true,
++                getString(R.string.start), getString(R.string.accessibility_settings),
++                Runnable { startSubactivity(Intent(ACTION_ACCESSIBILITY_SETTINGS)) },
++                getString(R.string.emergency_call), emergency, Runnable { completeIntroduction() }
++            )
++            prism = panel
++            glifLayout.visibility = View.GONE
++            addContentView(panel, ViewGroup.LayoutParams(-1, -1))
++            return
++        }
++
+         if (template is GlifTemplate) {
+             setupEmergencyCallButton()
+             setupDeviceInfoButton()

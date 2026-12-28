@@ -18,6 +18,8 @@ import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.prismos.controls.Shelf;
+import org.prismos.controls.EdgeSwipe;
+import android.provider.Settings;
 
 public final class EdgeActivity extends Page {
     private static final String APPS = "apps", FILES = "files", LEFT = "left";
@@ -113,11 +115,25 @@ public final class EdgeActivity extends Page {
         side.setText(R.string.edge_side);
         side.setMinHeight(dp(52));
         side.setChecked(prefs.getBoolean(LEFT, false));
-        side.setOnCheckedChangeListener((v, on) -> {
+        Switch gesture = new Switch(this);
+        gesture.setText(R.string.edge_swipe);
+        gesture.setMinHeight(dp(52));
+        gesture.setChecked(Settings.Secure.getInt(getContentResolver(), EdgeSwipe.SETTING, 0) != 0);
+        gesture.setOnClickListener(v -> {
+            if (!saveGesture(gesture.isChecked(), side.isChecked())) gesture.toggle();
+        });
+        side.setOnClickListener(v -> {
+            boolean on = side.isChecked();
+            if (gesture.isChecked() && !saveGesture(true, on)) {
+                side.toggle();
+                return;
+            }
             prefs.edit().putBoolean(LEFT, on).apply();
             getWindow().setGravity(on ? Gravity.LEFT : Gravity.RIGHT);
         });
         options.addView(side);
+        options.addView(gesture);
+        options.addView(label(getText(R.string.edge_swipe_hint), 14, secondary));
         options.addView(action(R.string.edge_tile, this::requestTile));
     }
 
@@ -278,6 +294,17 @@ public final class EdgeActivity extends Page {
         } catch (ActivityNotFoundException | SecurityException missing) {
             notifyUser(R.string.file_missing);
         }
+    }
+
+    private boolean saveGesture(boolean enabled, boolean left) {
+        int value = enabled ? (left ? EdgeSwipe.LEFT : EdgeSwipe.RIGHT) : EdgeSwipe.OFF;
+        try {
+            if (Settings.Secure.putInt(getContentResolver(), EdgeSwipe.SETTING, value)) return true;
+        } catch (SecurityException denied) {
+            // Keep the switch consistent with the stored value.
+        }
+        notifyUser(R.string.save_failed);
+        return false;
     }
 
     private void requestTile() {

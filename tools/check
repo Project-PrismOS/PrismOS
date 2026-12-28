@@ -92,6 +92,9 @@ require(tile.get(android + "permission") == "android.permission.BIND_QUICK_SETTI
                 for tag in tile.iter("action")), "Missing or unprotected EdgeGo tile")
 for p in (root / "patches").glob("*.patch"):
     for path in re.findall(r"^\+\+\+ b/(.+)$", p.read_text(), re.M):
+        if p.name == "welcome.patch":
+            require(path in ("app/Android.bp", "app/src/main/java/org/lineageos/setupwizard/WelcomeActivity.kt"), "Unexpected wizard patch")
+            continue
         require((path.startswith(("packages/SystemUI/", "res/", "quickstep/", "src/com/android/launcher3/")) or path in ("Android.bp", "src/com/android/settings/widget/HomepagePreference.java")) and ".." not in Path(path).parts,
                 "Unexpected patch target " + path)
 print(f"Checked {len(projects)} project paths, Settings routes and motion keys")

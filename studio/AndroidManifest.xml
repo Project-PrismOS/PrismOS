@@ -22,6 +22,8 @@
         <activity android:name=".EdgeActivity" android:exported="false"
             android:theme="@style/EdgePanel" android:label="@string/edgego"
             android:taskAffinity="org.prismos.studio.edge" android:excludeFromRecents="true"/>
+        <activity-alias android:name=".EdgeGesture" android:targetActivity=".EdgeActivity"
+            android:permission="android.permission.STATUS_BAR_SERVICE" android:exported="true"/>
         <service android:name=".EdgeTile" android:label="@string/edgego"
             android:icon="@drawable/ic_edgego" android:exported="true"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">

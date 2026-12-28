@@ -4,7 +4,7 @@
 
 | V12 | Present in this branch | Still open |
 |---|---|---|
-| 1 Multitasking | Recents, Clear all exceptions, freeform launch sizes, EdgeGo panel and File Dock | Edge minimization, sidebar gesture, clone profiles and independent audio |
+| 1 Multitasking | Recents, Clear all exceptions, freeform launch sizes, EdgeGo panel and File Dock | Edge minimization, clone profiles and independent audio |
 | 2 Premium UI | Glass preview, About phone and dock backgrounds, QS panel order, tile corners and volume spring presets | Full shade layouts, notifications, media, volume panel design and Prism Island |
 | 3 Lock screen | Upstream | Depth, parallax, clocks, widgets, AOD, lighting and animations |
 | 4 Launcher | Motion, portrait Recents, folder grids, 2 × 2 and 3 × 3 home folders with app shortcuts, 2 × 2 Super Icons, drawer favorites, folder motion, folder glass, drag protection and one-app folders | Gesture testing, widgets, iOS and One UI drawer layouts |
@@ -14,7 +14,7 @@
 | 8 Infinity X | Source manifest identified | Verify each of the 35 selections, including exclusions and preferred donors |
 | 9 PenguinOS | Framework branch identified | Verify the 16 selections, dependencies, licences and shader behavior |
 | 10 Shared features | Four panel orders and four Recents choices | Named donor layouts, drawer styles and single-service ownership checks |
-| 11 Setup | Original setup remains | Two-screen welcome, provisioning, accessibility and ownership checks on both variants |
+| 11 Setup | Animated Hello and Prism OS introduction, direct completion on eligible personal Lineage builds | Device verification, Google-owned setup and managed flows |
 | 12 Phone and contacts | Upstream | Verify donor, calling UI, multi-SIM, IMS, emergency and routing tests |
 | 13 Miscellaneous | No changes to integrity checks | Verify project identity and review compatible utilities |
 | 14 Prism Glass | Shared renderer, Studio preview, per-user quality, separate Settings, dock and folder switches, low RAM cap and power/contrast fallback | Validate shader on hardware, integrate SystemUI and benchmark |
@@ -37,7 +37,7 @@ These stages group the outstanding items in the table. Source checks cover only 
 
 | Stage | Work remaining |
 |---|---|
-| 6 · Multitasking and launcher | EdgeGo gesture, file transfer tests, edge minimization, clone profiles, app audio, widgets and the remaining drawer layouts |
+| 6 · Multitasking and launcher | EdgeGo gesture tests, file transfer tests, edge minimization, clone profiles, app audio, widgets and the remaining drawer layouts |
 | 7 · System UI | Notification shade, full panel layouts, media and volume controls, Prism Island, status bar and glass integration |
 | 8 · Lock screen | Clock styles, wallpaper depth, widgets, lighting and always-on display |
 | 9 · Apps and utilities | Gaming, utilities, backup, phone and contacts, donor reviews and authorized app integration after baseline boot |
@@ -46,7 +46,7 @@ These stages group the outstanding items in the table. Source checks cover only 
 
 ## EdgeGo and File Dock
 
-In Prism Studio, open **EdgeGo**. Choose up to 12 personal apps and 12 documents. Switch sides and add the panel to Quick Settings. The tile requests unlock before opening the panel. No always-on overlay or edge swipe is installed.
+In Prism Studio, open **EdgeGo**. Choose up to 12 personal apps and 12 documents. Switch sides and add the panel to Quick Settings. The tile requests unlock before opening the panel. Enable Swipe to open EdgeGo in the panel. Swipe inward at least 88 dp from the middle fifth of the selected edge and release. A configured Lineage long-swipe action takes priority.
 
 On a device, verify that service binding, unlock and user switching keep each profile separate. Check that selections survive a restart. Test open, share and dragging to another app that accepts files. Removing an entry releases the persisted read grant and leaves the original file intact. Check removal with an offline provider and a revoked grant.
 

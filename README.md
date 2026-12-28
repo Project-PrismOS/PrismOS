@@ -44,8 +44,8 @@ python3 vendor/prism/tools/prepare
 python3 vendor/prism/tools/check
 ```
 
-Preparation checks all three patch sets before modifying any project. It renders the boot animation locally and applies the SystemUI, Settings and Quickstep changes to the working tree. It does not create commits or launch a build. The Studio package is selected when the Settings integration is present. For a lightweight manifest test, sync only `vendor/prism` and run `tools/check` from that directory. Skip preparation until frameworks/base, Settings, Launcher3 and vendor/lineage are available.
+Preparation checks all four patch sets before modifying any project. It renders the boot animation locally and applies the SetupWizard, SystemUI, Settings and Quickstep changes to the working tree. It does not create commits or launch a build. The Studio package is selected when the Settings integration is present. For a lightweight manifest test, sync only `vendor/prism` and run `tools/check` from that directory. Skip preparation until frameworks/base, SetupWizard, Settings, Launcher3 and vendor/lineage are available.
 
-Before a later sync, save your edits and run `python3 vendor/prism/tools/prepare --undo`. This reverses the three source patches. Run preparation again after syncing. The generated ZIP is ignored by Git. Move it out of `vendor/prism/artwork/` to restore the upstream animation.
+Before a later sync, save your edits and run `python3 vendor/prism/tools/prepare --undo`. This reverses the four source patches. Run preparation again after syncing. The generated ZIP is ignored by Git. Move it out of `vendor/prism/artwork/` to restore the upstream animation.
 
 [Upstream inputs](docs/upstream.md) · [Source and test records](docs/verification.md)

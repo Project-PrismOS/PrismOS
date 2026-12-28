@@ -101,6 +101,60 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..cfb3ccd5d137330e422445caf22fcc1c
          }
      }
  }
+diff --git a/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/EdgeBackGestureHandler.java b/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/EdgeBackGestureHandler.java
+index 8a083c19ad3a1254111dc50e3b65085a85d55fcc..07b1ca6c27e4801d9a76655459bd8e0ae305e60e 100644
+--- a/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/EdgeBackGestureHandler.java
++++ b/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/EdgeBackGestureHandler.java
+@@ -1140,6 +1140,38 @@ public class EdgeBackGestureHandler {
+                         : SysUiStatsLog.BACK_GESTURE__INPUT_TYPE__TOUCH);
+     }
+ 
++    private boolean openPrismEdge(MotionEvent event) {
++        if (!mThresholdCrossed || mIsTrackpadThreeFingerSwipe || mIsLongSwipeEnabled
++                || event.getDisplayId() != Display.DEFAULT_DISPLAY || event.getPointerCount() != 1
++                || event.getToolType(0) != TOOL_TYPE_FINGER) return false;
++        float dx = event.getX() - mDownPoint.x;
++        float dy = event.getY() - mDownPoint.y;
++        float density = mContext.getResources().getDisplayMetrics().density;
++        int side = mIsOnLeftEdge ? org.prismos.controls.EdgeSwipe.LEFT
++                : org.prismos.controls.EdgeSwipe.RIGHT;
++        if (!org.prismos.controls.EdgeSwipe.matches(side, mIsOnLeftEdge, mDownPoint.y,
++                mDisplaySize.y, dx, dy, density)) return false;
++        int user = mUserTracker.getUserId();
++        var resolver = mContext.getContentResolver();
++        try {
++            if (android.provider.Settings.Secure.getIntForUser(resolver,
++                    org.prismos.controls.EdgeSwipe.SETTING, 0, user) != side
++                    || android.provider.Settings.Secure.getIntForUser(resolver,
++                            android.provider.Settings.Secure.USER_SETUP_COMPLETE, 0, user) != 1
++                    || mContext.getSystemService(android.app.KeyguardManager.class).isKeyguardLocked()) {
++                return false;
++            }
++            mContext.startActivityAsUser(new android.content.Intent()
++                    .setClassName("org.prismos.studio", "org.prismos.studio.EdgeGesture")
++                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK
++                            | android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP),
++                    android.os.UserHandle.of(user));
++            return true;
++        } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
++            return false;
++        }
++    }
++
+     private void onMotionEvent(MotionEvent ev) {
+         int action = ev.getActionMasked();
+         DisplayBackGestureHandler displayBackGestureHandler = mDisplayBackGestureHandlers.get(
+@@ -1280,6 +1312,10 @@ public class EdgeBackGestureHandler {
+             }
+ 
+             if (mAllowGesture) {
++                if (action == MotionEvent.ACTION_UP && openPrismEdge(ev)) {
++                    cancelGesture(ev);
++                    return;
++                }
+                 // forward touch
+                 displayBackGestureHandler.onMotionEvent(ev);
+                 dispatchToBackAnimation(ev);
 diff --git a/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt b/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt
 index 2d6145d17d761cb163bc8ddf90ad6ab350da2a3e..8a7a8814bb12a7c5f9116144e8111c9f98229f3c 100644
 --- a/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt
