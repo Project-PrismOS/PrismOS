@@ -3,5 +3,7 @@
   <include name="lineage.xml" />
 
   <remote name="prism" fetch="https://github.com/really-yash" />
-  <project name="PrismOS" path="vendor/extra" remote="prism" revision="refs/heads/prism-17" />
+  <project name="PrismOS" path="vendor/prism" remote="prism" revision="refs/heads/prism-17">
+    <linkfile src="product.mk" dest="vendor/extra/product.mk" />
+  </project>
 </manifest>

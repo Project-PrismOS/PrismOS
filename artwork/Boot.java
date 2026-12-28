@@ -1,4 +1,4 @@
-// Host-side asset generator. Run from vendor/extra with a desktop JDK.
+// Host-side asset generator. Run from vendor/prism with a desktop JDK.
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.nio.file.*;
