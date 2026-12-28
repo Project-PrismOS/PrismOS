@@ -1,38 +1,46 @@
 diff --git a/Android.bp b/Android.bp
-index 72e18b77f4a841e6668154bfbe600a1dcc6c0b6b..eefd4ddbd2f67f6cc3d5876f34f3dcc3251dccbb 100644
+index 72e18b77f4a841e6668154bfbe600a1dcc6c0b6b..bb1bb097dcbe93ec4fd1f227f181e283df6435c0 100644
 --- a/Android.bp
 +++ b/Android.bp
-@@ -289,6 +289,7 @@ android_library {
+@@ -289,6 +289,8 @@ android_library {
      srcs: [],
      resource_dirs: ["res"],
      static_libs: [
 +        "PrismGlass",
++        "PrismControls",
          "dynamiccolors",
          "LauncherPluginLib",
          "launcher_quickstep_log_protos_lite",
 diff --git a/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java b/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java
-index 4fe7c2c5ada8bd65553ee31201476c2dbc1a10a2..c8605796d532c4e80e462dd6dd020b3628e13699 100644
+index 4fe7c2c5ada8bd65553ee31201476c2dbc1a10a2..e0437a17a4a92f1329bbddac31d4e7fa0e45792b 100644
 --- a/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java
 +++ b/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java
-@@ -205,6 +205,17 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
+@@ -205,6 +205,24 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
  
      public static final long APP_LAUNCH_DURATION = 500;
  
-+    private long prismOpeningDuration() {
-+        if (!ValueAnimator.areAnimatorsEnabled()) return APP_LAUNCH_DURATION;
++    private int prismMotion(String key, int fallback) {
++        if (!ValueAnimator.areAnimatorsEnabled()) return fallback;
 +        android.content.ContentResolver resolver = mLauncher.getContentResolver();
-+        if (Settings.Secure.getInt(resolver, "prism_motion_enabled", 0) != 1) {
-+            return APP_LAUNCH_DURATION;
-+        }
-+        int ms = Settings.Secure.getInt(resolver, "prism_motion_open_ms", (int) APP_LAUNCH_DURATION);
-+        return Math.max(300, Math.min(750, ms));
++        return Settings.Secure.getInt(resolver, "prism_motion_enabled", 0) == 1
++                ? Settings.Secure.getInt(resolver, key, fallback) : fallback;
 +    }
 +
++    private Interpolator prismOpeningCurve() {
++        int curve = prismMotion("prism_motion_easing", 0);
++        if (curve != 1 && curve != 2) return mOpeningInterpolator;
++        return t -> org.prismos.controls.Motion.ease(curve, t);
++    }
++
++    private long prismOpeningDuration() {
++        int ms = prismMotion("prism_motion_open_ms", (int) APP_LAUNCH_DURATION);
++        return Math.max(300, Math.min(750, ms));
++    }
 +
      private static final long APP_LAUNCH_ALPHA_DURATION = 50;
      private static final long APP_LAUNCH_ALPHA_START_DELAY = 25;
  
-@@ -464,7 +475,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
+@@ -464,7 +482,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
          // recents launch or not for sure until we know the opening app targets.
          long duration = fromRecents
                  ? RECENTS_LAUNCH_DURATION
@@ -41,7 +49,7 @@ index 4fe7c2c5ada8bd65553ee31201476c2dbc1a10a2..c8605796d532c4e80e462dd6dd020b36
  
          long statusBarTransitionDelay = duration - STATUS_BAR_TRANSITION_DURATION
                  - STATUS_BAR_TRANSITION_PRE_DELAY;
-@@ -921,7 +932,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
+@@ -921,7 +939,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
  
          AnimatorSet animatorSet = new AnimatorSet();
          ValueAnimator appAnimator = ValueAnimator.ofFloat(0, 1);
@@ -50,7 +58,16 @@ index 4fe7c2c5ada8bd65553ee31201476c2dbc1a10a2..c8605796d532c4e80e462dd6dd020b36
          appAnimator.setInterpolator(LINEAR);
          appAnimator.addListener(floatingView);
          appAnimator.addListener(new AnimatorListenerAdapter() {
-@@ -1209,7 +1220,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
+@@ -961,7 +979,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
+                 : 0f;
+         final float finalShadowRadius = appTargetsAreTranslucent ? 0 : mMaxShadowRadius;
+ 
+-        MultiValueUpdateListener listener = new MultiValueUpdateListener(mOpeningInterpolator) {
++        MultiValueUpdateListener listener = new MultiValueUpdateListener(prismOpeningCurve()) {
+             FloatProp mDx = new FloatProp(0, prop.dX, mOpeningXInterpolator);
+             FloatProp mDy = new FloatProp(0, prop.dY);
+ 
+@@ -1209,7 +1227,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
  
          AnimatorSet animatorSet = new AnimatorSet();
          ValueAnimator appAnimator = ValueAnimator.ofFloat(0, 1);
@@ -59,7 +76,16 @@ index 4fe7c2c5ada8bd65553ee31201476c2dbc1a10a2..c8605796d532c4e80e462dd6dd020b36
          appAnimator.setInterpolator(LINEAR);
          appAnimator.addListener(floatingView);
          appAnimator.addListener(new AnimatorListenerAdapter() {
-@@ -1390,7 +1401,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
+@@ -1223,7 +1241,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
+         });
+         floatingView.setFastFinishRunnable(animatorSet::end);
+ 
+-        appAnimator.addUpdateListener(new MultiValueUpdateListener(mOpeningInterpolator) {
++        appAnimator.addUpdateListener(new MultiValueUpdateListener(prismOpeningCurve()) {
+             float mAppWindowScale = 1;
+             final FloatProp mWidgetForegroundAlpha = new FloatProp(1, 0, clampToDuration(
+                     LINEAR, 0, WIDGET_CROSSFADE_DURATION_MILLIS / 2, APP_LAUNCH_DURATION));
+@@ -1390,7 +1408,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
          ObjectAnimator backgroundRadiusAnim = ObjectAnimator.ofFloat(
                          mLauncher.getDepthController().stateDepth, MULTI_PROPERTY_VALUE,
                          BACKGROUND_APP.getDepth(mLauncher))
@@ -68,6 +94,16 @@ index 4fe7c2c5ada8bd65553ee31201476c2dbc1a10a2..c8605796d532c4e80e462dd6dd020b36
  
          if (allowBlurringLauncher) {
              // Create a temporary effect layer, that lives on top of launcher, so we can apply
+@@ -1857,7 +1875,8 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
+         Point tmpPos = new Point();
+         Rect tmpRect = new Rect();
+         ValueAnimator closingAnimator = ValueAnimator.ofFloat(0, 1);
+-        int duration = CLOSING_TRANSITION_DURATION_MS;
++        int duration = org.prismos.controls.Motion.closeTime(
++                prismMotion("prism_motion_close_ms", CLOSING_TRANSITION_DURATION_MS));
+         float windowCornerRadius = getWindowCornerRadius(mLauncher);
+         float startShadowRadius = areAllSurfacesTranslucent(appSurfaces) ? 0 : mMaxShadowRadius;
+         closingAnimator.setDuration(duration);
 diff --git a/quickstep/src/com/android/quickstep/util/RectFSpringAnim.java b/quickstep/src/com/android/quickstep/util/RectFSpringAnim.java
 index 568663f44337ce091de11c1ed5f207421297108f..e557f66bc6cc7e89fe417c6f9c85950280d495ff 100644
 --- a/quickstep/src/com/android/quickstep/util/RectFSpringAnim.java
@@ -93,6 +129,225 @@ index 568663f44337ce091de11c1ed5f207421297108f..e557f66bc6cc7e89fe417c6f9c859502
              this.startRect = startRect;
              this.targetRect = targetRect;
          }
+diff --git a/quickstep/src/com/android/quickstep/views/OverviewActionsView.java b/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
+index 2b068297a07af7761b032003545057454b26f40d..97e71deba3ec29564a4c3e19374cdafd41ec5a41 100644
+--- a/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
++++ b/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
+@@ -145,6 +145,25 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+     /** Container for the action buttons below a focused, non-split Overview tile. */
+     protected LinearLayout mActionButtons;
+     private Button mSplitButton;
++    private int mPrismSplitMargin;
++    private boolean mPrismStacked;
++    private int mPrismScreenshotVisibility;
++
++    void setPrismStacked(boolean stacked) {
++        if (mPrismStacked == stacked) return;
++        View screenshot = findViewById(R.id.action_screenshot);
++        if (screenshot == null || mSplitButton == null) return;
++        mPrismStacked = stacked;
++        if (stacked) mPrismScreenshotVisibility = screenshot.getVisibility();
++        screenshot.setVisibility(stacked ? GONE : mPrismScreenshotVisibility);
++        if (mSplitButton.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams p) {
++            int margin = stacked ? 0 : mPrismSplitMargin;
++            if (p.getMarginStart() != margin) {
++                p.setMarginStart(margin);
++                mSplitButton.setLayoutParams(p);
++            }
++        }
++    }
+     /**
+      * The "save app pair" button. Currently this is the only button that is not contained in
+      * mActionButtons, since it is the sole button that appears for a grouped task.
+@@ -213,6 +232,9 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+         screenshotButton.setOnClickListener(this);
+         mSplitButton = findViewById(R.id.action_split);
+         mSplitButton.setOnClickListener(this);
++        if (mSplitButton.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams p) {
++            mPrismSplitMargin = p.getMarginStart();
++        }
+         mSaveAppPairButton.setOnClickListener(this);
+     }
+ 
+diff --git a/quickstep/src/com/android/quickstep/views/RecentsView.java b/quickstep/src/com/android/quickstep/views/RecentsView.java
+index 4ca0a119f5eaade708989b74d4c0ed6b55594959..5aac4da49e494fb6ff4e1551b99c198a88e1ff79 100644
+--- a/quickstep/src/com/android/quickstep/views/RecentsView.java
++++ b/quickstep/src/com/android/quickstep/views/RecentsView.java
+@@ -115,6 +115,7 @@ import android.view.RemoteAnimationTarget;
+ import android.view.View;
+ import android.view.ViewDebug;
+ import android.view.ViewGroup;
++import org.prismos.controls.Recents;
+ import android.view.ViewTreeObserver.OnScrollChangedListener;
+ import android.view.accessibility.AccessibilityEvent;
+ import android.view.accessibility.AccessibilityNodeInfo;
+@@ -806,6 +807,43 @@ public abstract class RecentsView<
+     private TaskView mMovingTaskView;
+ 
+     private OverviewActionsView mActionsView;
++    private int mPrismStyle;
++    private boolean mPrismTransformed;
++
++    private void readPrismStyle() {
++        mPrismStyle = Recents.style(android.provider.Settings.Secure.getInt(
++                getContext().getContentResolver(), Recents.STYLE, Recents.STOCK));
++        if (mActionsView != null) mActionsView.setPrismStacked(mPrismStyle == Recents.STACK);
++    }
++
++    private void updatePrismCards() {
++        if (mPrismStyle == Recents.STOCK && !mPrismTransformed) return;
++        boolean enabled = mPrismStyle != Recents.STOCK && mOverviewStateEnabled
++                && !mOverviewGridEnabled && isPageScrollsInitialized()
++                && !mContainer.getDeviceProfile().getDeviceProperties().isLargeScreen()
++                && mOrientationState.getOrientationHandler().isLayoutNaturalToLauncher()
++                && !isSplitSelectionActive() && getHeight() > getWidth();
++        float strength = enabled ? Math.max(0f, 1f - Math.max(mFullscreenProgress,
++                Math.max(mGridProgress, mTaskModalness))) : 0f;
++        if (strength == 0 && !mPrismTransformed) return;
++        mPrismTransformed = strength > 0;
++        int live = mEnableDrawingLiveTile ? getRunningTaskIndex() : -1;
++        float direction = mIsRtl ? -1f : 1f;
++        for (int i = 0; i < getChildCount(); i++) {
++            if (!(getChildAt(i) instanceof TaskView task)) continue;
++            // The running app surface follows TaskViewSimulator, not the thumbnail matrix.
++            if (strength == 0 || i == live || task.getWidth() == 0) {
++                task.setPrismTransform(0, 0, 1);
++                continue;
++            }
++            float stride = Math.max(1, task.getMeasuredWidth() + mPageSpacing);
++            float page = direction * (getScrollForPage(i) - getScrollX()) / stride;
++            task.setPrismTransform(direction * strength * stride * Recents.shift(mPrismStyle, page),
++                    strength * task.getHeight() * Recents.drop(mPrismStyle, page),
++                    1f - strength * Recents.shrink(mPrismStyle, page));
++        }
++    }
++
+ 
+     @Nullable
+     private DesktopRecentsTransitionController mDesktopRecentsTransitionController;
+@@ -1041,6 +1079,7 @@ public abstract class RecentsView<
+         // OverviewActionsView related.
+         mIs3PLauncher = !mOverviewComponentObserver.isHomeAndOverviewSame();
+         mActionsView = actionsView;
++        readPrismStyle();
+         mActionsView.updateHiddenFlags(HIDDEN_NO_TASKS, !hasTaskViews());
+         // Update flags for 1p/3p launchers
+         mActionsView.updateFor3pLauncher(mIs3PLauncher);
+@@ -1523,6 +1562,8 @@ public abstract class RecentsView<
+             mHelper.startPreloading();
+         }
+         mOverviewStateEnabled = enabled;
++        if (enabled) readPrismStyle();
++        updatePrismCards();
+         updateTaskStackListenerState();
+         mOrientationState.setRotationWatcherEnabled(enabled);
+         if (!enabled) {
+@@ -2113,6 +2154,7 @@ public abstract class RecentsView<
+             taskView.setFullscreenProgress(mFullscreenProgress);
+         }
+         mClearAllButton.setFullscreenProgress(fullscreenProgress);
++        updatePrismCards();
+ 
+         // Fade out the actions view quickly (0.1 range)
+         mActionsView.getFullscreenAlpha().updateValue(
+@@ -2386,6 +2428,7 @@ public abstract class RecentsView<
+         }
+         int scroll = getPagedOrientationHandler().getPrimaryScroll(this);
+         mClearAllButton.onRecentsViewScroll(scroll, mOverviewGridEnabled);
++        updatePrismCards();
+ 
+         // Clear all button alpha was set by the previous line.
+         mActionsView.getIndexScrollAlpha().updateValue(1 - mClearAllButton.getScrollAlpha());
+@@ -3268,6 +3311,7 @@ public abstract class RecentsView<
+             taskView.setGridProgress(gridProgress);
+         }
+         mClearAllButton.setGridProgress(gridProgress);
++        updatePrismCards();
+     }
+ 
+     private void setTaskThumbnailSplashAlpha(float taskThumbnailSplashAlpha) {
+@@ -4906,6 +4950,7 @@ public abstract class RecentsView<
+ 
+     public void setEnableDrawingLiveTile(boolean enableDrawingLiveTile) {
+         mEnableDrawingLiveTile = enableDrawingLiveTile;
++        updatePrismCards();
+     }
+ 
+     public boolean getEnableDrawingLiveTile() {
+@@ -5537,6 +5582,7 @@ public abstract class RecentsView<
+      */
+     private void setTaskModalness(float modalness) {
+         mTaskModalness = modalness;
++        updatePrismCards();
+         updatePageOffsets();
+         if (getSelectedTaskView() != null) {
+             for (TaskView taskView : getTaskViews()) {
+diff --git a/quickstep/src/com/android/quickstep/views/TaskView.kt b/quickstep/src/com/android/quickstep/views/TaskView.kt
+index f530ac84edafaa3e4bcf252b6f849ab82e1ffab3..06a2d244a62db20efd21d11454e085a6efb3c97a 100644
+--- a/quickstep/src/com/android/quickstep/views/TaskView.kt
++++ b/quickstep/src/com/android/quickstep/views/TaskView.kt
+@@ -740,6 +740,7 @@ constructor(
+     }
+ 
+     override fun onRecycle() {
++        setPrismTransform(0f, 0f, 1f)
+         isBeingDraggedForDismissal = false
+         isBeingDismissed = false
+         resetPersistentViewTransforms()
+@@ -1772,20 +1773,40 @@ constructor(
+ 
+     fun getSizeAdjustment(fullscreenEnabled: Boolean) = if (fullscreenEnabled) nonGridScale else 1f
+ 
++    private var prismX = 0f
++    private var prismY = 0f
++    private var prismScale = 1f
++
++    fun setPrismTransform(x: Float, y: Float, scale: Float) {
++        if (prismX != x) {
++            prismX = x
++            applyTranslationX()
++        }
++        if (prismY != y) {
++            prismY = y
++            applyTranslationY()
++        }
++        if (prismScale != scale) {
++            prismScale = scale
++            applyScale()
++        }
++    }
++
+     private fun applyScale() {
+         val scale =
+             persistentScale *
+                 dismissScale *
+                 animateToIconScale *
+                 Utilities.mapRange(modalness, 1f, modalScale)
+-        scaleX = scale
+-        scaleY = scale
++        scaleX = scale * prismScale
++        scaleY = scale * prismScale
+         updateFullscreenParams()
+     }
+ 
+     private fun applyTranslationX() {
+         translationX =
+-            dismissTranslationX +
++            prismX +
++                dismissTranslationX +
+                 taskOffsetTranslationX +
+                 taskResistanceTranslationX +
+                 splitSelectTranslationX +
+@@ -1796,7 +1817,8 @@ constructor(
+ 
+     private fun applyTranslationY() {
+         translationY =
+-            dismissTranslationY +
++            prismY +
++                dismissTranslationY +
+                 taskOffsetTranslationY +
+                 taskResistanceTranslationY +
+                 splitSelectTranslationY +
 diff --git a/src/com/android/launcher3/Hotseat.java b/src/com/android/launcher3/Hotseat.java
 index 1fe1e931af532922420a7862d84bf238d99f2596..e5f863f520d3c9edcc3f47e8a3e7805ca6c2f359 100644
 --- a/src/com/android/launcher3/Hotseat.java

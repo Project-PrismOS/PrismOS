@@ -21,7 +21,7 @@
     <string name="open_duration">Opening duration</string>
     <string name="spring">Return stiffness</string>
     <string name="damping">Return damping</string>
-    <string name="motion_scope">Applies to supported Quickstep transitions. Turn off to restore the launcher defaults.</string>
+    <string name="motion_scope">Closing duration applies when Quickstep cannot find the original icon. Icon returns use the spring controls. Previews illustrate the timing and feel.</string>
     <string name="percent">%1$d%%</string>
     <string name="milliseconds">%1$d ms</string>
     <string name="reset">Reset to defaults</string>
@@ -68,5 +68,24 @@
     </string-array>
     <string-array name="volume_presets">
         <item>Stock</item><item>Quick</item><item>Spring</item>
+    </string-array>
+    <string name="recents">Recent apps</string>
+    <string name="recents_detail">Card layout and stacking in Recents</string>
+    <string name="card_style">Card style</string>
+    <string name="stack">Stacked (iOS style)</string>
+    <string name="recents_note">Stacked hides Screenshot. Other styles restore it. Card effects apply in portrait on phones. Split screen and tablet grids keep the system layout.</string>
+    <string-array name="recents_styles">
+        <item>Stock</item><item>@string/stack</item><item>Compact</item><item>Lifted</item>
+    </string-array>
+    <string name="presets">Motion presets</string>
+    <string name="stock">Stock</string>
+    <string name="smooth">Smooth</string>
+    <string name="spring_preset">Spring</string>
+    <string name="try_motion">Preview launch and spring return</string>
+    <string name="try_fallback">Preview fallback close</string>
+    <string name="close_duration">Fallback closing duration</string>
+    <string name="easing">Opening curve</string>
+    <string-array name="easings">
+        <item>Launcher default</item><item>Gentle ease-out</item><item>Quick ease-out</item>
     </string-array>
 </resources>

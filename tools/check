@@ -70,7 +70,13 @@ for project in ["studio", "glass"]:
 studio = (root / "studio/src/org/prismos/studio/StudioActivity.java").read_text()
 motion = (root / "patches/launcher.patch").read_text()
 keys = lambda s: set(re.findall(r'"(prism_motion_[a-z_]+)"', s))
-require(keys(studio) == keys(motion) and len(keys(studio)) >= 4, "Launcher controls disagree")
+require(keys(studio) == keys(motion) and len(keys(studio)) == 6, "Launcher controls disagree")
+require("Recents.STYLE" in motion and "setPrismStacked" in motion, "Missing Recents integration")
+systemui = (root / "patches/systemui.patch").read_text()
+for key in ("Centre.LAYOUT", "Centre.SHAPE", "Centre.VOLUME"):
+    require(key in systemui, "Missing SystemUI setting " + key)
+for patch in (systemui, motion):
+    require('"PrismControls"' in patch, "Missing shared controls dependency")
 routes = (root / "patches/settings.patch").read_text()
 for tag in ET.parse(root / "studio/AndroidManifest.xml").iter("activity"):
     activity = tag.get("{http://schemas.android.com/apk/res/android}name")

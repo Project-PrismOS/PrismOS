@@ -1,0 +1,42 @@
+import java.util.Arrays;
+import org.prismos.controls.Centre;
+import org.prismos.controls.Motion;
+import org.prismos.controls.Recents;
+
+public final class ControlsTest {
+    public static void main(String[] args) {
+        for (int style = 0; style <= 3; style++) {
+            int[] order = Centre.order(style);
+            Arrays.sort(order);
+            assert Arrays.equals(order, new int[]{Centre.LIGHT, Centre.TILES, Centre.MEDIA});
+            assert Recents.shift(style, 0) == 0;
+            assert Recents.drop(style, 0) == 0;
+            assert Recents.shrink(style, 0) == 0;
+            float prior = -Float.MAX_VALUE;
+            for (int i = -400; i <= 400; i++) {
+                float p = i / 100f;
+                float position = p + Recents.shift(style, p);
+                assert position > prior : "Cards changed order";
+                prior = position;
+                assert Recents.shrink(style, p) >= 0 && Recents.shrink(style, p) < .2f;
+                assert Recents.drop(style, p) >= 0 && Recents.drop(style, p) < .1f;
+            }
+        }
+        assert Recents.shift(Recents.STACK, -1) > .5f;
+        assert Recents.style(-1) == Recents.STOCK && Recents.style(99) == Recents.STOCK;
+        assert Arrays.equals(Centre.order(99), Centre.order(0));
+        assert Centre.cornerDp(-1) == 0;
+        assert Centre.stiffness(0, 700f) == 700f && Centre.damping(0, .9f) == .9f;
+        assert Motion.closeTime(-1) == 160 && Motion.closeTime(999) == 500;
+        for (int curve = 1; curve <= 2; curve++) {
+            float last = 0;
+            assert Motion.ease(curve, 0) == 0 && Motion.ease(curve, 1) == 1;
+            for (int i = 0; i <= 1000; ++i) {
+                float y = Motion.ease(curve, i / 1000f);
+                assert y >= last && y <= 1;
+                last = y;
+            }
+        }
+        System.out.println("Recents, motion and Control Centre policies passed");
+    }
+}

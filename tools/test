@@ -5,9 +5,10 @@ cd "$(dirname "$0")/.."
 python3 tools/check
 tmp=$(mktemp -d)
 trap 'find "$tmp" -depth -delete' EXIT
-javac -d "$tmp" glass/src/org/prismos/glass/GlassPolicy.java tests/GlassPolicyTest.java
+javac -d "$tmp" glass/src/org/prismos/glass/GlassPolicy.java tests/GlassPolicyTest.java controls/src/org/prismos/controls/*.java tests/ControlsTest.java
 java -ea -cp "$tmp" GlassPolicyTest
 echo 'Glass policy passed'
+java -ea -cp "$tmp" ControlsTest
 if [ "$#" -gt 0 ]; then
     mkdir -p "$tmp/java" "$tmp/classes"
     for module in studio glass; do

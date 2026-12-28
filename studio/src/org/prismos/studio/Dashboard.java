@@ -22,12 +22,15 @@ final class Dashboard {
     private final LinearLayout grid;
     private final View hero;
 
-    static void populate(Page p, View hero, Runnable glass, Runnable motion, Runnable centre) {
+    static void populate(Page p, View hero, Runnable glass, Runnable motion, Runnable centre, Runnable recents) {
         Dashboard d = new Dashboard(p, hero);
         d.card(R.string.centre, R.string.centre_detail, centre,
                 R.string.panel_order, R.string.tile_shape, R.string.volume_motion);
+        d.card(R.string.recents, R.string.recents_detail, recents, R.string.card_style,
+                R.string.stack, R.string.recents_note);
         d.card(R.string.motion, R.string.motion_desc, motion,
-                R.string.open_duration, R.string.damping, R.string.spring);
+                R.string.open_duration, R.string.damping, R.string.spring,
+                R.string.close_duration, R.string.easing, R.string.presets);
         d.link(R.string.wallpaper, R.string.wallpaper_info, Intent.ACTION_SET_WALLPAPER);
         var home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
                 .resolveActivity(p.getPackageManager());

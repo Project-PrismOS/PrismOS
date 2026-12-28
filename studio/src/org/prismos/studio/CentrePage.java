@@ -29,29 +29,7 @@ final class CentrePage {
     }
 
     private void choices(String key, int title, int array) {
-        LinearLayout section = host.group();
-        TextView header = host.label(host.getText(title), 18, host.ink);
-        header.setAccessibilityHeading(true);
-        section.addView(header);
-        RadioGroup group = new RadioGroup(host);
-        String[] entries = host.getResources().getStringArray(array);
-        int selected = Settings.Secure.getInt(host.getContentResolver(), key, 0);
-        if (selected < 0 || selected >= entries.length) selected = 0;
-        for (int i = 0; i < entries.length; i++) {
-            RadioButton item = new RadioButton(host);
-            item.setId(View.generateViewId());
-            item.setText(entries[i]);
-            item.setMinHeight(host.dp(48));
-            group.addView(item);
-            if (i == selected) group.check(item.getId());
-        }
-        section.addView(group);
-        group.setOnCheckedChangeListener((g, id) -> {
-            int value = g.indexOfChild(g.findViewById(id));
-            if (value < 0) return;
-            if (!host.write(key, value)) reload.run();
-            else preview.invalidate();
-        });
+        host.choices(key, title, array, reload, preview::invalidate);
     }
 
     private static final class PanelPreview extends View {
