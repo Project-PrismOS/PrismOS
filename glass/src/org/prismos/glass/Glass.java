@@ -43,19 +43,29 @@ public final class Glass {
 
     /** Null asks the caller to draw its accessible opaque material. */
     public RenderEffect effect(Context c, int w, int h, float radius, boolean dark) {
+        return effect(c, w, h, radius, dark, -1, 0);
+    }
+
+    /** Studio can preview one slider locally without flooding SettingsProvider with writes. */
+    public RenderEffect effect(Context c, int w, int h, float radius, boolean dark,
+            int previewKey, int previewValue) {
         if (w <= 0 || h <= 0 || read(c, 0) == 0 ||
                 c.getSystemService(PowerManager.class).isPowerSaveMode()) return null;
-        float amount = read(c, 1) / 100f;
+        int[] values = new int[KEYS.length];
+        for (int i = 1; i < values.length; i++) {
+            values[i] = i == previewKey ? Math.max(0, Math.min(100, previewValue)) : read(c, i);
+        }
+        float amount = values[1] / 100f;
         if (amount == 0) return null;
         float r = Math.min(Math.min(w, h) / 2f, radius);
         shader.setFloatUniform("size", (float) w, (float) h);
         shader.setFloatUniform("radius", r);
-        shader.setFloatUniform("bend", r * amount * read(c, 3) / 100f);
-        shader.setFloatUniform("tint", amount * read(c, 4) / 100f);
-        shader.setFloatUniform("light", amount * read(c, 5) / 100f);
+        shader.setFloatUniform("bend", r * amount * values[3] / 100f);
+        shader.setFloatUniform("tint", amount * values[4] / 100f);
+        shader.setFloatUniform("light", amount * values[5] / 100f);
         shader.setFloatUniform("shade", dark ? 0.05f : 1f);
         RenderEffect lens = RenderEffect.createRuntimeShaderEffect(shader, "backdrop");
-        float blur = Math.min(60f, r * amount * read(c, 2) / 100f);
+        float blur = Math.min(60f, r * amount * values[2] / 100f);
         if (blur < 0.5f) return lens;
         return RenderEffect.createChainEffect(lens,
                 RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP));

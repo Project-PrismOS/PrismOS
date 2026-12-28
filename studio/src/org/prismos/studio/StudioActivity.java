@@ -12,6 +12,7 @@ public final class StudioActivity extends Page {
             "prism_motion_stiffness", "prism_motion_damping"};
     private static final int[] STOCK = {0, 500, 100, 100};
     private int screen;
+    private Sample preview;
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -32,11 +33,12 @@ public final class StudioActivity extends Page {
 
     private void show(int page) {
         screen = page;
+        preview = null;
         heading(page == 0 ? R.string.app_name : page == 1 ? R.string.glass : R.string.motion, this::up);
         if (page != 2) {
             LinearLayout hero = group();
             if (page == 0) hero.addView(label(getText(R.string.glass), 20, ink));
-            Sample preview = new Sample(this);
+            preview = new Sample(this);
             LinearLayout.LayoutParams box = new LinearLayout.LayoutParams(-1, dp(172));
             box.topMargin = dp(10);
             GradientDrawable mask = new GradientDrawable();
@@ -114,9 +116,11 @@ public final class StudioActivity extends Page {
             public void onStopTrackingTouch(SeekBar b) { dragging = false; save(); }
             public void onProgressChanged(SeekBar b, int value, boolean user) {
                 render.run();
+                if (user && dragging && preview != null) preview.preview(key, value);
                 if (user && !dragging) save();
             }
             private void save() {
+                if (preview != null) preview.preview(null, 0);
                 if (!write(key, bar.getProgress()))
                     bar.setProgress(Settings.Secure.getInt(getContentResolver(), key, fallback));
             }

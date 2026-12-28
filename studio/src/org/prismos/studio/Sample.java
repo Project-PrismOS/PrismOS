@@ -16,6 +16,15 @@ final class Sample extends View {
     private final Path outline = new Path();
     private Glass glass;
     private boolean hasEffect;
+    private int previewKey = -1, previewValue;
+    private final Runnable drawPreview = this::refresh;
+
+    void preview(String key, int value) {
+        previewKey = java.util.Arrays.asList(Glass.KEYS).indexOf(key);
+        previewValue = value;
+        removeCallbacks(drawPreview);
+        postOnAnimation(drawPreview);
+    }
     private final ContentObserver settings = new ContentObserver(new Handler(Looper.getMainLooper())) {
         @Override public void onChange(boolean self) { refresh(); }
     };
@@ -42,6 +51,7 @@ final class Sample extends View {
     @Override protected void onDetachedFromWindow() {
         host.getContentResolver().unregisterContentObserver(settings);
         host.unregisterReceiver(power);
+        removeCallbacks(drawPreview);
         panel.discardDisplayList();
         super.onDetachedFromWindow();
     }
@@ -60,7 +70,7 @@ final class Sample extends View {
         try {
             if (Glass.read(host, 0) != 0) {
                 if (glass == null) glass = new Glass();
-                RenderEffect effect = glass.effect(host, pw, ph, r, host.dark);
+                RenderEffect effect = glass.effect(host, pw, ph, r, host.dark, previewKey, previewValue);
                 panel.setRenderEffect(effect);
                 hasEffect = effect != null;
             }
