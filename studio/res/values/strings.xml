@@ -104,7 +104,7 @@
     <string name="drawer_summary">Grid, favorites and folder sizes</string>
     <string name="drawer_columns">Drawer layout</string>
     <string name="drawer_hint">Choose a grid or browse apps by name. Pinned apps stay at the top. Search keeps its own layout.</string>
-    <string name="pin_hint">Long-press a personal app in the drawer and choose “Pin to top of drawer”. Favorites appear first, in alphabetical order.</string>
+    <string name="pin_hint">Long-press a personal app in the drawer and choose “Pin to top of drawer”. Favorites appear first, in alphabetical order. Use “Rename app” to change the launcher label or restore its original name.</string>
     <string name="folder_hint">Long-press an open folder’s title or footer for page sizes and Home screen size. For Super Icons, long-press an app on your home screen. Leave room beside and below it.</string>
     <string name="keep_hint">In Recents, tap the app icon and choose “Keep when clearing all”. You can still swipe the app away. Android can still reclaim its memory.</string>
     <string-array name="drawer_sizes">

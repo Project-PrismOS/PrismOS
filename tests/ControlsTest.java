@@ -18,6 +18,10 @@ public final class ControlsTest {
         assert ChargeReading.format(3, Integer.MIN_VALUE, 0, Integer.MIN_VALUE, Locale.US).isEmpty();
         assert ChargeReading.format(2, 0, 4120, Integer.MIN_VALUE, Locale.US).equals("4.12 V");
         assert ChargeReading.format(4, 324, 4120, 1800000, Locale.US).isEmpty();
+        assert Home.cleanLabel("  Maps  ").equals("Maps");
+        assert Home.cleanLabel("नमस्ते").equals("नमस्ते");
+        assert Home.cleanLabel("\n\t\u202e ").isEmpty();
+        assert Home.cleanLabel("🪐".repeat(41)).equals("🪐".repeat(40));
         assert Centre.sliders(0, 500, 1f) == Centre.BRIGHTNESS_ONLY;
         assert Centre.sliders(1, 351, 1f) == Centre.ROWS;
         assert Centre.sliders(1, 352, 1f) == Centre.PAIRED;

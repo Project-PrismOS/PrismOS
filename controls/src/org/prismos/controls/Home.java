@@ -3,6 +3,18 @@ package org.prismos.controls;
 /** Keep the device profile as the upper bound, including in landscape. */
 public final class Home {
     private Home() {}
+    public static final String LABELS = "prism_app_labels";
+
+    /** One line, with no directional overrides or partial surrogate pairs. */
+    public static String cleanLabel(String input) {
+        StringBuilder label = new StringBuilder();
+        input.codePoints().filter(c -> !Character.isISOControl(c)
+                && c != 0x2028 && c != 0x2029 && !(c >= 0x202a && c <= 0x202e)
+                && !(c >= 0x2066 && c <= 0x2069) && !(c >= 0xd800 && c <= 0xdfff))
+                .limit(40).forEachOrdered(label::appendCodePoint);
+        return label.toString().strip();
+    }
+
     public static final String DRAWER = "prism_drawer_columns";
 
     public static final String LOCK_FOLDERS = "prism_folder_lock";

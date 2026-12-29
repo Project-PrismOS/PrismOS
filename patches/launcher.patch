@@ -731,10 +731,10 @@ index 0000000000000000000000000000000000000000..97fa0fd276efe9cc31021388a8649174
 +    android:gravity="center" android:padding="16dp" android:text="@string/prism_stack_hint" />
 diff --git a/res/values/prism_home.xml b/res/values/prism_home.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..12117957faf44ac8cb5fe87838abdb62e2e6eccf
+index 0000000000000000000000000000000000000000..7e6e4331a646ec831281c190909db68d54fb1b8b
 --- /dev/null
 +++ b/res/values/prism_home.xml
-@@ -0,0 +1,34 @@
+@@ -0,0 +1,37 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="prism_pin_app">Pin to top of drawer</string>
@@ -768,6 +768,9 @@ index 0000000000000000000000000000000000000000..12117957faf44ac8cb5fe87838abdb62
 +    <string name="prism_rotate">Rotate every hour</string>
 +    <string name="prism_unavailable">This widget is unavailable.</string>
 +    <string name="prism_minimize">Minimize to EdgeGo</string>
++    <string name="prism_rename">Rename app</string>
++    <string name="prism_label_reset">Use original name</string>
++    <string name="prism_label_help">Changes this app’s name in the launcher only.</string>
 +</resources>
 diff --git a/res/xml/prism_stack.xml b/res/xml/prism_stack.xml
 new file mode 100644
@@ -875,15 +878,16 @@ index 1fe1e931af532922420a7862d84bf238d99f2596..e5f863f520d3c9edcc3f47e8a3e7805c
                  ALPHA_CHANNEL_CHANNELS_COUNT);
          mIconsAlphaChannels.setUpdateVisibility(true);
 diff --git a/src/com/android/launcher3/Launcher.java b/src/com/android/launcher3/Launcher.java
-index 9d3341aa308553b5165417c9c26c497fd9fac67d..f91ebd06d9792ed035dfee905e03f63eace77f85 100644
+index 9d3341aa308553b5165417c9c26c497fd9fac67d..c072748c0af85be4f96f69478aa7b2b9f40aa6a6 100644
 --- a/src/com/android/launcher3/Launcher.java
 +++ b/src/com/android/launcher3/Launcher.java
-@@ -2805,12 +2805,16 @@ public class Launcher extends StatefulActivity<LauncherState>
+@@ -2805,12 +2805,17 @@ public class Launcher extends StatefulActivity<LauncherState>
      public Stream<SystemShortcut.Factory> getSupportedShortcuts(ItemInfo itemInfo) {
          int container = itemInfo.container;
          if (container == CONTAINER_DESKTOP || container == CONTAINER_HOTSEAT) {
 -            return Stream.of(APP_INFO, WIDGETS, INSTALL, REMOVE);
-+            return Stream.of(APP_INFO, WIDGETS, INSTALL, SystemShortcut.PRISM_SIZE, REMOVE);
++            return Stream.of(APP_INFO, WIDGETS, INSTALL, SystemShortcut.PRISM_SIZE,
++                    SystemShortcut.PRISM_RENAME, REMOVE);
          } else if (container == CONTAINER_ALL_APPS || container == CONTAINER_ALL_APPS_PREDICTION) {
              // TODO(b/444744861): Update private space apps to have its own container.
              boolean isPinnable = itemInfo instanceof ItemInfoWithIcon info
@@ -891,11 +895,63 @@ index 9d3341aa308553b5165417c9c26c497fd9fac67d..f91ebd06d9792ed035dfee905e03f63e
              if (isPinnable) {
 +                if (container == CONTAINER_ALL_APPS) {
 +                    return Stream.of(APP_INFO, WIDGETS, INSTALL, SystemShortcut.PRISM_PIN,
-+                            ADD_TO_HOME_SCREEN);
++                            SystemShortcut.PRISM_RENAME, ADD_TO_HOME_SCREEN);
 +                }
                  return Stream.of(APP_INFO, WIDGETS, INSTALL, ADD_TO_HOME_SCREEN);
              } else {
                  return Stream.of(APP_INFO, WIDGETS, INSTALL);
+diff --git a/src/com/android/launcher3/PrismLabels.java b/src/com/android/launcher3/PrismLabels.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..2b860e5987e7602462f0b05a5b268a228bf383d7
+--- /dev/null
++++ b/src/com/android/launcher3/PrismLabels.java
+@@ -0,0 +1,46 @@
++package com.android.launcher3;
++
++import android.app.AlertDialog;
++import android.content.Context;
++import android.text.InputFilter;
++import android.widget.EditText;
++
++import com.android.launcher3.model.data.ItemInfo;
++import org.prismos.controls.Home;
++
++public final class PrismLabels {
++    private PrismLabels() {}
++
++    public static void edit(Launcher launcher, ItemInfo app) {
++        if (app.getTargetComponent() == null || launcher.isFinishing()) return;
++        String key = app.getTargetComponent().flattenToString();
++        EditText input = new EditText(launcher);
++        input.setSingleLine(true);
++        input.setFilters(new InputFilter[] {new InputFilter.LengthFilter(80)});
++        input.setText(app.title);
++        input.selectAll();
++        int margin = Math.round(24 * launcher.getResources().getDisplayMetrics().density);
++        android.widget.FrameLayout body = new android.widget.FrameLayout(launcher);
++        body.setPadding(margin, 0, margin, 0);
++        body.addView(input);
++        new AlertDialog.Builder(launcher)
++                .setTitle(R.string.prism_rename)
++                .setMessage(R.string.prism_label_help)
++                .setView(body)
++                .setPositiveButton(android.R.string.ok, (dialog, which) ->
++                        save(launcher, key, Home.cleanLabel(input.getText().toString())))
++                .setNeutralButton(R.string.prism_label_reset, (dialog, which) ->
++                        save(launcher, key, ""))
++                .setNegativeButton(android.R.string.cancel, null)
++                .show();
++    }
++
++    private static void save(Launcher launcher, String key, String label) {
++        if (!Utilities.isWorkspaceEditAllowed(launcher)) return;
++        var editor = launcher.getSharedPreferences(Home.LABELS, Context.MODE_PRIVATE).edit();
++        if (label.isEmpty()) editor.remove(key);
++        else editor.putString(key, label);
++        editor.apply();
++        launcher.getModel().reloadIfActive("PrismLabels");
++    }
++}
 diff --git a/src/com/android/launcher3/PrismSize.java b/src/com/android/launcher3/PrismSize.java
 new file mode 100644
 index 0000000000000000000000000000000000000000..bd09951295f537d8e2bd1a6c3cda134913560af2
@@ -2051,6 +2107,30 @@ index d1f5d2c59b29c29ad2facb9110787baab4754d93..f2fa1ab69745dc04c9bfcb7ba6487540
          return true;
      }
  
+diff --git a/src/com/android/launcher3/icons/IconCache.kt b/src/com/android/launcher3/icons/IconCache.kt
+index d867171847a9f012a77528163b133adf59d29669..e3870e5c3f8001811652418e4988aeeb6fd8a973 100644
+--- a/src/com/android/launcher3/icons/IconCache.kt
++++ b/src/com/android/launcher3/icons/IconCache.kt
+@@ -581,6 +581,19 @@ constructor(
+                     entry.contentDescription,
+                 )
+             else entry.contentDescription
++        // Apply only to this launcher item. The shared cache keeps the package label.
++        if (info.itemType == Favorites.ITEM_TYPE_APPLICATION &&
++            info.user == android.os.Process.myUserHandle() && !info.isArchived) {
++            val key = info.targetComponent?.flattenToString()
++            if (key != null) {
++                val prefs = context.getSharedPreferences(
++                    org.prismos.controls.Home.LABELS, Context.MODE_PRIVATE)
++                prefs.getString(key, null)?.takeIf { it.isNotBlank() }?.let {
++                    info.title = it
++                    info.contentDescription = it
++                }
++            }
++        }
+         info.bitmap = entry.bitmap
+         // Clear any previously set appTitle, if the packageOverride is no longer valid
+         info.appTitle = null
 diff --git a/src/com/android/launcher3/model/LoaderCursor.kt b/src/com/android/launcher3/model/LoaderCursor.kt
 index e0606b90419fdd065f323d092dab685e34f11abc..2c53b736f695afd97c62bb13fab9264b4d1ab873 100644
 --- a/src/com/android/launcher3/model/LoaderCursor.kt
@@ -2125,10 +2205,10 @@ index d10f8d17e71695f0fd3a5f8c9b1b194dfc06ca14..2324ba2802a86b897a52db7c20680765
       * 3) Committing any persistent modifications and deletions to the storage
       */
 diff --git a/src/com/android/launcher3/popup/SystemShortcut.java b/src/com/android/launcher3/popup/SystemShortcut.java
-index 2bfa140d89fd8890b2c7b0beb2524b53211e2fef..0efd11db8b59514035e3cc52263e5280f18fcd92 100644
+index 2bfa140d89fd8890b2c7b0beb2524b53211e2fef..c197c5b79619a8245eb319e89260063419a18783 100644
 --- a/src/com/android/launcher3/popup/SystemShortcut.java
 +++ b/src/com/android/launcher3/popup/SystemShortcut.java
-@@ -146,6 +146,40 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
+@@ -146,6 +146,55 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
          SystemShortcut<T> getShortcut(T context, ItemInfo itemInfo, @NonNull View originalView);
      }
  
@@ -2142,6 +2222,21 @@ index 2bfa140d89fd8890b2c7b0beb2524b53211e2fef..0efd11db8b59514035e3cc52263e5280
 +            @Override public void onClick(View v) {
 +                dismissTaskMenuView();
 +                com.android.launcher3.PrismSize.choose(launcher, view, info);
++            }
++        };
++    };
++
++    public static final Factory<ActivityContext> PRISM_RENAME = (target, info, view) -> {
++        if (!(target instanceof com.android.launcher3.Launcher launcher)
++                || info.itemType != LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
++                || !android.os.Process.myUserHandle().equals(info.user)
++                || info.getTargetComponent() == null
++                || !com.android.launcher3.Utilities.isWorkspaceEditAllowed(launcher)) return null;
++        return new SystemShortcut<ActivityContext>(R.drawable.gm_edit_24, R.string.prism_rename,
++                target, info, view, false) {
++            @Override public void onClick(View v) {
++                dismissTaskMenuView();
++                com.android.launcher3.PrismLabels.edit(launcher, info);
 +            }
 +        };
 +    };
