@@ -176,4 +176,13 @@
     <string name="app_volume_summary">Balance games and media independently</string>
     <string name="volume_hint">Choose a percentage of normal media volume. Select 100% to remove the adjustment. Calls, alarms, shared app identities and unsupported players keep their usual volume. Apps still decide whether to pause other playback.</string>
     <string name="choose_audio_app">Choose app</string>
+    <string name="media_layout">Quick Settings media player</string>
+    <string-array name="media_layouts">
+        <item>Default</item><item>Two rows</item><item>Compact</item>
+    </string-array>
+    <string name="island">Prism Island</string>
+    <string name="island_note">Styles ongoing activity chips in the status bar. Tap a chip for its usual controls. Privacy indicators keep their system style.</string>
+    <string-array name="island_modes">
+        <item>System</item><item>Rounded pill</item><item>Prism outline</item>
+    </string-array>
 </resources>

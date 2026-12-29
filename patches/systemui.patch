@@ -27,7 +27,7 @@ index 9382f88c38efb5b8360e5622363814c33ac1d363..75338ef68b7359141001f3402eea788f
          "com.android.systemui.bundle.phone_api",
          "SystemUI-res",
 diff --git a/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt b/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt
-index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..05a99d349499deb97ade20ed0d64ca75b0a0ce10 100644
+index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..94c3429b1743b722e684982ed25d2050e376b2b8 100644
 --- a/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt
 +++ b/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt
 @@ -16,6 +16,10 @@
@@ -73,7 +73,20 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..05a99d349499deb97ade20ed0d64ca75
                  }
              },
          media =
-@@ -133,6 +144,7 @@ fun ContentScope.QuickSettingsContent(
+@@ -109,7 +120,11 @@ fun ContentScope.QuickSettingsContent(
+                     Element(key = Media.Elements.MediaCarousel, modifier = Modifier) {
+                         Media(
+                             viewModelFactory = viewModel.mediaViewModelFactory,
+-                            presentationStyle = MediaPresentationStyle.Default,
++                            presentationStyle = when (viewModel.prismPlayer) {
++                                1 -> MediaPresentationStyle.Compressed
++                                2 -> MediaPresentationStyle.Compact
++                                else -> MediaPresentationStyle.Default
++                            },
+                             behavior = QuickSettingsContainerViewModel.mediaUiBehavior,
+                             onDismissed = viewModel::onMediaSwipeToDismiss,
+                             mediaSquishiness = mediaSquishiness,
+@@ -133,6 +148,7 @@ fun ContentScope.QuickSettingsContent(
  
  @Composable
  private fun QuickSettingsPanelLayout(
@@ -81,7 +94,7 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..05a99d349499deb97ade20ed0d64ca75
      brightness: @Composable () -> Unit,
      tiles: @Composable () -> Unit,
      media: @Composable () -> Unit,
-@@ -145,14 +157,17 @@ private fun QuickSettingsPanelLayout(
+@@ -145,14 +161,17 @@ private fun QuickSettingsPanelLayout(
              horizontalAlignment = Alignment.CenterHorizontally,
              modifier = modifier,
          ) {
@@ -102,7 +115,7 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..05a99d349499deb97ade20ed0d64ca75
          }
      } else {
          Column(
-@@ -160,9 +175,47 @@ private fun QuickSettingsPanelLayout(
+@@ -160,9 +179,47 @@ private fun QuickSettingsPanelLayout(
              horizontalAlignment = Alignment.CenterHorizontally,
              modifier = modifier,
          ) {
@@ -339,7 +352,7 @@ index 2d6145d17d761cb163bc8ddf90ad6ab350da2a3e..8a7a8814bb12a7c5f9116144e8111c9f
 +
 +internal val LocalPrismTileShape = compositionLocalOf { 0 }
 diff --git a/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModel.kt b/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModel.kt
-index 1b1ead78500cc460c7858b8c5372de924c46b852..39269542710b66879b1ff5d7549b92ca1b474048 100644
+index 1b1ead78500cc460c7858b8c5372de924c46b852..89475233be93a52adcff477e79c18cbbe869f900 100644
 --- a/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModel.kt
 +++ b/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModel.kt
 @@ -16,6 +16,8 @@
@@ -351,7 +364,7 @@ index 1b1ead78500cc460c7858b8c5372de924c46b852..39269542710b66879b1ff5d7549b92ca
  import android.view.Display
  import com.android.systemui.brightness.ui.viewmodel.BrightnessSliderViewModel
  import com.android.systemui.display.data.repository.DisplayTypeRepository
-@@ -50,9 +52,14 @@ constructor(
+@@ -50,9 +52,15 @@ constructor(
      private val mediaCarouselInteractor: MediaCarouselInteractor,
      val mediaViewModelFactory: MediaViewModel.Factory,
      mediaInRowInLandscapeViewModelFactory: MediaInRowInLandscapeViewModel.Factory,
@@ -361,11 +374,96 @@ index 1b1ead78500cc460c7858b8c5372de924c46b852..39269542710b66879b1ff5d7549b92ca
  ) : HydratedActivatable() {
  
 +    val prismLayout by prismSettings.intSetting(Centre.LAYOUT).hydratedStateOf(initialValue = 0)
++    val prismPlayer by prismSettings.intSetting(Centre.PLAYER).hydratedStateOf(initialValue = 0)
 +    val prismShape by prismSettings.intSetting(Centre.SHAPE).hydratedStateOf(initialValue = 0)
 +
      val isBrightnessSliderVisible by
          shadeDisplayTypeRepository.displayType
              // The shade could be on an external display: in that case the slider shouldn't
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/chips/ui/compose/OngoingActivityChip.kt b/packages/SystemUI/src/com/android/systemui/statusbar/chips/ui/compose/OngoingActivityChip.kt
+index c9e9f618ef622b155ad6570833997b553efc2e46..66160c1cc3c8ce823e1c2199026920c83a6315c2 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/chips/ui/compose/OngoingActivityChip.kt
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/chips/ui/compose/OngoingActivityChip.kt
+@@ -35,6 +35,9 @@ import androidx.compose.foundation.layout.widthIn
+ import androidx.compose.foundation.layout.wrapContentSize
+ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.produceState
++import androidx.compose.animation.animateContentSize
++import org.prismos.controls.Centre
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.Color
+@@ -77,8 +80,15 @@ fun OngoingActivityChip(
+             null -> null
+         }
+ 
+-    val borderStroke =
+-        model.colors.outline(LocalContext.current)?.let {
++    val context = LocalContext.current
++    val island = if (model.isImportantForPrivacy) 0 else prismIslandStyle(context)
++    val pill = island == 1 || island == 2
++    val borderStroke = if (island == 2) {
++        val ink = Color(model.colors.text(context))
++        BorderStroke(1.dp, androidx.compose.ui.graphics.Brush.linearGradient(
++            listOf(ink.copy(alpha = .9f), ink.copy(alpha = .18f), ink.copy(alpha = .65f))
++        ))
++    } else model.colors.outline(context)?.let {
+             BorderStroke(dimensionResource(R.dimen.ongoing_activity_chip_outline_width), Color(it))
+         }
+ 
+@@ -112,10 +122,12 @@ fun OngoingActivityChip(
+     Expandable(
+         color = Color(model.colors.background(LocalContext.current).defaultColor),
+         shape =
+-            RoundedCornerShape(dimensionResource(id = R.dimen.ongoing_activity_chip_corner_radius)),
++            if (pill) RoundedCornerShape(50)
++            else RoundedCornerShape(dimensionResource(id = R.dimen.ongoing_activity_chip_corner_radius)),
+         modifier =
+             modifier
+                 .wrapContentSize()
++                .thenIf(pill) { Modifier.animateContentSize() }
+                 .semantics {
+                     if (contentDescription != null) {
+                         this.contentDescription = contentDescription
+@@ -158,7 +170,10 @@ fun OngoingActivityChip(
+         defaultMinSize = false,
+         transitionControllerFactory = model.transitionManager?.controllerFactory,
+     ) {
+-        ChipBody(model, iconViewStore, minWidth = minWidth)
++        ChipBody(
++            model, iconViewStore, minWidth = minWidth,
++            modifier = if (pill) Modifier.padding(horizontal = 2.dp) else Modifier,
++        )
+     }
+ }
+ 
+@@ -309,3 +324,25 @@ private const val TAG = "OngoingActivityChip"
+ // Used for end-to-end tests - if changing this, be sure to change the status bar e2e tests also.
+ private const val STATUS_BAR_CHIP_CONTENT_ID = "ongoing_activity_chip_content"
+ @IdRes private val CUSTOM_ICON_VIEW_ID = R.id.ongoing_activity_chip_custom_icon
++
++@Composable
++private fun prismIslandStyle(context: android.content.Context): Int {
++    return produceState(0, context) {
++        val resolver = context.contentResolver
++        val observer = object : android.database.ContentObserver(
++            android.os.Handler(android.os.Looper.getMainLooper())
++        ) {
++            override fun onChange(selfChange: Boolean) {
++                value = android.provider.Settings.Secure.getIntForUser(
++                    resolver, Centre.ISLAND, 0, android.os.UserHandle.USER_CURRENT
++                )
++            }
++        }
++        resolver.registerContentObserver(
++            android.provider.Settings.Secure.getUriFor(Centre.ISLAND),
++            false, observer, android.os.UserHandle.USER_ALL
++        )
++        observer.onChange(false)
++        awaitDispose { resolver.unregisterContentObserver(observer) }
++    }.value
++}
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java b/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java
 index 0922292e6fe5894946d4d08bfc1bf1cdf5777b9a..cdae1bc67acea66196b39e2e6c66bbd60b47390a 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java

@@ -4,6 +4,8 @@ package org.prismos.controls;
 public final class Centre {
     private Centre() {}
     public static final String LAYOUT = "prism_centre_layout";
+    public static final String PLAYER = "prism_media_layout";
+    public static final String ISLAND = "prism_activity_island";
     public static final String CLOCK = "prism_status_clock";
 
     /** Ignore unavailable, stale or reset device counters. Rates are decimal bytes/s. */

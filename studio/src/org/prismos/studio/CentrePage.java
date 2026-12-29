@@ -21,10 +21,13 @@ final class CentrePage {
         choices(Centre.LAYOUT, R.string.panel_order, R.array.panel_orders);
         choices(Centre.SHAPE, R.string.tile_shape, R.array.tile_shapes);
         choices(Centre.VOLUME, R.string.volume_motion, R.array.volume_presets);
+        choices(Centre.PLAYER, R.string.media_layout, R.array.media_layouts);
+        choices(Centre.ISLAND, R.string.island, R.array.island_modes);
+        host.group().addView(host.label(host.getText(R.string.island_note), 14, host.secondary));
         choices(Centre.CLOCK, R.string.clock_extra, R.array.clock_modes);
         host.group().addView(host.label(host.getText(R.string.clock_hint), 14, host.secondary));
         host.body.addView(host.action(R.string.reset, () -> {
-            for (String key : new String[]{Centre.LAYOUT, Centre.SHAPE, Centre.VOLUME, Centre.CLOCK})
+            for (String key : new String[]{Centre.LAYOUT, Centre.SHAPE, Centre.VOLUME, Centre.CLOCK, Centre.PLAYER, Centre.ISLAND})
                 if (!host.write(key, 0)) break;
             reload.run();
         }));
@@ -76,6 +79,17 @@ final class CentrePage {
                         y += 74;
                         break;
                     case Centre.MEDIA:
+                        int player = Settings.Secure.getInt(page.getContentResolver(), Centre.PLAYER, 0);
+                        if (player == 1 || player == 2) {
+                            int height = player == 2 ? 30 : 40;
+                            block(c, 0, y, 276, height, 15, page.paper);
+                            block(c, 8, y+5, height-10, height-10, 8, page.accent);
+                            block(c, height+8, y+height/2f-3, 90, 6, 3, page.ink);
+                            for (int x : new int[]{240, 247})
+                                block(c, x, y+height/2f-6, 3, 12, 1, page.accent);
+                            y += height+8;
+                            break;
+                        }
                         block(c, 0, y, 276, 52, 16, page.paper);
                         block(c, 9, y+8, 36, 36, 9, page.accent);
                         block(c, 56, y+15, 84, 6, 3, page.ink);
