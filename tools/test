@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Supply a platform android.jar to check the Android resources and Java API surface.
+set -eu
+cd "$(dirname "$0")/.."
+python3 tools/check
+tmp=$(mktemp -d)
+trap 'find "$tmp" -depth -delete' EXIT
+javac -d "$tmp" glass/src/org/prismos/glass/GlassPolicy.java tests/GlassPolicyTest.java controls/src/org/prismos/controls/*.java tests/ControlsTest.java
+java -ea -cp "$tmp" GlassPolicyTest
+echo 'Glass policy passed'
+java -ea -cp "$tmp" ControlsTest
+if [ "$#" -gt 0 ]; then
+    mkdir -p "$tmp/java" "$tmp/classes"
+    for module in studio glass; do
+        aapt2 compile --dir "$module/res" -o "$tmp/$module.zip"
+    done
+    aapt2 link --manifest studio/AndroidManifest.xml -I "$1" -o "$tmp/resources.ap_" \
+        --java "$tmp/java" --extra-packages org.prismos.glass --min-sdk-version 33 \
+        --target-sdk-version 37 "$tmp/studio.zip" "$tmp/glass.zip"
+    find glass/src studio/src controls/src welcome/src "$tmp/java" -name '*.java' > "$tmp/sources"
+    javac --release 17 -cp "$1" -d "$tmp/classes" @"$tmp/sources"
+    echo 'Glass and Studio resources and Java passed'
+fi

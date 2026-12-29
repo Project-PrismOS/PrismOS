@@ -1,6 +1,8 @@
 package org.prismos.studio;
 
 import android.graphics.drawable.GradientDrawable;
+import android.view.View;
+import org.prismos.glass.GlassPolicy;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.widget.*;
@@ -9,8 +11,11 @@ import org.prismos.glass.Glass;
 
 public final class StudioActivity extends Page {
     private static final String[] MOTION = {"prism_motion_enabled", "prism_motion_open_ms",
-            "prism_motion_stiffness", "prism_motion_damping"};
-    private static final int[] STOCK = {0, 500, 100, 100};
+            "prism_motion_stiffness", "prism_motion_damping", "prism_motion_close_ms",
+            "prism_motion_easing"};
+    private static final int[] STOCK = {0, 500, 100, 100, 250, 0};
+    private static final int[] SMOOTH = {1, 540, 90, 115, 320, 1};
+    private static final int[] SPRING = {1, 410, 145, 82, 210, 2};
     private int screen;
     private Sample preview;
 
@@ -34,6 +39,21 @@ public final class StudioActivity extends Page {
     private void show(int page) {
         screen = page;
         preview = null;
+        if (page == 5) {
+            heading(R.string.drawer, this::up);
+            new DrawerPage(this, () -> show(5));
+            return;
+        }
+        if (page == 4) {
+            heading(R.string.recents, this::up);
+            new RecentsPage(this, () -> show(4));
+            return;
+        }
+        if (page == 3) {
+            heading(R.string.centre, this::up);
+            new CentrePage(this, () -> show(3));
+            return;
+        }
         heading(page == 0 ? R.string.app_name : page == 1 ? R.string.glass : R.string.motion, this::up);
         if (page != 2) {
             LinearLayout hero = group();
@@ -50,9 +70,8 @@ public final class StudioActivity extends Page {
             if (page == 0) hero.addView(action(R.string.customize, () -> show(1)));
         }
         if (page == 0) {
-            LinearLayout motion = group();
-            motion.addView(action(R.string.motion, () -> show(2)));
-            motion.addView(label(getText(R.string.motion_desc), 15, secondary));
+            Dashboard.populate(this, (View) preview.getParent(), () -> show(1), () -> show(2),
+                    () -> show(3), () -> show(4), () -> show(5));
             return;
         }
         boolean glass = page == 1;
@@ -66,6 +85,17 @@ public final class StudioActivity extends Page {
         master.setChecked(Settings.Secure.getInt(getContentResolver(), keys[0], 0) == 1);
         controls.addView(master);
         controls.addView(label(getText(glass ? R.string.glass_scope : R.string.motion_scope), 15, secondary));
+        if (!glass) {
+            LinearLayout presets = group();
+            presets.addView(label(getText(R.string.presets), 18, ink));
+            presets.addView(action(R.string.stock, () -> applyMotion(STOCK)));
+            presets.addView(action(R.string.smooth, () -> applyMotion(SMOOTH)));
+            presets.addView(action(R.string.spring_preset, () -> applyMotion(SPRING)));
+            MotionPreview demo = new MotionPreview(this, MOTION, STOCK);
+            presets.addView(demo, new LinearLayout.LayoutParams(-1, dp(144)));
+            presets.addView(action(R.string.try_motion, demo::play));
+            presets.addView(action(R.string.try_fallback, demo::fallback));
+        }
         LinearLayout sliders = group();
         if (glass) {
             int[] names = {R.string.intensity, R.string.blur, R.string.refraction, R.string.tint, R.string.edge};
@@ -73,10 +103,14 @@ public final class StudioActivity extends Page {
                 slider(sliders, names[i-1], keys[i], defaults[i], 0, 100, R.string.percent);
         } else {
             slider(sliders, R.string.open_duration, keys[1], defaults[1], 300, 750, R.string.milliseconds);
+            slider(sliders, R.string.close_duration, keys[4], defaults[4], 160, 500, R.string.milliseconds);
             slider(sliders, R.string.spring, keys[2], defaults[2], 60, 180, R.string.percent);
             slider(sliders, R.string.damping, keys[3], defaults[3], 70, 130, R.string.percent);
         }
+        LinearLayout options = glass ? glassOptions()
+                : choices(keys[5], R.string.easing, R.array.easings, () -> show(2), () -> {});
         Runnable update = () -> {
+            if (options != null) options.setVisibility(master.isChecked() ? View.VISIBLE : View.GONE);
             sliders.setAlpha(master.isChecked() ? 1f : .55f);
             for (int i = 0; i < sliders.getChildCount(); i++)
                 sliders.getChildAt(i).setEnabled(master.isChecked());
@@ -89,8 +123,64 @@ public final class StudioActivity extends Page {
         body.addView(action(R.string.reset, () -> {
             for (int i = 0; i < keys.length; i++)
                 if (!write(keys[i], defaults[i])) break;
+            if (glass) for (String option : Glass.OPTIONS) if (!write(option, 1)) break;
             show(page);
         }));
+    }
+
+    private void applyMotion(int[] values) {
+        // Leave customization off if a write fails partway through a preset.
+        if (!write(MOTION[0], 0)) return;
+        boolean saved = true;
+        for (int i = 1; i < values.length; i++) {
+            if (!write(MOTION[i], values[i])) {
+                saved = false;
+                break;
+            }
+        }
+        if (saved && values[0] == 1) write(MOTION[0], 1);
+        show(2);
+    }
+
+    private LinearLayout glassOptions() {
+        LinearLayout panel = group();
+        panel.addView(label(getText(R.string.quality), 18, ink));
+        RadioGroup group = new RadioGroup(this);
+        int quality = Settings.Secure.getInt(getContentResolver(), GlassPolicy.QUALITY, 1);
+        String[] names = getResources().getStringArray(R.array.levels);
+        if (quality < 0 || quality >= names.length) quality = 1;
+        for (int i = 0; i < names.length; i++) {
+            RadioButton option = new RadioButton(this);
+            option.setId(View.generateViewId());
+            option.setText(names[i]);
+            option.setMinHeight(dp(48));
+            group.addView(option);
+            if (quality == i) group.check(option.getId());
+        }
+        group.setOnCheckedChangeListener((g, id) -> {
+            int position = g.indexOfChild(g.findViewById(id));
+            if (position >= 0 && !write(GlassPolicy.QUALITY, position)) show(1);
+        });
+        panel.addView(group);
+        TextView header = label(getText(R.string.surfaces), 18, ink);
+        header.setPadding(0, dp(16), 0, 0);
+        panel.addView(header);
+        client(panel, GlassPolicy.SETTINGS_ENABLED, R.string.glass_settings);
+        client(panel, GlassPolicy.DOCK_ENABLED, R.string.glass_launcher);
+        client(panel, GlassPolicy.FOLDERS_ENABLED, R.string.glass_folders);
+        return panel;
+    }
+
+    private void client(LinearLayout parent, String key, int name) {
+        Switch option = new Switch(this);
+        option.setMinHeight(dp(52));
+        option.setText(name);
+        option.setTextSize(16);
+        option.setChecked(Settings.Secure.getInt(getContentResolver(), key, 1) == 1);
+        option.setOnClickListener(v -> {
+            if (!write(key, option.isChecked() ? 1 : 0)) option.toggle();
+        });
+        parent.addView(option);
     }
 
     private void slider(LinearLayout parent, int name, String key, int fallback,
@@ -127,7 +217,34 @@ public final class StudioActivity extends Page {
         });
     }
 
-    private boolean write(String key, int value) {
+    LinearLayout choices(String key, int title, int array, Runnable reload, Runnable preview) {
+        LinearLayout section = group();
+        TextView header = label(getText(title), 18, ink);
+        header.setAccessibilityHeading(true);
+        section.addView(header);
+        RadioGroup group = new RadioGroup(this);
+        String[] entries = getResources().getStringArray(array);
+        int selected = Settings.Secure.getInt(getContentResolver(), key, 0);
+        if (selected < 0 || selected >= entries.length) selected = 0;
+        for (int i = 0; i < entries.length; i++) {
+            RadioButton item = new RadioButton(this);
+            item.setId(View.generateViewId());
+            item.setText(entries[i]);
+            item.setMinHeight(dp(48));
+            group.addView(item);
+            if (i == selected) group.check(item.getId());
+        }
+        section.addView(group);
+        group.setOnCheckedChangeListener((g, id) -> {
+            int value = g.indexOfChild(g.findViewById(id));
+            if (value < 0) return;
+            if (!write(key, value)) reload.run();
+            else preview.run();
+        });
+        return section;
+    }
+
+    boolean write(String key, int value) {
         try {
             if (Settings.Secure.putInt(getContentResolver(), key, value)) return true;
         } catch (SecurityException denied) {

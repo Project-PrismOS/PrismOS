@@ -1,0 +1,50 @@
+package org.prismos.controls;
+
+/** Keep the device profile as the upper bound, including in landscape. */
+public final class Home {
+    private Home() {}
+    public static final String DRAWER = "prism_drawer_columns";
+
+    public static final String LOCK_FOLDERS = "prism_folder_lock";
+    public static final String FOLDER_MOTION = "prism_folder_motion";
+
+    public static boolean allowDrop(boolean locked, boolean sameFolder) {
+        return !locked || sameFolder;
+    }
+
+    public static float folderStiffness(int motion, float original) {
+        return motion == 1 ? 425f : motion == 2 ? 560f : original;
+    }
+
+    public static float folderDamping(int motion, float original) {
+        return motion == 1 ? .91f : motion == 2 ? .77f : original;
+    }
+
+    public static final String FLOAT = "prism_float_size";
+
+    public static int floatPercent(int choice) {
+        return choice == 1 ? 50 : choice == 2 ? 68 : choice == 3 ? 84 : 0;
+    }
+
+    public static int span(int x, int y, boolean folder) {
+        return x == y && x >= 1 && x <= (folder ? 3 : 2) ? x : 1;
+    }
+
+    public static boolean fits(int x, int y, int size, int columns, int rows) {
+        return size > 0 && x >= 0 && y >= 0 && x <= columns - size && y <= rows - size;
+    }
+
+    public static int columns(int stock, int choice) {
+        if (choice == 1) return Math.min(stock, 3);
+        if (choice == 2) return Math.min(stock, 4);
+        return stock;
+    }
+
+    public static int folderLimit(int stock, int choice) {
+        return choice == 1 || choice == 2 ? Math.min(stock, choice + 1) : stock;
+    }
+
+    public static String keepKey(int user, String pkg) {
+        return "keep:" + user + ":" + pkg;
+    }
+}

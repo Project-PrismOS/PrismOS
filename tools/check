@@ -64,19 +64,38 @@ require("device/xiaomi/tornado-kernel" in tornado, "tornado kernel")
 require(device_paths("mt6835") == air | tornado, "Incomplete combined manifest")
 print(f"Verified optional device manifests for air ({len(air)}), tornado ({len(tornado)}) and both ({len(air | tornado)})")
 
-for p in (root / "studio").rglob("*.xml"):
-    ET.parse(p)
+for project in ["studio", "glass"]:
+    for p in (root / project).rglob("*.xml"):
+        ET.parse(p)
 studio = (root / "studio/src/org/prismos/studio/StudioActivity.java").read_text()
 motion = (root / "patches/launcher.patch").read_text()
 keys = lambda s: set(re.findall(r'"(prism_motion_[a-z_]+)"', s))
-require(keys(studio) == keys(motion) and len(keys(studio)) >= 4, "Launcher controls disagree")
+require(keys(studio) == keys(motion) and len(keys(studio)) == 6, "Launcher controls disagree")
+require("Recents.STYLE" in motion and "setPrismStacked" in motion, "Missing Recents integration")
+systemui = (root / "patches/systemui.patch").read_text()
+for key in ("Centre.LAYOUT", "Centre.SHAPE", "Centre.VOLUME"):
+    require(key in systemui, "Missing SystemUI setting " + key)
+for patch in (systemui, motion):
+    require('"PrismControls"' in patch, "Missing shared controls dependency")
 routes = (root / "patches/settings.patch").read_text()
-for tag in ET.parse(root / "studio/AndroidManifest.xml").iter("activity"):
-    activity = tag.get("{http://schemas.android.com/apk/res/android}name")
-    require("org.prismos.studio" + activity in routes, "Missing Settings route " + activity)
+manifest = ET.parse(root / "studio/AndroidManifest.xml")
+android = "{http://schemas.android.com/apk/res/android}"
+activities = {tag.get(android + "name"): tag for tag in manifest.iter("activity")}
+for activity in (".StudioActivity", ".CreditsActivity"):
+    require(activity in activities and "org.prismos.studio" + activity in routes,
+            "Missing Settings route " + activity)
+require(activities[".EdgeActivity"].get(android + "exported") == "false", "Private EdgeGo panel")
+tile = next(tag for tag in manifest.iter("service") if tag.get(android + "name") == ".EdgeTile")
+require(tile.get(android + "permission") == "android.permission.BIND_QUICK_SETTINGS_TILE"
+        and tile.get(android + "exported") == "true"
+        and any(tag.get(android + "name") == "android.service.quicksettings.action.QS_TILE"
+                for tag in tile.iter("action")), "Missing or unprotected EdgeGo tile")
 for p in (root / "patches").glob("*.patch"):
     for path in re.findall(r"^\+\+\+ b/(.+)$", p.read_text(), re.M):
-        require(path.startswith(("res/", "quickstep/")) and ".." not in Path(path).parts,
+        if p.name == "welcome.patch":
+            require(path in ("app/Android.bp", "app/src/main/java/org/lineageos/setupwizard/WelcomeActivity.kt"), "Unexpected wizard patch")
+            continue
+        require((path.startswith(("packages/SystemUI/", "res/", "quickstep/", "src/com/android/launcher3/")) or path in ("Android.bp", "src/com/android/settings/widget/HomepagePreference.java")) and ".." not in Path(path).parts,
                 "Unexpected patch target " + path)
 print(f"Checked {len(projects)} project paths, Settings routes and motion keys")
 archive = root / "artwork/bootanimation.zip"

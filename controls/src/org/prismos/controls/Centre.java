@@ -1,0 +1,39 @@
+package org.prismos.controls;
+
+/** The preview and SystemUI share one ordering decision. Zero restores upstream behavior. */
+public final class Centre {
+    private Centre() {}
+    public static final String LAYOUT = "prism_centre_layout";
+    public static final String SHAPE = "prism_centre_tile_shape";
+    public static final String VOLUME = "prism_volume_motion";
+    public static final int LIGHT = 0, TILES = 1, MEDIA = 2;
+    private static final int[][] ORDER = {
+        {LIGHT, TILES, MEDIA},
+        {TILES, LIGHT, MEDIA},
+        {MEDIA, LIGHT, TILES},
+        {TILES, MEDIA, LIGHT}
+    };
+
+    public static int[] order(int style) {
+        return ORDER[style >= 0 && style < ORDER.length ? style : 0].clone();
+    }
+
+    public static boolean sliderBelow(int style) { return style == 1 || style == 3; }
+    public static boolean mediaFirst(int style) { return style == 2; }
+    public static int cornerDp(int shape) {
+        switch (shape) {
+            case 1: return 12;
+            case 2: return 22;
+            case 3: return 50;
+            default: return 0;
+        }
+    }
+
+    public static float stiffness(int preset, float original) {
+        return preset == 1 ? 1050f : preset == 2 ? 490f : original;
+    }
+
+    public static float damping(int preset, float original) {
+        return preset == 1 ? 1f : preset == 2 ? 0.82f : original;
+    }
+}

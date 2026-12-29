@@ -2,7 +2,7 @@
 
 Android 17 · LineageOS 24.0 · `prism-17`
 
-One source manifest for device maintainers. The default checkout selects no phone, SoC, kernel or vendor blobs. Prism uses the existing LineageOS product definitions, so keep the product names and hardware configuration from your device tree. Each target still needs a compatible device port. For Xiaomi air and tornado, see [the optional device manifests](#device-manifests).
+All features and device manifests use `prism-17`. Use a fresh directory. The default checkout selects no phone, SoC, kernel or vendor blobs. Prism uses the existing LineageOS product definitions, so keep the product names and hardware configuration from your device tree. Each target still needs a compatible device port. For Xiaomi air and tornado, see [the optional device manifests](#device-manifests).
 
 ## Working on Prism
 
@@ -10,7 +10,7 @@ A regular Git clone of this repository contains the product configuration, Studi
 
 ## Preparing Android source
 
-Use a fresh directory on a Linux workstation with Repo, Git LFS, Python 3, a desktop JDK 17 or newer and authenticated Git access to this private repository. Keep credentials out of manifest URLs. A full sync downloads the Android source.
+Use a fresh directory on a Linux workstation with Repo, Git LFS, Python 3, a desktop JDK 17 or newer. Keep credentials out of manifest URLs. A full sync downloads the Android source.
 
 ```sh
 repo init -u https://github.com/Project-PrismOS/PrismOS.git -b prism-17 --git-lfs
@@ -44,8 +44,8 @@ python3 vendor/prism/tools/prepare
 python3 vendor/prism/tools/check
 ```
 
-Preparation checks both patch sets before touching either project. It renders the boot animation locally and applies the Settings and Quickstep changes to the working tree. It does not create commits or launch a build. The Studio package is selected when the Settings integration is present. For a lightweight manifest test, sync only `vendor/prism` and run `tools/check` from that directory. Skip preparation until Settings, Launcher3 and vendor/lineage are available.
+Preparation checks all four patch sets before modifying any project. It renders the boot animation locally and applies the SetupWizard, SystemUI, Settings and Quickstep changes to the working tree. It does not create commits or launch a build. The Studio package is selected when the Settings integration is present. For a lightweight manifest test, sync only `vendor/prism` and run `tools/check` from that directory. Skip preparation until frameworks/base, SetupWizard, Settings, Launcher3 and vendor/lineage are available.
 
-Before a later sync, save your edits and run `python3 vendor/prism/tools/prepare --undo`. This reverses the two source patches. Run preparation again after syncing. The generated ZIP is ignored by Git. Move it out of `vendor/prism/artwork/` to restore the upstream animation.
+Before a later sync, save your edits and run `python3 vendor/prism/tools/prepare --undo`. This reverses the four source patches. Run preparation again after syncing. The generated ZIP is ignored by Git. Move it out of `vendor/prism/artwork/` to restore the upstream animation.
 
 [Upstream inputs](docs/upstream.md) · [Source and test records](docs/verification.md)

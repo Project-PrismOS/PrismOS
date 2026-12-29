@@ -16,12 +16,12 @@
     <string name="blur">Blur</string>
     <string name="tint">Tint opacity</string>
     <string name="edge">Edge highlights</string>
-    <string name="glass_scope">The preview uses Prism Glass. Supported surfaces use an opaque background when Battery Saver is on.</string>
+    <string name="glass_scope">Battery Saver and high-contrast text pause glass effects. Low-memory devices limit blur.</string>
     <string name="enabled_motion">Customize launcher motion</string>
     <string name="open_duration">Opening duration</string>
     <string name="spring">Return stiffness</string>
     <string name="damping">Return damping</string>
-    <string name="motion_scope">Applies to supported Quickstep transitions. Turn off to restore the launcher defaults.</string>
+    <string name="motion_scope">Closing duration applies when Quickstep cannot find the original icon. Icon returns use the spring controls. Previews illustrate the timing and feel.</string>
     <string name="percent">%1$d%%</string>
     <string name="milliseconds">%1$d ms</string>
     <string name="reset">Reset to defaults</string>
@@ -34,4 +34,107 @@
         <item>Android Open Source Project</item>
         <item>LineageOS</item>
     </string-array>
+    <string name="quality">Glass quality</string>
+    <string-array name="levels">
+        <item>Low</item>
+        <item>Balanced</item>
+        <item>High</item>
+    </string-array>
+    <string name="surfaces">Where to use glass</string>
+    <string name="glass_settings">Settings · About phone</string>
+    <string name="glass_launcher">Launcher · Dock</string>
+    <string name="find">Search Prism Studio</string>
+    <string name="empty">No matching controls</string>
+    <string name="wallpaper">Wallpaper</string>
+    <string name="wallpaper_info">Choose a background and colors</string>
+    <string name="home">Home screen</string>
+    <string name="home_info">Open launcher preferences</string>
+    <string name="notify">Notifications</string>
+    <string name="notify_info">Choose which apps can send alerts</string>
+    <string name="display">Display</string>
+    <string name="display_info">Brightness, text and dark theme</string>
+    <string name="app_missing">This screen is unavailable.</string>
+    <string name="centre">Control Centre</string>
+    <string name="centre_detail">Quick Settings, media and volume</string>
+    <string name="panel_order">Panel order</string>
+    <string name="tile_shape">Quick Settings tiles</string>
+    <string name="volume_motion">Volume panel motion</string>
+    <string name="centre_note">Shows the expanded portrait layout. Media appears during playback. In landscape, tiles and media can share a row.</string>
+    <string-array name="panel_orders">
+        <item>Stock</item><item>Tiles first</item><item>Media first</item><item>Brightness at the bottom</item>
+    </string-array>
+    <string-array name="tile_shapes">
+        <item>Stock</item><item>Soft square</item><item>Rounded</item><item>Pill</item>
+    </string-array>
+    <string-array name="volume_presets">
+        <item>Stock</item><item>Quick</item><item>Spring</item>
+    </string-array>
+    <string name="recents">Recent apps</string>
+    <string name="recents_detail">Card layout and stacking in Recents</string>
+    <string name="card_style">Card style</string>
+    <string name="stack">Stacked (iOS style)</string>
+    <string name="recents_note">Stacked hides Screenshot. Other styles restore it. Card effects apply in portrait on phones. Split screen and tablet grids keep the system layout.</string>
+    <string-array name="recents_styles">
+        <item>Stock</item><item>@string/stack</item><item>Compact</item><item>Lifted</item>
+    </string-array>
+    <string name="presets">Motion presets</string>
+    <string name="stock">Stock</string>
+    <string name="smooth">Smooth</string>
+    <string name="spring_preset">Spring</string>
+    <string name="try_motion">Preview launch and spring return</string>
+    <string name="try_fallback">Preview fallback close</string>
+    <string name="close_duration">Fallback closing duration</string>
+    <string name="easing">Opening curve</string>
+    <string-array name="easings">
+        <item>Launcher default</item><item>Gentle ease-out</item><item>Quick ease-out</item>
+    </string-array>
+    <string name="drawer">App drawer and folders</string>
+    <string name="drawer_summary">Grid, favorites and folder sizes</string>
+    <string name="drawer_columns">Drawer columns</string>
+    <string name="drawer_hint">The launcher uses fewer columns if needed to fit your screen. Search keeps its own layout.</string>
+    <string name="pin_hint">Long-press a personal app in the drawer and choose “Pin to top of drawer”. Favorites appear first, in alphabetical order.</string>
+    <string name="folder_hint">Long-press an open folder’s title or footer for page sizes and Home screen size. For Super Icons, long-press an app on your home screen. Leave room beside and below it.</string>
+    <string name="keep_hint">In Recents, tap the app icon and choose “Keep when clearing all”. You can still swipe the app away. Android can still reclaim its memory.</string>
+    <string-array name="drawer_sizes">
+        <item>Device default</item><item>Up to 3 columns</item><item>Up to 4 columns</item>
+    </string-array>
+    <string name="float_size">Floating window size</string>
+    <string name="float_hint">Open the app menu in Recents to launch a floating window. Requires freeform support and a resizable app. Desktop mode uses its own controls.</string>
+    <string-array name="float_sizes">
+        <item>System default</item><item>Compact</item><item>Balanced</item><item>Large</item>
+    </string-array>
+    <string name="glass_folders">Launcher · Folders</string>
+    <string name="lock_folders">Keep apps inside folders</string>
+    <string name="lock_hint">Reorder apps inside a folder. Turn this off to drag an app out. Folders stay on your home screen even with just one app.</string>
+    <string name="folder_motion">Folder motion</string>
+    <string-array name="folder_curves">
+        <item>Launcher default</item><item>Smooth</item><item>Spring</item>
+    </string-array>
+    <style name="EdgePanel" parent="StudioTheme">
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.26</item>
+        <item name="android:windowCloseOnTouchOutside">true</item>
+    </style>
+    <string name="edgego">EdgeGo</string>
+    <string name="edge_detail">Favorite apps and File Dock</string>
+    <string name="favorites">Favorite apps</string>
+    <string name="file_dock">File Dock</string>
+    <string name="pick_apps">Choose apps</string>
+    <string name="pick_files">Add files</string>
+    <string name="edge_side">Show on the left</string>
+    <string name="edge_tile">Add to Quick Settings</string>
+    <string name="edge_tile_error">Add EdgeGo from the Quick Settings editor.</string>
+    <string name="file_hint">Tap a file for options or drag it into another app. Removing it from the dock keeps the original.</string>
+    <string name="dock_remove">Remove from dock</string>
+    <string name="dock_open">Open</string>
+    <string name="dock_share">Share</string>
+    <string name="dock_limit">You can keep up to %1$d items in this section.</string>
+    <string name="file_missing">File unavailable</string>
+    <string name="grant_failed">Could not keep access to this file. Try a different provider.</string>
+    <string name="close_edge">Close panel</string>
+    <string name="edge_swipe">Swipe to open EdgeGo</string>
+    <string name="edge_swipe_hint">With gesture navigation, swipe inward from the middle of the selected edge and release about a quarter of the way across. A short swipe still goes back.</string>
 </resources>

@@ -1,0 +1,85 @@
+import java.util.Arrays;
+import org.prismos.controls.Centre;
+import org.prismos.controls.Motion;
+import org.prismos.controls.Home;
+import org.prismos.controls.EdgeSwipe;
+import org.prismos.controls.Shelf;
+import org.prismos.controls.Recents;
+
+public final class ControlsTest {
+    public static void main(String[] args) {
+        assert EdgeSwipe.matches(1, true, 500, 1000, 180, 12, 2);
+        assert EdgeSwipe.matches(2, false, 500, 1000, -180, -12, 2);
+        assert !EdgeSwipe.matches(0, true, 500, 1000, 180, 0, 2);
+        assert !EdgeSwipe.matches(1, false, 500, 1000, -180, 0, 2);
+        assert !EdgeSwipe.matches(1, true, 500, 1000, 175, 0, 2);
+        assert !EdgeSwipe.matches(1, true, 300, 1000, 180, 0, 2);
+        assert !EdgeSwipe.matches(1, true, 500, 1000, 180, 105, 2);
+        var files = Shelf.read("first\nsecond\nfirst\n\n");
+        assert files.equals(Arrays.asList("first", "second"));
+        assert !Shelf.add(files, "invalid\nuri");
+        for (int i = 2; i < Shelf.LIMIT; i++) assert Shelf.add(files, "document-" + i);
+        assert Shelf.add(files, "second") && !Shelf.add(files, "overflow");
+        assert Shelf.read(String.join("\n", files) + "\nextra").equals(files);
+        files.remove("first");
+        assert Shelf.add(files, "replacement") && files.get(0).equals("second");
+        assert Shelf.read("").isEmpty();
+        assert !Home.allowDrop(true, false);
+        assert Home.allowDrop(true, true) && Home.allowDrop(false, false);
+        assert Home.folderStiffness(0, 380f) == 380f && Home.folderDamping(-1, .8f) == .8f;
+        for (int motion = 1; motion <= 2; motion++) {
+            assert Home.folderStiffness(motion, 0) > 0;
+            float damping = Home.folderDamping(motion, 0);
+            assert damping > 0 && damping < 1;
+        }
+        assert Home.span(2, 2, false) == 2 && Home.span(3, 3, false) == 1;
+        assert Home.span(3, 3, true) == 3 && Home.span(3, 2, true) == 1;
+        assert Home.span(-1, -1, true) == 1 && Home.span(4, 4, true) == 1;
+        assert Home.fits(1, 2, 3, 4, 5) && !Home.fits(2, 2, 3, 4, 5);
+        assert !Home.fits(-1, 0, 2, 5, 5) && !Home.fits(0, 4, 2, 5, 5);
+        assert Home.floatPercent(0) == 0 && Home.floatPercent(-1) == 0;
+        assert Home.floatPercent(1) == 50 && Home.floatPercent(2) == 68 && Home.floatPercent(3) == 84;
+        for (int stock = 2; stock <= 9; stock++) {
+            assert Home.columns(stock, -1) == stock && Home.columns(stock, 0) == stock;
+            assert Home.columns(stock, 1) == Math.min(3, stock);
+            assert Home.columns(stock, 2) == Math.min(4, stock);
+            assert Home.folderLimit(stock, 0) == stock && Home.folderLimit(stock, 9) == stock;
+            assert Home.folderLimit(stock, 1) == Math.min(2, stock);
+            assert Home.folderLimit(stock, 2) == Math.min(3, stock);
+        }
+        assert !Home.keepKey(0, "org.example").equals(Home.keepKey(10, "org.example"));
+        for (int style = 0; style <= 3; style++) {
+            int[] order = Centre.order(style);
+            Arrays.sort(order);
+            assert Arrays.equals(order, new int[]{Centre.LIGHT, Centre.TILES, Centre.MEDIA});
+            assert Recents.shift(style, 0) == 0;
+            assert Recents.drop(style, 0) == 0;
+            assert Recents.shrink(style, 0) == 0;
+            float prior = -Float.MAX_VALUE;
+            for (int i = -400; i <= 400; i++) {
+                float p = i / 100f;
+                float position = p + Recents.shift(style, p);
+                assert position > prior : "Cards changed order";
+                prior = position;
+                assert Recents.shrink(style, p) >= 0 && Recents.shrink(style, p) < .2f;
+                assert Recents.drop(style, p) >= 0 && Recents.drop(style, p) < .1f;
+            }
+        }
+        assert Recents.shift(Recents.STACK, -1) > .5f;
+        assert Recents.style(-1) == Recents.STOCK && Recents.style(99) == Recents.STOCK;
+        assert Arrays.equals(Centre.order(99), Centre.order(0));
+        assert Centre.cornerDp(-1) == 0;
+        assert Centre.stiffness(0, 700f) == 700f && Centre.damping(0, .9f) == .9f;
+        assert Motion.closeTime(-1) == 160 && Motion.closeTime(999) == 500;
+        for (int curve = 1; curve <= 2; curve++) {
+            float last = 0;
+            assert Motion.ease(curve, 0) == 0 && Motion.ease(curve, 1) == 1;
+            for (int i = 0; i <= 1000; ++i) {
+                float y = Motion.ease(curve, i / 1000f);
+                assert y >= last && y <= 1;
+                last = y;
+            }
+        }
+        System.out.println("EdgeGo, folder, drawer, Recents, motion and Control Centre policies passed");
+    }
+}

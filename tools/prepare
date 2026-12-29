@@ -6,7 +6,12 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-CHANGES = (("packages/apps/Launcher3", "launcher"), ("packages/apps/Settings", "settings"))
+CHANGES = (
+    ("packages/apps/SetupWizard", "welcome"),
+    ("frameworks/base", "systemui"),
+    ("packages/apps/Launcher3", "launcher"),
+    ("packages/apps/Settings", "settings"),
+)
 
 
 def apply(project, patch, reverse, check):
