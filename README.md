@@ -18,7 +18,7 @@ repo init -u https://github.com/Project-PrismOS/PrismOS.git -b prism-17 --git-lf
 
 ## Tornado build server
 
-On an Android build host with Byobu, run `bash tools/build-tornado`. It opens a window in session `main`, syncs the Tornado manifest, prepares the patches and runs the userdebug build. Files live in `~/prism-tornado`. A repeat run cleans only the output owned by this script. Read `build.log` for progress and `revisions.xml` for the source revisions. Use `SYNC_JOBS` and `BUILD_JOBS` to adjust parallelism.
+On an Android build host with Byobu, run `bash tools/build-tornado`. It opens a window in session `main`, syncs the Tornado manifest, prepares the patches and runs the userdebug build. Files live in `~/prism-tornado`. Repeat runs sync changes and reuse existing output. To retry an interrupted compile with the same checkout and local fixes, run `bash tools/build-tornado --resume`. This skips sync and patch preparation. Both commands require the original disk to reuse progress. Read `build.log` for progress and `revisions.xml` for the source revisions. Use `SYNC_JOBS` and `BUILD_JOBS` to adjust parallelism.
 
 ## Device manifests
 

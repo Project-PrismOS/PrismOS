@@ -5,7 +5,17 @@ umask 077
 base="$HOME/prism-tornado"
 src="$base/source"
 script="$(realpath "$0")"
-if [[ ${1:-} != --worker ]]; then
+mode=${1:---sync}
+if [[ $mode != --worker ]]; then
+    [[ $# -le 1 && ( $mode == --sync || $mode == --resume ) ]] || {
+        echo "Usage: bash tools/build-tornado [--resume]" >&2
+        exit 2
+    }
+    if [[ $mode == --resume && ! -f "$base/prepared" ]]; then
+        echo "No prepared build in $base. Run without --resume for an initial sync." >&2
+        exit 1
+    fi
+    [[ ! -L "$base" && ! -L "$src" ]] || exit 1
     command -v byobu >/dev/null
     if [[ -e "$base" && ! -f "$base/.prism-builder" ]]; then
         echo "Refusing to reuse an unrelated $base" >&2
@@ -17,12 +27,16 @@ if [[ ${1:-} != --worker ]]; then
         install -m 700 "$script" "$base/build-tornado"
     fi
     byobu has-session -t main 2>/dev/null || byobu new-session -d -s main
-    printf -v run 'bash %q --worker; exec bash -l' "$base/build-tornado"
+    printf -v run 'env SYNC_JOBS=%q BUILD_JOBS=%q bash %q --worker %q; exec bash -l' \
+        "${SYNC_JOBS:-6}" "${BUILD_JOBS:-10}" "$base/build-tornado" "$mode"
     byobu new-window -t main: -n Prism-Tornado "$run"
     echo "Byobu main / Prism-Tornado   $base/build.log"
     exit 0
 fi
 
+mode=${2:-}
+[[ $mode == --sync || $mode == --resume ]] || exit 2
+[[ ${BUILD_JOBS:-10} =~ ^[1-9][0-9]*$ && ${SYNC_JOBS:-6} =~ ^[1-9][0-9]*$ ]] || exit 2
 [[ -f "$base/.prism-builder" && -d "$src" && ! -L "$base" && ! -L "$src" ]] || exit 1
 exec 9>"$base/run.lock"
 flock -n 9 || { echo "Tornado is already building"; exit 1; }
@@ -30,38 +44,50 @@ exec > >(tee -a "$base/build.log") 2>&1
 trap 'echo "Build exited with status $? at $(date -Is)"' EXIT
 cd "$src"
 echo "Prism OS tornado $(date -Is)"
-for command in repo git git-lfs python3; do
+for command in git python3; do
     command -v "$command" || { echo "Missing $command"; exit 1; }
 done
 export GIT_TERMINAL_PROMPT=0
 export OUT_DIR="$base/out"
 unset OUT_DIR_COMMON_BASE
-# Only clean output created in this builder's own directory.
-if [[ -d "$OUT_DIR" && ! -L "$OUT_DIR" && -f "$base/owns-output" ]]; then
-    rm -rf --one-file-system -- "$OUT_DIR"
+if [[ -L "$OUT_DIR" || ( -e "$OUT_DIR" && ( ! -d "$OUT_DIR" || ! -f "$base/owns-output" ) ) ]]; then
+    echo "Unowned output directory" >&2
+    exit 1
 fi
-[[ ! -e "$OUT_DIR" && ! -L "$OUT_DIR" ]] || { echo "Unowned output directory"; exit 1; }
-touch "$base/owns-output"
-if [[ -f "$base/prepared" ]]; then
-    python3 vendor/prism/tools/prepare --undo
-    rm -- "$base/prepared"
+if [[ $mode == --resume ]]; then
+    [[ -f "$base/prepared" && -f "$base/revisions.xml" && -d "$OUT_DIR" ]] || {
+        echo "Incomplete checkout or missing output. Run without --resume." >&2
+        exit 1
+    }
+    echo "Resuming from existing source and output"
+else
+    command -v repo >/dev/null
+    command -v git-lfs >/dev/null
+    mkdir -p "$OUT_DIR"
+    touch "$base/owns-output"
+    if [[ -f "$base/prepared" ]]; then
+        python3 vendor/prism/tools/prepare --undo
+        rm -- "$base/prepared"
+    fi
+    repo init -u https://github.com/Project-PrismOS/PrismOS.git -b prism-17 \
+        -m tornado.xml --git-lfs --depth=1 </dev/null
+    repo sync -c -j"${SYNC_JOBS:-6}" --no-tags --no-clone-bundle --retry-fetches=3 --fail-fast
+    repo manifest -r -o "$base/revisions.xml"
 fi
-repo init -u https://github.com/Project-PrismOS/PrismOS.git -b prism-17 \
-    -m tornado.xml --git-lfs --depth=1 </dev/null
-repo sync -c -j"${SYNC_JOBS:-6}" --no-tags --no-clone-bundle --retry-fetches=3 --fail-fast
 for path in device/xiaomi/tornado device/xiaomi/tornado-kernel vendor/xiaomi/tornado \
     device/xiaomi/tornado-micam vendor/xiaomi/tornado-micam hardware/mediatek \
     device/mediatek/sepolicy_vndr vendor/mediatek/ims hardware/xiaomi; do
     [[ -d "$path" ]] || { echo "Missing $path"; exit 1; }
 done
-repo manifest -r -o "$base/revisions.xml"
 for version in 21 17; do
     bin="$src/prebuilts/jdk/jdk$version/linux-x86/bin"
     if [[ -x "$bin/javac" ]]; then export PATH="$bin:$PATH"; break; fi
 done
-python3 vendor/prism/tools/prepare --check
-python3 vendor/prism/tools/prepare
-touch "$base/prepared"
+if [[ $mode == --sync ]]; then
+    python3 vendor/prism/tools/prepare --check
+    python3 vendor/prism/tools/prepare
+    touch "$base/prepared"
+fi
 python3 vendor/prism/tools/check
 source build/envsetup.sh
 breakfast tornado userdebug
