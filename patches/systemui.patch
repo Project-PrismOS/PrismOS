@@ -901,10 +901,10 @@ index c9e9f618ef622b155ad6570833997b553efc2e46..58eab845ffba14bbe218def69814dc56
 +    }.value
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationStackScrollLayout.java b/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationStackScrollLayout.java
-index 8ebc4fae5a0f14cd2b6b7c5e4bcf90ad92766a16..0b41f3e32a37ad2c0333c9f5a868c2c0217b6804 100644
+index 8ebc4fae5a0f14cd2b6b7c5e4bcf90ad92766a16..f92f996bf994d89a6abcc98dff0d6570cd094cca 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationStackScrollLayout.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationStackScrollLayout.java
-@@ -6865,8 +6865,74 @@ public class NotificationStackScrollLayout
+@@ -6865,8 +6865,101 @@ public class NotificationStackScrollLayout
          }
      }
  
@@ -937,6 +937,30 @@ index 8ebc4fae5a0f14cd2b6b7c5e4bcf90ad92766a16..0b41f3e32a37ad2c0333c9f5a868c2c0
 +        if (mPrismShade != null) mPrismShade.releaseShade();
 +        mPrismShade = null;
 +        super.onDetachedFromWindow();
++    }
++
++    private void drawPrismGroups(Canvas canvas) {
++        if (mPrismShade == null || !mPrismShade.hasGroupStyle() || !mIsExpanded
++                || mLaunchingNotification || mInHeadsUpPinnedMode || !canvas.isHardwareAccelerated()
++                || mAmbientState.isOnKeyguard() || mAmbientState.isDozing()
++                || mAmbientState.isHideSensitive() || mAmbientState.isClearAllInProgress()) return;
++        int save = canvas.save();
++        applyClipToCanvas(canvas);
++        for (int i = 0; i < getChildCount(); i++) {
++            if (!(getChildAt(i) instanceof ExpandableNotificationRow row)
++                    || row.getVisibility() != VISIBLE || row.getAlpha() < 1f
++                    || !row.isSummaryWithChildren() || row.areChildrenExpanded()
++                    || row.isGroupExpansionChanging() || row.isUserSwipingToExpandRow()
++                    || row.isHeadsUp() || row.getTranslation() != 0f
++                    || row.getClipBottomAmount() > 0 || row.getBottomOverlap() > 0) continue;
++            var children = row.getAttachedChildren();
++            if (children == null || children.size() < 2) continue;
++            float bottom = row.getY() + row.getActualHeight();
++            if (bottom <= 0 || bottom > getHeight()) continue;
++            mPrismShade.drawGroup(canvas, children.size(), row.getX(), bottom,
++                    row.getWidth(), row.getActualHeight(), mPaddingBetweenElements);
++        }
++        canvas.restoreToCount(save);
 +    }
 +
 +    // Keep the render node at a fixed size. Scrolling only updates the visible clip.
@@ -975,7 +999,10 @@ index 8ebc4fae5a0f14cd2b6b7c5e4bcf90ad92766a16..0b41f3e32a37ad2c0333c9f5a868c2c0
 +
      @Override
      protected void dispatchDraw(@NonNull Canvas canvas) {
-+        if (mBlurEffect == null) drawPrismShade(canvas);
++        if (mBlurEffect == null) {
++            drawPrismShade(canvas);
++            drawPrismGroups(canvas);
++        }
          if (mBlurEffect != null) {
              spewLog("Applying blur RenderEffect to NotificationStackScrollLayout");
              // reuse the cached RenderNode to blur

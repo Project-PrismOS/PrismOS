@@ -26,7 +26,8 @@ final class Dashboard {
             Runnable centre, Runnable recents, Runnable drawer) {
         Dashboard d = new Dashboard(p, hero);
         d.card(R.string.centre, R.string.centre_detail, centre,
-                R.string.qs_grid, R.string.capture_sound, R.string.panel_order, R.string.tile_shape, R.string.volume_motion, R.string.media_layout, R.string.island, R.string.clock_extra, R.string.network_rate, R.string.clock_hint);
+                R.string.qs_grid, R.string.capture_sound, R.string.panel_order, R.string.tile_shape, R.string.volume_motion, R.string.media_layout, R.string.island, R.string.clock_extra, R.string.network_rate, R.string.clock_hint,
+                R.string.notification_groups, R.string.group_info);
         d.card(R.string.recents, R.string.recents_detail, recents, R.string.card_style,
                 R.string.stack, R.string.effect_strength, R.string.recents_note, R.string.keep_hint, R.string.float_size);
         d.card(R.string.drawer, R.string.drawer_summary, drawer, R.string.drawer_columns,

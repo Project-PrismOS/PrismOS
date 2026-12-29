@@ -2,6 +2,11 @@ import org.prismos.glass.GlassPolicy;
 
 public class GlassPolicyTest {
     public static void main(String[] args) {
+        assert GlassPolicy.layers(0, 5) == 0;
+        assert GlassPolicy.layers(1, 1) == 0;
+        assert GlassPolicy.layers(1, 2) == 1;
+        assert GlassPolicy.layers(2, 50) == 2;
+        assert GlassPolicy.layers(-1, 3) == 0;
         for (int flags = 0; flags < 16; flags++) {
             boolean on = (flags & 1) != 0, client = (flags & 2) != 0;
             boolean saver = (flags & 4) != 0, contrast = (flags & 8) != 0;

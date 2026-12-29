@@ -6,6 +6,7 @@ import android.provider.Settings;
 import android.view.View;
 import android.widget.*;
 import org.prismos.controls.Centre;
+import org.prismos.glass.GlassPolicy;
 
 final class CentrePage {
     private final StudioActivity host;
@@ -32,8 +33,10 @@ final class CentrePage {
         hint(R.string.island_note);
         choices(Centre.CLOCK, R.string.clock_extra, R.array.clock_modes);
         hint(R.string.clock_hint);
+        choices(GlassPolicy.GROUP_STYLE, R.string.notification_groups, R.array.group_styles);
+        hint(R.string.group_info);
         host.body.addView(host.action(R.string.reset, () -> {
-            for (String key : new String[]{"prism_screenshot_mute", Centre.SLIDERS, Centre.GRID, Centre.LAYOUT, Centre.SHAPE, Centre.VOLUME, Centre.CLOCK, Centre.PLAYER, Centre.ISLAND})
+            for (String key : new String[]{GlassPolicy.GROUP_STYLE, "prism_screenshot_mute", Centre.SLIDERS, Centre.GRID, Centre.LAYOUT, Centre.SHAPE, Centre.VOLUME, Centre.CLOCK, Centre.PLAYER, Centre.ISLAND})
                 if (!host.write(key, 0)) break;
             reload.run();
         }));

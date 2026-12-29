@@ -26,6 +26,28 @@ public final class GlassBackground extends Drawable implements View.OnAttachStat
     };
     private boolean changed = true, active;
     private Glass glass;
+    private int groupStyle;
+    private int cardColor;
+    private final Paint card = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    public boolean hasGroupStyle() { return groupStyle != 0; }
+
+    /** Backing cards stay inside the row width and the existing gap between notifications. */
+    public void drawGroup(Canvas canvas, int count, float x, float bottom, float width,
+            float height, float gap) {
+        int layers = GlassPolicy.layers(groupStyle, count);
+        float dp = settings.getResources().getDisplayMetrics().density;
+        if (layers == 0 || width < 96 * dp || height < 36 * dp || gap < dp) return;
+        float step = Math.min(4 * dp, gap / layers);
+        float radius = 16 * dp;
+        for (int i = layers; i > 0; i--) {
+            float inset = i * 12 * dp;
+            card.setColor(cardColor);
+            card.setAlpha(i == 1 ? 145 : 78);
+            canvas.drawRoundRect(x + inset, bottom - 2 * radius,
+                    x + width - inset, bottom + i * step, radius, radius, card);
+        }
+    }
 
     public static void install(View view, int client) {
         if (Build.VERSION.SDK_INT < 33 || view.getBackground() != null) return;
@@ -72,6 +94,7 @@ public final class GlassBackground extends Drawable implements View.OnAttachStat
         for (String key : Glass.KEYS) observe(c, key);
         for (String key : Glass.OPTIONS) observe(c, key);
         observe(c, "high_text_contrast_enabled");
+        if (client == GlassPolicy.SHADE) observe(c, GlassPolicy.GROUP_STYLE);
         c.registerReceiver(power, new IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
                 Context.RECEIVER_NOT_EXPORTED);
         dirty();
@@ -106,6 +129,17 @@ public final class GlassBackground extends Drawable implements View.OnAttachStat
         clip.reset();
         clip.addRoundRect(0, 0, w, h, radius, radius, Path.Direction.CW);
         try {
+            if (client == GlassPolicy.SHADE) {
+                groupStyle = 0;
+                int style = Settings.Secure.getInt(c.getContentResolver(), GlassPolicy.GROUP_STYLE, 0);
+                if ((style == 1 || style == 2) && !c.getSystemService(PowerManager.class).isPowerSaveMode()
+                        && Settings.Secure.getInt(c.getContentResolver(), "high_text_contrast_enabled", 0) == 0) {
+                    cardColor = c.getColor(style == 2
+                            ? (dark ? android.R.color.system_accent1_200 : android.R.color.system_accent1_600)
+                            : (dark ? android.R.color.system_neutral1_300 : android.R.color.system_neutral1_600));
+                    groupStyle = style;
+                }
+            }
             if (Glass.read(c, 0) == 0 || (client == GlassPolicy.SHADE
                     && c.getSystemService(android.app.ActivityManager.class).isLowRamDevice())) {
                 layer.discardDisplayList();

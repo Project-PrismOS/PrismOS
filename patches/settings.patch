@@ -50,7 +50,7 @@ index e3c45481d70667cb3618ca71d4fce9c4836a0f41..8b1dd83cb48fc92a4c421cfe49afad16
      <bool name="config_privatespace_account_login_enabled">false</bool>
 diff --git a/res/values/prism.xml b/res/values/prism.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..cc65e967df11b850cb8e547668904bdf52862f3c
+index 0000000000000000000000000000000000000000..6294cfc5a0a203584e3aceb69695b83c1a38db3e
 --- /dev/null
 +++ b/res/values/prism.xml
 @@ -0,0 +1,24 @@
@@ -60,19 +60,19 @@ index 0000000000000000000000000000000000000000..cc65e967df11b850cb8e547668904bdf
 +    <string name="prism_os_name" translatable="false">PrismOS</string>
 +    <string name="prism_credits_title">Credits</string>
 +    <string name="prism_find_home">Prism Studio</string>
-+    <string name="prism_find_home_terms">PrismOS, power menu, backup</string>
++    <string name="prism_find_home_terms">PrismOS, power menu, backup, battery style, buttons</string>
 +    <string name="prism_find_glass">Prism Glass</string>
 +    <string name="prism_find_glass_terms">blur, refraction, tint, dock</string>
 +    <string name="prism_find_motion">Fluid motion</string>
 +    <string name="prism_find_motion_terms">animations, spring, damping, duration</string>
 +    <string name="prism_find_centre">Control Centre</string>
-+    <string name="prism_find_centre_terms">Quick Settings, grid, columns, tiles, screenshot sound, volume, status bar, network speed, media player, Prism Island</string>
++    <string name="prism_find_centre_terms">Quick Settings, grid, columns, tiles, screenshot sound, volume, status bar, network speed, notification groups, layered cards, media player, Prism Island</string>
 +    <string name="prism_find_recents">Recent apps</string>
 +    <string name="prism_find_recents_terms">stacked, floating window, clear all</string>
 +    <string name="prism_find_drawer">App drawer and folders</string>
-+    <string name="prism_find_drawer_terms">widget stack, favorites, Super Icon, grouped, paged</string>
++    <string name="prism_find_drawer_terms">widget stack, rename app, favorites, Super Icon, grouped, paged</string>
 +    <string name="prism_find_lock">Lock screen clock</string>
-+    <string name="prism_find_lock_terms">clock style, lock screen, weight, width, roundness, slanted, always-on clock, wired charging animation</string>
++    <string name="prism_find_lock_terms">clock style, lock screen, weight, width, roundness, slanted, always-on clock, wired charging animation, edge lighting, charging information, battery temperature</string>
 +    <string name="prism_find_audio">Per-app volume</string>
 +    <string name="prism_find_audio_terms">media volume, game sound, app mixer</string>
 +    <string name="prism_find_edge" translatable="false">EdgeGo</string>

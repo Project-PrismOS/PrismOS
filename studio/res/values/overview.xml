@@ -27,4 +27,9 @@
     <string name="system_bar_info">Battery style, percentage, status icons and clock</string>
     <string name="system_buttons">Buttons</string>
     <string name="system_buttons_info">Customize hardware keys and button actions</string>
+    <string name="notification_groups">Notification groups</string>
+    <string name="group_info">Layered cards show behind collapsed groups in the unlocked shade. Expand a group to read each message.</string>
+    <string-array name="group_styles">
+        <item>System</item><item>Layered</item><item>Layered with wallpaper color</item>
+    </string-array>
 </resources>
