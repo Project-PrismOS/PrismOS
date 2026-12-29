@@ -50,6 +50,10 @@ final class Dashboard {
         d.destination(R.string.backup, R.string.backup_info, new Intent("com.android.settings.BACKUP_SETTINGS")
                 .setPackage("com.android.settings"));
         String parts = "org.lineageos.lineageparts";
+        d.destination(R.string.system_bar, R.string.system_bar_info,
+                new Intent(parts + ".STATUS_BAR_SETTINGS").setPackage(parts));
+        d.destination(R.string.system_buttons, R.string.system_buttons_info,
+                new Intent(parts + ".BUTTON_SETTINGS").setPackage(parts));
         Intent power = new Intent(parts + ".parts.power_menu")
                 .setClassName(parts, parts + ".PartsActivity");
         if (power.resolveActivityInfo(p.getPackageManager(), 0) == null) {
@@ -116,6 +120,8 @@ final class Dashboard {
         if (title == R.string.wallpaper) return R.drawable.studio_wallpaper;
         if (title == R.string.home) return R.drawable.studio_home;
         if (title == R.string.app_volume) return R.drawable.studio_app_volume;
+        if (title == R.string.system_bar) return R.drawable.studio_bar;
+        if (title == R.string.system_buttons) return R.drawable.studio_keys;
         if (title == R.string.power_actions) return R.drawable.studio_power;
         if (title == R.string.backup) return R.drawable.studio_backup;
         if (title == R.string.notify) return R.drawable.studio_notify;

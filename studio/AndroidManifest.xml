@@ -28,6 +28,13 @@
             android:taskAffinity="org.prismos.studio.edge" android:excludeFromRecents="true"/>
         <activity-alias android:name=".EdgeGesture" android:targetActivity=".EdgeActivity"
             android:permission="android.permission.STATUS_BAR_SERVICE" android:exported="true"/>
+        <receiver android:name=".PrismClock" android:exported="false"
+            android:label="@string/widget_clock">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/prism_clock"/>
+        </receiver>
         <service android:name=".EdgeTile" android:label="@string/edgego"
             android:icon="@drawable/ic_edgego" android:exported="true"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">

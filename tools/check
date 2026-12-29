@@ -113,6 +113,14 @@ for activity in (".StudioActivity", ".CreditsActivity"):
             "Missing Settings route " + activity)
 for private in (".EdgeActivity", ".AppVolumeActivity"):
     require(activities[private].get(android + "exported") == "false", "Expected private " + private)
+clock = next(tag for tag in manifest.iter("receiver") if tag.get(android + "name") == ".PrismClock")
+clock_info = ET.parse(root / "studio/res/xml/prism_clock.xml").getroot()
+require(clock.get(android + "exported") == "false"
+        and clock.find("meta-data").get(android + "resource") == "@xml/prism_clock"
+        and clock_info.get(android + "updatePeriodMillis") == "0", "Check clock provider and updates")
+for layout, count in (("clock_date", 2), ("clock_compact", 1)):
+    views = ET.parse(root / ("studio/res/layout/" + layout + ".xml"))
+    require(len(list(views.iter("TextClock"))) == count, "Missing clock in " + layout)
 tile = next(tag for tag in manifest.iter("service") if tag.get(android + "name") == ".EdgeTile")
 require(tile.get(android + "permission") == "android.permission.BIND_QUICK_SETTINGS_TILE"
         and tile.get(android + "exported") == "true"

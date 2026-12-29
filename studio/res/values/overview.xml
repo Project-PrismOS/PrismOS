@@ -20,4 +20,11 @@
     <string-array name="edge_colors">
         <item>Off</item><item>Wallpaper accent</item><item>Mint</item><item>Violet</item>
     </string-array>
+    <string name="widget_clock">Prism Clock</string>
+    <string name="widget_clock_description">A clock in your wallpaper colors. Resize it to show the date.</string>
+    <string name="widget_date">EEE, d MMM</string>
+    <string name="system_bar">Status bar</string>
+    <string name="system_bar_info">Battery style, percentage, status icons and clock</string>
+    <string name="system_buttons">Buttons</string>
+    <string name="system_buttons_info">Customize hardware keys and button actions</string>
 </resources>

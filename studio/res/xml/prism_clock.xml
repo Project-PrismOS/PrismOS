@@ -1,0 +1,11 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="110dp" android:minHeight="100dp"
+    android:targetCellWidth="2" android:targetCellHeight="2"
+    android:minResizeWidth="100dp" android:minResizeHeight="40dp"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen|keyguard"
+    android:initialLayout="@layout/clock_date"
+    android:initialKeyguardLayout="@layout/clock_date"
+    android:previewLayout="@layout/clock_date"
+    android:description="@string/widget_clock_description" />

@@ -1,0 +1,9 @@
+<TextClock xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/clock_surface" android:gravity="center"
+    android:paddingHorizontal="8dp" android:includeFontPadding="false"
+    android:fontFamily="sans-serif-medium" android:maxLines="1"
+    android:autoSizeTextType="uniform" android:autoSizeMinTextSize="12sp"
+    android:autoSizeMaxTextSize="64sp" android:autoSizeStepGranularity="1sp"
+    android:textColor="@android:color/system_accent1_50" />

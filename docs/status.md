@@ -7,9 +7,9 @@
 | 1 Multitasking | Recents, Clear all exceptions, freeform launch sizes, EdgeGo task minimization, File Dock with multiple-file sharing, per-app media and game gain, Android clone profiles for five packages | Clone lifecycle, audio compatibility, concurrent playback and task restore tests |
 | 2 Premium UI | Glass preview, About phone and dock backgrounds, QS panel order, portrait grid columns, optional media-volume slider, screenshot mute where allowed, tile corners, status clock, traffic meter, volume springs, three QS media layouts and Prism Island chip styles and timed compact mode | Full shade layouts, notifications, expanded live activities and volume panel design |
 | 3 Lock screen | Three presets and a four-axis editor for the built-in clock, thin and condensed always-on styles, charging ripples, battery readings and notification edge lighting | Depth, parallax, additional clocks, widgets, AOD and notification pulse tests, screen-off animations |
-| 4 Launcher | Motion, portrait Recents, folder grids, 2 × 2 and 3 × 3 home folders with app shortcuts, 2 × 2 Super Icons, alphabetical list, grouped and paged personal drawers, home widget stacks, drawer favorites, folder motion, folder glass, drag protection and one-app folders | Gesture tests, widget restore and rotation tests, visual review |
+| 4 Launcher | Motion, portrait Recents, folder grids, 2 × 2 and 3 × 3 home folders with app shortcuts, 2 × 2 Super Icons, alphabetical list, grouped and paged personal drawers, home widget stacks, resizable Prism Clock, drawer favorites, folder motion, folder glass, drag protection and one-app folders | Gesture tests, widget restore and rotation tests, visual review |
 | 5 Gaming | Stock LineageOS behavior | Custom gaming features dropped by request |
-| 6 Utilities | Studio routes to system backup and Lineage power menu settings | Validate backup, app lock, weather, phone icons, power menu and build variants |
+| 6 Utilities | Studio routes to system backup and Lineage power menu, button and status bar settings | Validate backup, app lock, weather, phone icons, power menu and build variants |
 | 7 Xiaomi apps | Deferred | Successful baseline boot, authorized packages and rights review first |
 | 8 Infinity X | Source manifest identified | Verify each of the 35 selections, including exclusions and preferred donors |
 | 9 PenguinOS | Framework branch identified | Verify the 16 selections, dependencies, licences and shader behavior |
@@ -39,7 +39,7 @@ These stages group the outstanding items in the table. Source checks cover only 
 |---|---|
 | 6 · Multitasking and launcher | EdgeGo gesture tests, file transfer tests, task restore, clone and per-app audio checks, widget compatibility and drawer gesture tests |
 | 7 · System UI | Notification shade, full panel layouts, media testing, volume controls, expanded live activities, status icons and remaining glass integration |
-| 8 · Lock screen | Clock and charging verification, wallpaper depth, widgets, lighting and always-on display |
+| 8 · Lock screen | Clock, edge lighting and charging verification, wallpaper depth, widget hosting and always-on display |
 | 9 · Apps and utilities | Utilities, backup, phone and contacts, donor reviews and authorized app integration after baseline boot |
 | 10 · Setup and design | Provisioning, Settings and Studio coverage, search tests, credits, branding and motion review |
 | 11 · Device validation | Boot and regression testing, accessibility, performance, security, OTA and release checks |
@@ -72,6 +72,9 @@ Test portrait paging in both layout directions. Check the running task, dismiss,
 * In the Recents app menu, choose **Keep when clearing all**. Check that Clear all keeps the app and its split pair, manual swipes still dismiss tasks, and **Include in Clear all** reverses the choice. While any exceptions are saved, Quickstep clears individual task IDs on the current display and leaves desktop groups alone. Android can still reclaim memory.
 
 ## Personal drawer and widget stacks
+
+* Add **Prism Clock** from the widget picker. Resize between one and two rows, switch time zones and 12/24-hour formats, then try it in a stack. Verify the date rolls over at midnight. It also declares support for existing keyguard widget hosts where available.
+* In Studio, check that **Status bar** and **Buttons** open the matching Lineage screens. Verify changes to battery style, icon visibility and hardware key actions, then restore defaults. Missing destinations should stay hidden.
 
 * Select **Grouped by letter** or **Four rows per page**. Confirm favorites come first. Change the grid, uninstall the final app on a page, use search, and check the work and private lists.
 * Add **Widget stack** from the Launcher widget picker. In **Edit**, add a clock and a configurable third-party widget. Cancel configuration once and verify the previous widget remains. Add up to six personal widgets. Tap the counter or swipe its footer to switch, then move a widget to first position and remove another. Test hourly rotation, resize, reboot, provider removal and stack deletion. Check host cleanup with a second stack still present. Backup remapping is unverified.
