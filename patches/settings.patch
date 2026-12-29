@@ -35,6 +35,19 @@ index 0000000000000000000000000000000000000000..b6272f68e8c3652dfe1ef8b1eb3b7688
 +    android:layout_height="wrap_content"
 +    android:layout_marginHorizontal="16dp"
 +    android:layout_marginVertical="8dp" />
+diff --git a/res/values/config.xml b/res/values/config.xml
+index e3c45481d70667cb3618ca71d4fce9c4836a0f41..8b1dd83cb48fc92a4c421cfe49afad1662504d5c 100644
+--- a/res/values/config.xml
++++ b/res/values/config.xml
+@@ -838,7 +838,7 @@
+     <bool name="config_battery_manager_consider_ac">false</bool>
+ 
+     <!-- Whether to display Cloned Apps page in Settings (Settings > Apps > Cloned Apps).-->
+-    <bool name="config_cloned_apps_page_enabled">false</bool>
++    <bool name="config_cloned_apps_page_enabled">true</bool>
+ 
+     <!-- Whether to initiate Account login during Private Space setup.-->
+     <bool name="config_privatespace_account_login_enabled">false</bool>
 diff --git a/res/values/prism.xml b/res/values/prism.xml
 new file mode 100644
 index 0000000000000000000000000000000000000000..8091a3b409c45cf3b1b1dfaac8c012e764ddbd68
@@ -182,6 +195,36 @@ index 16335e2de93ce94d723706576af5f47f7de5635a..67aca8f447044fa909e945f563e77eb1
          <com.android.settings.widget.HomepagePreference
              android:fragment="com.android.settings.applications.AppDashboardFragment"
              android:icon="@drawable/ic_homepage_apps"
+diff --git a/src/com/android/settings/applications/ClonedAppsPreferenceController.java b/src/com/android/settings/applications/ClonedAppsPreferenceController.java
+index d134ceccd88d0a6f1c6d5acfd746f1b2d3c7a375..ce254567c24403dea77fa512554933b12b282e00 100644
+--- a/src/com/android/settings/applications/ClonedAppsPreferenceController.java
++++ b/src/com/android/settings/applications/ClonedAppsPreferenceController.java
+@@ -22,6 +22,7 @@ import android.content.Context;
+ import android.os.AsyncTask;
+ import android.os.Bundle;
+ import android.os.UserHandle;
++import android.os.UserManager;
+ import android.provider.DeviceConfig;
+ 
+ import androidx.lifecycle.Lifecycle;
+@@ -53,6 +54,17 @@ public class ClonedAppsPreferenceController extends BasePreferenceController
+ 
+     @Override
+     public int getAvailabilityStatus() {
++        UserManager users = mContext.getSystemService(UserManager.class);
++        if (users == null || users.isProfile() || users.isGuestUser()) {
++            return UNSUPPORTED_ON_DEVICE;
++        }
++        // Keep the management page available for removal when no new profile can be added.
++        if (Utils.getCloneUserId(mContext) == -1
++                && (users.hasUserRestriction(UserManager.DISALLOW_ADD_CLONE_PROFILE)
++                    || !users.canAddMoreProfilesToUser(UserManager.USER_TYPE_PROFILE_CLONE,
++                            mContext.getUserId()))) {
++            return UNSUPPORTED_ON_DEVICE;
++        }
+         return DeviceConfig.getBoolean(DeviceConfig.NAMESPACE_APP_CLONING,
+                 PROPERTY_CLONED_APPS_ENABLED, true)
+                 && mContext.getResources().getBoolean(R.bool.config_cloned_apps_page_enabled)
 diff --git a/src/com/android/settings/search/SettingsSearchIndexablesProvider.java b/src/com/android/settings/search/SettingsSearchIndexablesProvider.java
 index 0e8da9568fd7f32fc264cc100dc0baf92452bd18..9dc7d6e92bb00ff95c343de3341d7e038b408d73 100644
 --- a/src/com/android/settings/search/SettingsSearchIndexablesProvider.java

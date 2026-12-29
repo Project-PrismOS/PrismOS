@@ -1,3 +1,18 @@
+diff --git a/core/res/res/values/cloneable_apps.xml b/core/res/res/values/cloneable_apps.xml
+index b852c3c2ccdba0b7d65fa66298cd9e56847c08ec..33b7fd3a5acab632d5cf88e29c89257c834b017b 100644
+--- a/core/res/res/values/cloneable_apps.xml
++++ b/core/res/res/values/cloneable_apps.xml
+@@ -18,5 +18,10 @@
+     <!-- A list of apps that are allowed to have another instance on a device
+     in the clone profile. -->
+     <string-array translatable="false" name="cloneable_apps">
++        <item>com.whatsapp</item>
++        <item>org.telegram.messenger</item>
++        <item>com.instagram.android</item>
++        <item>com.facebook.katana</item>
++        <item>com.facebook.orca</item>
+     </string-array>
+ </resources>
 diff --git a/packages/SystemUI/Android.bp b/packages/SystemUI/Android.bp
 index 9382f88c38efb5b8360e5622363814c33ac1d363..75338ef68b7359141001f3402eea788fdf06af1c 100644
 --- a/packages/SystemUI/Android.bp
