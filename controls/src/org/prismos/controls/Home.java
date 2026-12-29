@@ -34,7 +34,10 @@ public final class Home {
         return size > 0 && x >= 0 && y >= 0 && x <= columns - size && y <= rows - size;
     }
 
+    public static final int DRAWER_LIST = 3;
+
     public static int columns(int stock, int choice) {
+        if (choice == DRAWER_LIST) return 1;
         if (choice == 1) return Math.min(stock, 3);
         if (choice == 2) return Math.min(stock, 4);
         return stock;

@@ -590,12 +590,48 @@ index 0000000000000000000000000000000000000000..be303c1811980df524ed0eed7fa84dcd
 +    <string name="prism_float">Floating window</string>
 +</resources>
 diff --git a/src/com/android/launcher3/BubbleTextView.java b/src/com/android/launcher3/BubbleTextView.java
-index 0def97e9863834537f026be4eff8198c9056fba4..315161d5e3cddaccaeb104b455c835247bb3cf7b 100644
+index 0def97e9863834537f026be4eff8198c9056fba4..e5220f03523b0b23915174f6b329152128dda90e 100644
 --- a/src/com/android/launcher3/BubbleTextView.java
 +++ b/src/com/android/launcher3/BubbleTextView.java
-@@ -194,7 +194,8 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
+@@ -193,8 +193,44 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
+     private final CustomEventsTouchHandler mCustomEventsTouchHandler;
  
      private boolean mLayoutHorizontal;
++    private Runnable mRestorePrismGrid;
++
++    /** The same icon can be recycled into a grid, a list or a search result. */
++    public void setPrismDrawerRow(boolean row) {
++        if (row == (mRestorePrismGrid != null)) return;
++        if (!row) {
++            mRestorePrismGrid.run();
++            mRestorePrismGrid = null;
++            return;
++        }
++        int gravity = getGravity(), alignment = getTextAlignment();
++        int start = getPaddingStart(), end = getPaddingEnd();
++        int top = getPaddingTop(), bottom = getPaddingBottom();
++        int gap = getCompoundDrawablePadding();
++        boolean centered = mCenterVertically, horizontal = mLayoutHorizontal;
++        boolean label = mShouldShowLabel;
++        mRestorePrismGrid = () -> {
++            mShouldShowLabel = label;
++            setCenterVertically(centered);
++            setLayoutHorizontal(horizontal);
++            setGravity(gravity);
++            setTextAlignment(alignment);
++            setCompoundDrawablePadding(gap);
++            setPaddingRelative(start, top, end, bottom);
++        };
++        mShouldShowLabel = true;
++        setCenterVertically(false);
++        setLayoutHorizontal(true);
++        setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
++        setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
++        int inset = Math.round(16 * getResources().getDisplayMetrics().density);
++        setCompoundDrawablePadding(inset);
++        setPaddingRelative(inset, 0, inset, 0);
++    }
++
      private final boolean mIsRtl;
 -    private final int mIconSize;
 +    private final int mRegularIconSize;
@@ -603,7 +639,7 @@ index 0def97e9863834537f026be4eff8198c9056fba4..315161d5e3cddaccaeb104b455c83524
  
      @ViewDebug.ExportedProperty(category = "launcher")
      private boolean mHideBadge = false;
-@@ -388,7 +389,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
+@@ -388,7 +424,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
          }
  
  
@@ -612,7 +648,7 @@ index 0def97e9863834537f026be4eff8198c9056fba4..315161d5e3cddaccaeb104b455c83524
                  defaultIconSize);
          a.recycle();
  
-@@ -1110,7 +1111,19 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
+@@ -1110,7 +1146,19 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
      @Override
      protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
          int height = MeasureSpec.getSize(heightMeasureSpec);
@@ -772,7 +808,7 @@ index 6e417053a9c5402339a5cb46abd93fae18fa7d3d..e6caa22a870858cc3dae0ee3220fd6af
          if (hotseat == null || !hotseat.isValidDropTarget(dragObject)) {
              return false;
 diff --git a/src/com/android/launcher3/allapps/ActivityAllAppsContainerView.java b/src/com/android/launcher3/allapps/ActivityAllAppsContainerView.java
-index b5d4b5de847f9ec13a5914d4aac7873c5d715ba2..3247ce9e1614938e48913c75b8774e47c076be1b 100644
+index b5d4b5de847f9ec13a5914d4aac7873c5d715ba2..0690546594a4237979faef499a7f21c711522e0b 100644
 --- a/src/com/android/launcher3/allapps/ActivityAllAppsContainerView.java
 +++ b/src/com/android/launcher3/allapps/ActivityAllAppsContainerView.java
 @@ -332,6 +332,10 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
@@ -794,7 +830,7 @@ index b5d4b5de847f9ec13a5914d4aac7873c5d715ba2..3247ce9e1614938e48913c75b8774e47
          super.onDetachedFromWindow();
          mActivityContext.removeOnDeviceProfileChangeListener(this);
      }
-@@ -1021,12 +1026,33 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
+@@ -1021,12 +1026,35 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
          return mHasPrivateApps;
      }
  
@@ -814,6 +850,8 @@ index b5d4b5de847f9ec13a5914d4aac7873c5d715ba2..3247ce9e1614938e48913c75b8774e47
 +                    : org.prismos.controls.Home.columns(stock, choice);
 +            holder.mAdapter.setAppsPerRow(columns);
 +            holder.mAppsList.setNumAppsPerRowAllApps(columns);
++            holder.mAdapter.setPrismList(holder != mAH.get(AdapterHolder.SEARCH)
++                    && choice == org.prismos.controls.Home.DRAWER_LIST);
 +            if (holder.mRecyclerView != null && holder != mAH.get(AdapterHolder.SEARCH)) {
 +                holder.mAppsList.updateAdapterItems();
 +                holder.mRecyclerView.requestLayout();
@@ -864,6 +902,32 @@ index b0e467f94b91cb86ae5bd4b884d271fbfbcfa417..7b89b37eed0ad5d28e89bd772d4060aa
              }
              if (Flags.enablePrivateSpace()) {
                  position = addPrivateSpaceItems(position);
+diff --git a/src/com/android/launcher3/allapps/BaseAllAppsAdapter.java b/src/com/android/launcher3/allapps/BaseAllAppsAdapter.java
+index d2e844951cfa92c207aef5388524c1396f019e58..dd2664a4ab139ff6d6677f90b493f3a45fed0935 100644
+--- a/src/com/android/launcher3/allapps/BaseAllAppsAdapter.java
++++ b/src/com/android/launcher3/allapps/BaseAllAppsAdapter.java
+@@ -181,6 +181,13 @@ public abstract class BaseAllAppsAdapter
+     protected final AlphabeticalAppsList mApps;
+     // The text to show when there are no search results and no market search handler.
+     protected int mAppsPerRow;
++    private boolean mPrismList;
++
++    void setPrismList(boolean list) {
++        if (mPrismList == list) return;
++        mPrismList = list;
++        notifyItemRangeChanged(0, getItemCount());
++    }
+ 
+     protected final LayoutInflater mLayoutInflater;
+     protected final OnClickListener mOnIconClickListener;
+@@ -282,6 +289,7 @@ public abstract class BaseAllAppsAdapter
+                 AdapterItem adapterItem = mApps.getAdapterItems().get(position);
+                 BubbleTextView icon = (BubbleTextView) holder.itemView;
+                 icon.reset();
++                icon.setPrismDrawerRow(mPrismList);
+                 icon.applyFromApplicationInfo(adapterItem.itemInfo);
+                 icon.setOnFocusChangeListener(mIconFocusListener);
+                 icon.configureMinimalPopup(
 diff --git a/src/com/android/launcher3/dragndrop/DragController.java b/src/com/android/launcher3/dragndrop/DragController.java
 index 1bb9ca3d9f3c430deef9f6bb6cbfd2f4766ab837..1e30aa2936f5d8a846ada0f472f8d8c897d0a604 100644
 --- a/src/com/android/launcher3/dragndrop/DragController.java

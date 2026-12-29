@@ -43,7 +43,7 @@ final class DrawerPage extends View {
     private void read() {
         int choice = Settings.Secure.getInt(host.getContentResolver(), Home.DRAWER, 0);
         // The device profile belongs to Launcher3. Only illustrate explicit limits here.
-        columns = choice == 1 || choice == 2 ? Home.columns(5, choice) : 0;
+        columns = choice > 0 && choice <= Home.DRAWER_LIST ? Home.columns(5, choice) : 0;
         setVisibility(columns == 0 ? GONE : VISIBLE);
         invalidate();
     }
@@ -51,6 +51,21 @@ final class DrawerPage extends View {
     @Override protected void onDraw(Canvas c) {
         if (columns == 0) return;
         float step = Math.min(getWidth() / (float) columns, getHeight() / 3f);
+        if (columns == 1) {
+            if (getLayoutDirection() == LAYOUT_DIRECTION_RTL) {
+                c.translate(getWidth(), 0);
+                c.scale(-1, 1);
+            }
+            for (int i = 0; i < 3; i++) {
+                float y = (i + .5f) * step;
+                paint.setColor(i == 0 ? host.accent : host.paper);
+                c.drawCircle(step * .5f, y, step * .32f, paint);
+                paint.setColor(host.secondary);
+                c.drawRoundRect(step, y - step * .06f, getWidth() * (.67f - .08f * i),
+                        y + step * .06f, 5, 5, paint);
+            }
+            return;
+        }
         c.translate((getWidth() - step * (columns - 1)) / 2, step * .42f);
         for (int i = 0; i < columns * 3; i++) {
             float x = (i % columns) * step, y = (i / columns) * step;

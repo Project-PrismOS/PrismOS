@@ -41,6 +41,8 @@ public final class ControlsTest {
         assert Home.floatPercent(1) == 50 && Home.floatPercent(2) == 68 && Home.floatPercent(3) == 84;
         for (int stock = 2; stock <= 9; stock++) {
             assert Home.columns(stock, -1) == stock && Home.columns(stock, 0) == stock;
+            assert Home.columns(stock, Home.DRAWER_LIST) == 1;
+            assert Home.columns(stock, 4) == stock;
             assert Home.columns(stock, 1) == Math.min(3, stock);
             assert Home.columns(stock, 2) == Math.min(4, stock);
             assert Home.folderLimit(stock, 0) == stock && Home.folderLimit(stock, 9) == stock;
