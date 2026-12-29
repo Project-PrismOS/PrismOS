@@ -32,6 +32,8 @@ def check(shell, wait, interval):
     pkg = shell(f"dumpsys package {STUDIO}")
     for grant in ("WRITE_SECURE_SETTINGS", "MANAGE_GAME_MODE"):
         record("Studio " + grant, "android.permission." + grant + ": granted=true" in pkg)
+    system_ui = shell("dumpsys package com.android.systemui")
+    record("Game FPS permission", "android.permission.ACCESS_FPS_COUNTER: granted=true" in system_ui)
     resolve = f"cmd package resolve-activity --brief --user {user}"
     for activity in ("StudioActivity", "CreditsActivity"):
         result = shell(f"{resolve} -n {STUDIO}/.{activity}")
