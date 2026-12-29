@@ -138,4 +138,5 @@
     <string name="close_edge">Close panel</string>
     <string name="edge_swipe">Swipe to open EdgeGo</string>
     <string name="edge_swipe_hint">With gesture navigation, swipe inward from the middle of the selected edge and release about a quarter of the way across. A short swipe still goes back.</string>
+    <string name="stack_hint">To stack widgets, add Widget stack from the home screen widget picker. Tap Edit to add up to six widgets. Tap the counter or swipe across the bottom to switch.</string>
 </resources>

@@ -11,6 +11,26 @@ index 72e18b77f4a841e6668154bfbe600a1dcc6c0b6b..bb1bb097dcbe93ec4fd1f227f181e283
          "dynamiccolors",
          "LauncherPluginLib",
          "launcher_quickstep_log_protos_lite",
+diff --git a/AndroidManifest-common.xml b/AndroidManifest-common.xml
+index 384a217f5ad28fa38d50179425bc9b2daba37f66..81c4264343f11ceb7eddee49e7fc3f1c7cce7301 100644
+--- a/AndroidManifest-common.xml
++++ b/AndroidManifest-common.xml
+@@ -215,5 +215,15 @@
+             </intent-filter>
+         </activity>
+ 
++        <receiver android:name="com.android.launcher3.widget.PrismStack"
++            android:exported="false" android:label="@string/prism_stack">
++            <intent-filter>
++                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
++            </intent-filter>
++            <meta-data android:name="android.appwidget.provider" android:resource="@xml/prism_stack" />
++        </receiver>
++        <activity android:name="com.android.launcher3.widget.PrismStack$Editor"
++            android:theme="@android:style/Theme.DeviceDefault.Dialog.Alert"
++            android:exported="false" android:excludeFromRecents="true"/>
+     </application>
+ </manifest>
 diff --git a/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java b/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java
 index 4fe7c2c5ada8bd65553ee31201476c2dbc1a10a2..e0437a17a4a92f1329bbddac31d4e7fa0e45792b 100644
 --- a/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java
@@ -562,12 +582,21 @@ index f530ac84edafaa3e4bcf252b6f849ab82e1ffab3..06a2d244a62db20efd21d11454e085a6
                  taskOffsetTranslationY +
                  taskResistanceTranslationY +
                  splitSelectTranslationY +
+diff --git a/res/layout/prism_stack.xml b/res/layout/prism_stack.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..97fa0fd276efe9cc31021388a86491744842bd30
+--- /dev/null
++++ b/res/layout/prism_stack.xml
+@@ -0,0 +1,3 @@
++<TextView xmlns:android="http://schemas.android.com/apk/res/android"
++    android:layout_width="match_parent" android:layout_height="match_parent"
++    android:gravity="center" android:padding="16dp" android:text="@string/prism_stack_hint" />
 diff --git a/res/values/prism_home.xml b/res/values/prism_home.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..3d46c06ba104c489b761c55ed3de4521bacc40cc
+index 0000000000000000000000000000000000000000..a83a51fa5e1fd7c311089f49d5537a6ab8239dde
 --- /dev/null
 +++ b/res/values/prism_home.xml
-@@ -0,0 +1,25 @@
+@@ -0,0 +1,33 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="prism_pin_app">Pin to top of drawer</string>
@@ -592,7 +621,27 @@ index 0000000000000000000000000000000000000000..3d46c06ba104c489b761c55ed3de4521
 +    <string name="prism_next">Next</string>
 +    <string name="prism_page">%1$d / %2$d</string>
 +    <string name="prism_favorites">Favorites</string>
++    <string name="prism_stack">Widget stack</string>
++    <string name="prism_stack_hint">Add this stack to the Prism home screen, then tap Edit to choose widgets.</string>
++    <string name="prism_edit">Edit</string>
++    <string name="prism_add">Add widget</string>
++    <string name="prism_remove">Remove this widget</string>
++    <string name="prism_raise">Move to first position</string>
++    <string name="prism_rotate">Rotate every hour</string>
++    <string name="prism_unavailable">This widget is unavailable.</string>
 +</resources>
+diff --git a/res/xml/prism_stack.xml b/res/xml/prism_stack.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..b1c22d68d46d6001fbb4e30bbb7740ef644a826c
+--- /dev/null
++++ b/res/xml/prism_stack.xml
+@@ -0,0 +1,6 @@
++<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
++    android:minWidth="250dp" android:minHeight="180dp"
++    android:targetCellWidth="4" android:targetCellHeight="3"
++    android:minResizeWidth="180dp" android:minResizeHeight="130dp"
++    android:resizeMode="horizontal|vertical" android:updatePeriodMillis="0"
++    android:initialLayout="@layout/prism_stack" android:widgetCategory="home_screen" />
 diff --git a/src/com/android/launcher3/BubbleTextView.java b/src/com/android/launcher3/BubbleTextView.java
 index 0def97e9863834537f026be4eff8198c9056fba4..e5220f03523b0b23915174f6b329152128dda90e 100644
 --- a/src/com/android/launcher3/BubbleTextView.java
@@ -1981,3 +2030,354 @@ index 2bfa140d89fd8890b2c7b0beb2524b53211e2fef..0efd11db8b59514035e3cc52263e5280
      public static final Factory<ActivityContext> WIDGETS = (context, itemInfo, originalView) -> {
          final PackageUserKey packageUserKey = PackageUserKey.fromItemInfo(itemInfo);
          if (packageUserKey == null) return null;
+diff --git a/src/com/android/launcher3/widget/LauncherAppWidgetHostView.java b/src/com/android/launcher3/widget/LauncherAppWidgetHostView.java
+index ed7362d9337d390cc3acb146720f6e873b78c72f..486295c00cc94f421c9ab65c9f06641f2aed93b2 100644
+--- a/src/com/android/launcher3/widget/LauncherAppWidgetHostView.java
++++ b/src/com/android/launcher3/widget/LauncherAppWidgetHostView.java
+@@ -140,6 +140,14 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
+         return true;
+     }
+ 
++    @Override
++    protected View getDefaultView() {
++        if (PrismStack.matches(getContext(), getAppWidgetInfo()) && getAppWidgetId() > 0) {
++            return new PrismStack.Deck(getContext(), getAppWidgetId());
++        }
++        return super.getDefaultView();
++    }
++
+     @Override
+     public void setAppWidget(int appWidgetId, AppWidgetProviderInfo info) {
+         super.setAppWidget(appWidgetId, info);
+diff --git a/src/com/android/launcher3/widget/PrismStack.java b/src/com/android/launcher3/widget/PrismStack.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..002f1d9d7c86846df037dadc4e1c9df6acb7ee74
+--- /dev/null
++++ b/src/com/android/launcher3/widget/PrismStack.java
+@@ -0,0 +1,326 @@
++package com.android.launcher3.widget;
++
++import android.app.Activity;
++import android.app.AlertDialog;
++import android.appwidget.AppWidgetHost;
++import android.appwidget.AppWidgetHostView;
++import android.appwidget.AppWidgetManager;
++import android.appwidget.AppWidgetProvider;
++import android.appwidget.AppWidgetProviderInfo;
++import android.content.ComponentName;
++import android.content.Context;
++import android.content.Intent;
++import android.content.SharedPreferences;
++import android.os.Bundle;
++import android.os.Process;
++import android.view.Gravity;
++import android.view.MotionEvent;
++import android.view.View;
++import android.widget.Button;
++import android.widget.CheckBox;
++import android.widget.FrameLayout;
++import android.widget.LinearLayout;
++import android.widget.TextView;
++import android.widget.Toast;
++
++import com.android.launcher3.R;
++
++import java.util.ArrayList;
++import java.util.Arrays;
++import java.util.Comparator;
++import java.util.List;
++
++/** Each home-screen stack owns a separate widget host, distinct from the workspace host. */
++public final class PrismStack extends AppWidgetProvider {
++    private static final int MAX = 6;
++    private static final long HOUR = 3600000L;
++
++    static boolean matches(Context context, AppWidgetProviderInfo info) {
++        return info != null && new ComponentName(context, PrismStack.class).equals(info.provider)
++                && Process.myUserHandle().equals(info.getProfile());
++    }
++
++    private static SharedPreferences state(Context c, int id) {
++        return c.getSharedPreferences("prism_stack_" + id, Context.MODE_PRIVATE);
++    }
++
++    @Override public void onDeleted(Context c, int[] ids) {
++        for (int id : ids) {
++            if (id <= 0) continue;
++            new AppWidgetHost(c, -id).deleteHost();
++            state(c, id).edit().clear().apply();
++        }
++    }
++
++    private static List<Integer> read(SharedPreferences prefs, AppWidgetHost host) {
++        int[] owned = host.getAppWidgetIds();
++        List<Integer> ids = new ArrayList<>();
++        for (String part : prefs.getString("order", "").split(",")) {
++            for (int id : owned) {
++                if (part.equals(Integer.toString(id)) && !ids.contains(id)) ids.add(id);
++            }
++        }
++        return ids;
++    }
++
++    private static void save(SharedPreferences prefs, List<Integer> ids, int index) {
++        prefs.edit().putString("order", android.text.TextUtils.join(",", ids))
++                .putInt("index", Math.max(0, index)).putLong("time", System.currentTimeMillis())
++                .apply();
++    }
++
++    static final class Deck extends LinearLayout {
++        private final AppWidgetHost host;
++        private final SharedPreferences prefs;
++        private final FrameLayout frame;
++        private final Button next;
++        private final Runnable rotate = () -> refresh(0);
++        private final SharedPreferences.OnSharedPreferenceChangeListener changed =
++                (p, key) -> { removeCallbacks(rotate); post(rotate); };
++        private float downX, downY;
++        private int displayed = -1;
++
++        Deck(Context c, int id) {
++            super(c);
++            host = new AppWidgetHost(c, -id);
++            prefs = state(c, id);
++            setOrientation(VERTICAL);
++            frame = new FrameLayout(c);
++            addView(frame, new LayoutParams(-1, 0, 1));
++            LinearLayout row = new LinearLayout(c);
++            row.setGravity(Gravity.CENTER);
++            next = new Button(c);
++            next.setOnClickListener(v -> refresh(1));
++            row.addView(next);
++            Button edit = new Button(c);
++            edit.setText(R.string.prism_edit);
++            edit.setOnClickListener(v -> c.startActivity(new Intent(c, Editor.class)
++                    .putExtra("stack", id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
++            row.addView(edit);
++            addView(row);
++        }
++
++        @Override protected void onAttachedToWindow() {
++            super.onAttachedToWindow();
++            prefs.registerOnSharedPreferenceChangeListener(changed);
++            host.startListening();
++            refresh(0);
++        }
++
++        @Override protected void onDetachedFromWindow() {
++            prefs.unregisterOnSharedPreferenceChangeListener(changed);
++            removeCallbacks(rotate);
++            host.stopListening();
++            displayed = -1;
++            super.onDetachedFromWindow();
++        }
++
++        @Override protected void onWindowVisibilityChanged(int visibility) {
++            super.onWindowVisibilityChanged(visibility);
++            removeCallbacks(rotate);
++            if (visibility == VISIBLE && isAttachedToWindow()) post(rotate);
++        }
++
++        private void refresh(int step) {
++            removeCallbacks(rotate);
++            if (!isAttachedToWindow()) return;
++            List<Integer> ids = read(prefs, host);
++            int count = ids.size();
++            long now = System.currentTimeMillis();
++            long age = Math.max(0, now - prefs.getLong("time", now));
++            boolean auto = count > 1 && prefs.getBoolean("auto", false);
++            if (auto && age >= HOUR && step == 0) step = 1;
++            int index = Math.floorMod(prefs.getInt("index", 0) + step, Math.max(1, count));
++            if (step != 0) {
++                prefs.edit().putInt("index", index).putLong("time", now).apply();
++                age = 0;
++            }
++            if (auto && getWindowVisibility() == VISIBLE) postDelayed(rotate, HOUR - age);
++            next.setVisibility(count > 1 ? VISIBLE : GONE);
++            next.setText(getResources().getString(R.string.prism_page, index + 1, count));
++            next.setContentDescription(getResources().getString(R.string.prism_next)
++                    + " " + next.getText());
++            int id = count == 0 ? 0 : ids.get(index);
++            if (id == displayed) return;
++            displayed = id;
++            frame.removeAllViews();
++            Context c = getContext();
++            AppWidgetProviderInfo info = AppWidgetManager.getInstance(c).getAppWidgetInfo(id);
++            if (info == null || matches(c, info) || !Process.myUserHandle().equals(info.getProfile())) {
++                TextView hint = new TextView(c);
++                hint.setGravity(Gravity.CENTER);
++                hint.setText(id == 0 ? R.string.prism_stack_hint : R.string.prism_unavailable);
++                frame.addView(hint);
++                return;
++            }
++            AppWidgetHostView widget = host.createView(c, id, info);
++            widget.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
++                if (r == l || b == t || (r-l == or-ol && b-t == ob-ot)) return;
++                float scale = getResources().getDisplayMetrics().density;
++                widget.updateAppWidgetSize(new Bundle(), List.of(
++                        new android.util.SizeF((r-l)/scale, (b-t)/scale)));
++            });
++            frame.addView(widget, new FrameLayout.LayoutParams(-1, -1));
++            if (step != 0 && android.animation.ValueAnimator.areAnimatorsEnabled()) {
++                widget.setTranslationX(Math.signum(step) * frame.getWidth() * .25f);
++                widget.setAlpha(0f);
++                widget.animate().translationX(0).alpha(1f).setDuration(180).start();
++            }
++        }
++
++        @Override public boolean dispatchTouchEvent(MotionEvent event) {
++            // Limit paging to the footer so lists and interactive widgets retain their gestures.
++            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
++                downX = event.getX();
++                downY = event.getY();
++                if (downY >= frame.getBottom() && next.getVisibility() == VISIBLE) {
++                    requestDisallowInterceptTouchEvent(true);
++                }
++            }
++            if (event.getActionMasked() == MotionEvent.ACTION_UP && downY >= frame.getBottom()
++                    && next.getVisibility() == VISIBLE) {
++                float dx = event.getX() - downX;
++                if (Math.abs(dx) > 36 * getResources().getDisplayMetrics().density
++                        && Math.abs(dx) > 2 * Math.abs(event.getY() - downY)) {
++                    MotionEvent cancel = MotionEvent.obtain(event);
++                    cancel.setAction(MotionEvent.ACTION_CANCEL);
++                    super.dispatchTouchEvent(cancel);
++                    cancel.recycle();
++                    refresh((dx < 0) == (getLayoutDirection() == LAYOUT_DIRECTION_LTR) ? 1 : -1);
++                    return true;
++                }
++            }
++            return super.dispatchTouchEvent(event);
++        }
++    }
++
++    public static final class Editor extends Activity {
++        private SharedPreferences prefs;
++        private AppWidgetManager manager;
++        private AppWidgetHost host;
++        private int pending;
++
++        @Override protected void onCreate(Bundle saved) {
++            super.onCreate(saved);
++            int stack = getIntent().getIntExtra("stack", 0);
++            manager = AppWidgetManager.getInstance(this);
++            if (stack <= 0 || !matches(this, manager.getAppWidgetInfo(stack))) {
++                finish();
++                return;
++            }
++            setTitle(R.string.prism_stack);
++            prefs = state(this, stack);
++            host = new AppWidgetHost(this, -stack);
++            pending = saved == null ? 0 : saved.getInt("pending");
++            List<Integer> ids = read(prefs, host);
++            int index = Math.floorMod(prefs.getInt("index", 0), Math.max(1, ids.size()));
++            LinearLayout menu = new LinearLayout(this);
++            menu.setOrientation(LinearLayout.VERTICAL);
++            if (ids.size() < MAX) option(menu, R.string.prism_add, this::pick);
++            if (!ids.isEmpty()) option(menu, R.string.prism_remove, () -> {
++                int remove = ids.remove(index);
++                save(prefs, ids, Math.min(index, ids.size() - 1));
++                host.deleteAppWidgetId(remove);
++                finish();
++            });
++            if (index > 0) option(menu, R.string.prism_raise, () -> {
++                ids.add(0, ids.remove(index));
++                save(prefs, ids, 0);
++                finish();
++            });
++            CheckBox rotate = new CheckBox(this);
++            rotate.setText(R.string.prism_rotate);
++            rotate.setChecked(prefs.getBoolean("auto", false));
++            rotate.setOnCheckedChangeListener((v, checked) -> prefs.edit()
++                    .putBoolean("auto", checked).putLong("time", System.currentTimeMillis()).apply());
++            menu.addView(rotate);
++            setContentView(menu);
++        }
++
++        private void option(LinearLayout menu, int text, Runnable action) {
++            Button button = new Button(this);
++            button.setText(text);
++            button.setOnClickListener(v -> action.run());
++            menu.addView(button);
++        }
++
++        private void pick() {
++            List<AppWidgetProviderInfo> choices = new ArrayList<>();
++            for (AppWidgetProviderInfo info : manager.getInstalledProviders()) {
++                if (Process.myUserHandle().equals(info.getProfile()) && !matches(this, info)
++                        && (info.widgetCategory & AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN) != 0
++                        && (info.widgetFeatures & AppWidgetProviderInfo.WIDGET_FEATURE_HIDE_FROM_PICKER) == 0) {
++                    choices.add(info);
++                }
++            }
++            choices.sort(Comparator.comparing(info -> info.loadLabel(getPackageManager())));
++            String[] names = choices.stream().map(info -> info.loadLabel(getPackageManager()))
++                    .toArray(String[]::new);
++            new AlertDialog.Builder(this).setTitle(R.string.prism_add)
++                    .setItems(names, (dialog, which) -> bind(choices.get(which))).show();
++        }
++
++        private void bind(AppWidgetProviderInfo info) {
++            if (pending != 0) return;
++            try {
++                pending = host.allocateAppWidgetId();
++                if (!manager.bindAppWidgetIdIfAllowed(pending, info.provider)) {
++                    startActivityForResult(new Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)
++                            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pending)
++                            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider), 1);
++                } else {
++                    complete(1);
++                }
++            } catch (android.content.ActivityNotFoundException | SecurityException e) {
++                fail();
++            }
++        }
++
++        private void complete(int request) {
++            AppWidgetProviderInfo info = manager.getAppWidgetInfo(pending);
++            List<Integer> ids = read(prefs, host);
++            if (info == null || matches(this, info) || !Process.myUserHandle().equals(info.getProfile())
++                    || ids.size() >= MAX || Arrays.stream(host.getAppWidgetIds()).noneMatch(i -> i == pending)) {
++                fail();
++                return;
++            }
++            if (request == 1 && info.configure != null) {
++                host.startAppWidgetConfigureActivityForResult(this, pending, 0, 2, null);
++                return;
++            }
++            ids.add(pending);
++            pending = 0;
++            save(prefs, ids, ids.size() - 1);
++            finish();
++        }
++
++        private void fail() {
++            Toast.makeText(this, R.string.prism_unavailable, Toast.LENGTH_SHORT).show();
++            finish();
++        }
++
++        @Override protected void onActivityResult(int request, int result, Intent data) {
++            super.onActivityResult(request, result, data);
++            if (pending == 0) return;
++            if (result != RESULT_OK) {
++                finish();
++                return;
++            }
++            try {
++                complete(request);
++            } catch (android.content.ActivityNotFoundException | SecurityException e) {
++                fail();
++            }
++        }
++
++        @Override protected void onSaveInstanceState(Bundle out) {
++            super.onSaveInstanceState(out);
++            out.putInt("pending", pending);
++        }
++
++        @Override protected void onDestroy() {
++            if (isFinishing() && pending != 0) host.deleteAppWidgetId(pending);
++            super.onDestroy();
++        }
++    }
++}

@@ -38,6 +38,9 @@ final class DrawerPage extends View {
         var folder = host.label(host.getText(R.string.folder_hint), 15, host.ink);
         folder.setPadding(0, host.dp(12), 0, 0);
         tips.addView(folder);
+        var stack = host.label(host.getText(R.string.stack_hint), 15, host.ink);
+        stack.setPadding(0, host.dp(12), 0, 0);
+        tips.addView(stack);
     }
 
     private void read() {

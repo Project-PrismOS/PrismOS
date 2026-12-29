@@ -10,6 +10,21 @@ java -ea -cp "$tmp" GlassPolicyTest
 echo 'Glass policy passed'
 java -ea -cp "$tmp" ControlsTest
 if [ "$#" -gt 0 ]; then
+    api=$(realpath "$1")
+    root=$PWD
+    (
+        cd "$tmp"
+        git apply --include=res/values/prism_home.xml --include=res/xml/prism_stack.xml \
+            --include=res/layout/prism_stack.xml --include=src/com/android/launcher3/widget/PrismStack.java \
+            "$root/patches/launcher.patch"
+        echo '<manifest package="com.android.launcher3"><application/></manifest>' > AndroidManifest.xml
+        aapt2 compile --dir res -o stack.zip
+        aapt2 link --manifest AndroidManifest.xml -I "$api" -o stack.ap_ --java stack \
+            --min-sdk-version 33 --target-sdk-version 37 stack.zip
+        javac --release 17 -cp "$api" -d stack src/com/android/launcher3/widget/PrismStack.java \
+            stack/com/android/launcher3/R.java
+        echo 'Launcher widget stack resources and Java passed'
+    )
     mkdir -p "$tmp/java" "$tmp/classes"
     for module in studio glass; do
         aapt2 compile --dir "$module/res" -o "$tmp/$module.zip"

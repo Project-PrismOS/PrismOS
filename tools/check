@@ -93,6 +93,8 @@ require(tile.get(android + "permission") == "android.permission.BIND_QUICK_SETTI
                 for tag in tile.iter("action")), "Missing or unprotected EdgeGo tile")
 for p in (root / "patches").glob("*.patch"):
     for path in re.findall(r"^\+\+\+ b/(.+)$", p.read_text(), re.M):
+        if p.name == "launcher.patch" and path == "AndroidManifest-common.xml":
+            continue
         if p.name == "welcome.patch":
             require(path in ("app/Android.bp", "app/src/main/java/org/lineageos/setupwizard/WelcomeActivity.kt"), "Unexpected wizard patch")
             continue
