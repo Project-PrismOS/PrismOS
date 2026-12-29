@@ -139,4 +139,11 @@
     <string name="edge_swipe">Swipe to open EdgeGo</string>
     <string name="edge_swipe_hint">With gesture navigation, swipe inward from the middle of the selected edge and release about a quarter of the way across. A short swipe still goes back.</string>
     <string name="stack_hint">To stack widgets, add Widget stack from the home screen widget picker. Tap Edit to add up to six widgets. Tap the counter or swipe across the bottom to switch.</string>
+    <string name="glass_panel">Control Centre · Quick Settings</string>
+    <string name="clock_extra">Status bar clock</string>
+    <string name="network_rate">Network speed</string>
+    <string name="clock_hint">Network speed shows total device traffic beside the time. It hides below 1 kB/s. Choose Time only if space is limited.</string>
+    <string-array name="clock_modes">
+        <item>Time only</item><item>Time and weekday</item><item>Time and date</item><item>@string/network_rate</item>
+    </string-array>
 </resources>

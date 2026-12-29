@@ -38,7 +38,7 @@ public final class Glass {
     private final RuntimeShader shader = new RuntimeShader(LENS);
 
     public static final String[] OPTIONS = {GlassPolicy.QUALITY, GlassPolicy.SETTINGS_ENABLED,
-            GlassPolicy.DOCK_ENABLED, GlassPolicy.FOLDERS_ENABLED};
+            GlassPolicy.DOCK_ENABLED, GlassPolicy.FOLDERS_ENABLED, GlassPolicy.PANEL_ENABLED};
 
     public static int read(Context c, int i) {
         int value = Settings.Secure.getInt(c.getContentResolver(), KEYS[i], DEFAULTS[i]);

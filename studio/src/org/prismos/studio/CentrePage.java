@@ -21,8 +21,10 @@ final class CentrePage {
         choices(Centre.LAYOUT, R.string.panel_order, R.array.panel_orders);
         choices(Centre.SHAPE, R.string.tile_shape, R.array.tile_shapes);
         choices(Centre.VOLUME, R.string.volume_motion, R.array.volume_presets);
+        choices(Centre.CLOCK, R.string.clock_extra, R.array.clock_modes);
+        host.group().addView(host.label(host.getText(R.string.clock_hint), 14, host.secondary));
         host.body.addView(host.action(R.string.reset, () -> {
-            for (String key : new String[]{Centre.LAYOUT, Centre.SHAPE, Centre.VOLUME})
+            for (String key : new String[]{Centre.LAYOUT, Centre.SHAPE, Centre.VOLUME, Centre.CLOCK})
                 if (!host.write(key, 0)) break;
             reload.run();
         }));

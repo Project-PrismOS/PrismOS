@@ -1,17 +1,18 @@
 diff --git a/packages/SystemUI/Android.bp b/packages/SystemUI/Android.bp
-index 9382f88c38efb5b8360e5622363814c33ac1d363..26c4ec732716424ae6afbcd4bf0f8696d49250b8 100644
+index 9382f88c38efb5b8360e5622363814c33ac1d363..75338ef68b7359141001f3402eea788fdf06af1c 100644
 --- a/packages/SystemUI/Android.bp
 +++ b/packages/SystemUI/Android.bp
-@@ -486,6 +486,7 @@ android_library {
+@@ -486,6 +486,8 @@ android_library {
      }),
      defaults: ["SystemUI-srcs-defaults"],
      static_libs: [
 +        "PrismControls",
++        "PrismGlass",
          "//frameworks/libs/systemui:compilelib",
          "com.android.systemui.bundle.phone_api",
          "SystemUI-res",
 diff --git a/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt b/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt
-index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..cfb3ccd5d137330e422445caf22fcc1c409902e6 100644
+index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..05a99d349499deb97ade20ed0d64ca75b0a0ce10 100644
 --- a/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt
 +++ b/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt
 @@ -16,6 +16,10 @@
@@ -33,15 +34,20 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..cfb3ccd5d137330e422445caf22fcc1c
          brightness =
              @Composable {
                  if (viewModel.isBrightnessSliderVisible) {
-@@ -96,11 +101,13 @@ fun ContentScope.QuickSettingsContent(
+@@ -95,12 +100,18 @@ fun ContentScope.QuickSettingsContent(
+                 }
  
                  Box {
-                     GridAnchor()
+-                    GridAnchor()
 -                    TileGrid(
 -                        viewModel.tileGridViewModel,
 -                        listening = { listening },
 -                        modifier = Modifier.element(Elements.QuickSettingsTiles),
--                    )
++                    androidx.compose.ui.viewinterop.AndroidView(
++                        modifier = Modifier.matchParentSize(),
++                        factory = { context -> PrismPanel(context, viewModel.prismUsers) },
+                     )
++                    GridAnchor()
 +                    CompositionLocalProvider(LocalPrismTileShape provides viewModel.prismShape) {
 +                        TileGrid(
 +                            viewModel.tileGridViewModel,
@@ -52,7 +58,7 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..cfb3ccd5d137330e422445caf22fcc1c
                  }
              },
          media =
-@@ -133,6 +140,7 @@ fun ContentScope.QuickSettingsContent(
+@@ -133,6 +144,7 @@ fun ContentScope.QuickSettingsContent(
  
  @Composable
  private fun QuickSettingsPanelLayout(
@@ -60,7 +66,7 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..cfb3ccd5d137330e422445caf22fcc1c
      brightness: @Composable () -> Unit,
      tiles: @Composable () -> Unit,
      media: @Composable () -> Unit,
-@@ -145,14 +153,17 @@ private fun QuickSettingsPanelLayout(
+@@ -145,14 +157,17 @@ private fun QuickSettingsPanelLayout(
              horizontalAlignment = Alignment.CenterHorizontally,
              modifier = modifier,
          ) {
@@ -81,7 +87,7 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..cfb3ccd5d137330e422445caf22fcc1c
          }
      } else {
          Column(
-@@ -160,9 +171,16 @@ private fun QuickSettingsPanelLayout(
+@@ -160,9 +175,47 @@ private fun QuickSettingsPanelLayout(
              horizontalAlignment = Alignment.CenterHorizontally,
              modifier = modifier,
          ) {
@@ -101,6 +107,37 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..cfb3ccd5d137330e422445caf22fcc1c
          }
      }
  }
++
++/** Keep the display context and replace only the material layer when the active user changes. */
++private class PrismPanel(
++    context: android.content.Context,
++    private val users: com.android.systemui.settings.UserTracker,
++) : android.widget.FrameLayout(context) {
++    private val listener = object : com.android.systemui.settings.UserTracker.Callback {
++        override fun onUserChanged(newUser: Int, userContext: android.content.Context) {
++            if (isAttachedToWindow) bindMaterial(newUser)
++        }
++    }
++
++    override fun onAttachedToWindow() {
++        super.onAttachedToWindow()
++        users.addCallback(listener, context.mainExecutor)
++        bindMaterial(users.userId)
++    }
++
++    override fun onDetachedFromWindow() {
++        users.removeCallback(listener)
++        super.onDetachedFromWindow()
++    }
++
++    private fun bindMaterial(id: Int) {
++        removeAllViews()
++        val scoped = context.createContextAsUser(android.os.UserHandle.of(id), 0)
++        val layer = android.view.View(scoped)
++        org.prismos.glass.GlassBackground.install(layer, org.prismos.glass.GlassPolicy.PANEL)
++        addView(layer, LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
++    }
++}
 diff --git a/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/EdgeBackGestureHandler.java b/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/EdgeBackGestureHandler.java
 index 8a083c19ad3a1254111dc50e3b65085a85d55fcc..07b1ca6c27e4801d9a76655459bd8e0ae305e60e 100644
 --- a/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/EdgeBackGestureHandler.java
@@ -185,7 +222,7 @@ index 2d6145d17d761cb163bc8ddf90ad6ab350da2a3e..8a7a8814bb12a7c5f9116144e8111c9f
 +
 +internal val LocalPrismTileShape = compositionLocalOf { 0 }
 diff --git a/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModel.kt b/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModel.kt
-index 1b1ead78500cc460c7858b8c5372de924c46b852..a955b2928cfcf3d0535f16826a1152f502e407ce 100644
+index 1b1ead78500cc460c7858b8c5372de924c46b852..39269542710b66879b1ff5d7549b92ca1b474048 100644
 --- a/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModel.kt
 +++ b/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModel.kt
 @@ -16,6 +16,8 @@
@@ -197,11 +234,12 @@ index 1b1ead78500cc460c7858b8c5372de924c46b852..a955b2928cfcf3d0535f16826a1152f5
  import android.view.Display
  import com.android.systemui.brightness.ui.viewmodel.BrightnessSliderViewModel
  import com.android.systemui.display.data.repository.DisplayTypeRepository
-@@ -50,9 +52,13 @@ constructor(
+@@ -50,9 +52,14 @@ constructor(
      private val mediaCarouselInteractor: MediaCarouselInteractor,
      val mediaViewModelFactory: MediaViewModel.Factory,
      mediaInRowInLandscapeViewModelFactory: MediaInRowInLandscapeViewModel.Factory,
 +    prismSettings: SecureSettingsRepository,
++    val prismUsers: com.android.systemui.settings.UserTracker,
      @ShadeDisplayAware shadeDisplayTypeRepository: DisplayTypeRepository,
  ) : HydratedActivatable() {
  
@@ -211,6 +249,135 @@ index 1b1ead78500cc460c7858b8c5372de924c46b852..a955b2928cfcf3d0535f16826a1152f5
      val isBrightnessSliderVisible by
          shadeDisplayTypeRepository.displayType
              // The shade could be on an external display: in that case the slider shouldn't
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java b/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java
+index 0922292e6fe5894946d4d08bfc1bf1cdf5777b9a..cdae1bc67acea66196b39e2e6c66bbd60b47390a 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java
+@@ -59,6 +59,7 @@ import com.android.systemui.tuner.TunerService;
+ import com.android.systemui.tuner.TunerService.Tunable;
+ 
+ import lineageos.providers.LineageSettings;
++import org.prismos.controls.Centre;
+ 
+ import java.text.SimpleDateFormat;
+ import java.util.ArrayList;
+@@ -118,6 +119,7 @@ public class Clock extends TextView implements
+                 @Override
+                 public void onUserChanged(int newUser, @NonNull Context userContext) {
+                     mCurrentUserId = newUser;
++                    readPrismClock();
+                     updateClock();
+                 }
+             };
+@@ -142,6 +144,7 @@ public class Clock extends TextView implements
+                     mContentDescriptionFormatString = "";
+                     mDateTimePatternGenerator = null;
+                     context.getMainExecutor().execute(() -> {
++                        readPrismClock();
+                         updateClock(true);
+                     });
+                 }
+@@ -212,6 +215,10 @@ public class Clock extends TextView implements
+                     false, mContentObserver);
+             mUserTracker.addCallback(mUserChangedCallback, mContext.getMainExecutor());
+             mCurrentUserId = mUserTracker.getUserId();
++            mContext.getContentResolver().registerContentObserver(
++                    android.provider.Settings.Secure.getUriFor(Centre.CLOCK),
++                    false, mContentObserver, UserHandle.USER_ALL);
++            readPrismClock();
+         }
+ 
+         // The time zone may have changed while the receiver wasn't registered, so update the Time
+@@ -238,6 +245,7 @@ public class Clock extends TextView implements
+         if (mAttached) {
+             mBroadcastDispatcher.unregisterReceiver(mIntentReceiver);
+             mAttached = false;
++            stopPrismTraffic();
+             mContext.getContentResolver().unregisterContentObserver(mContentObserver);
+             Dependency.get(TunerService.class).removeTunable(this);
+             mUserTracker.removeCallback(mUserChangedCallback);
+@@ -280,17 +288,80 @@ public class Clock extends TextView implements
+         }
+     };
+ 
++    private int mPrismClock;
++    private int mPrismGeneration;
++    private long mPrismBytes = -1, mPrismTime;
++    private String mPrismRate = "";
++    private final Runnable mPrismSample = this::samplePrismTraffic;
++
++    private void readPrismClock() {
++        mPrismClock = android.provider.Settings.Secure.getIntForUser(
++                getContext().getContentResolver(), Centre.CLOCK, 0, mCurrentUserId);
++        stopPrismTraffic();
++        if (mPrismClock == 3 && mAttached && isShown()) post(mPrismSample);
++    }
++
++    @Override public void onVisibilityAggregated(boolean visible) {
++        super.onVisibilityAggregated(visible);
++        if (mPrismClock != 3) return;
++        stopPrismTraffic();
++        if (visible && mAttached) {
++            updateClock(true);
++            post(mPrismSample);
++        }
++    }
++
++    private void stopPrismTraffic() {
++        mPrismGeneration++;
++        removeCallbacks(mPrismSample);
++        mPrismBytes = -1;
++        mPrismRate = "";
++    }
++
++    private void samplePrismTraffic() {
++        if (!mAttached || !isShown() || getWindowVisibility() != VISIBLE) return;
++        int generation = mPrismGeneration;
++        Dependency.get(Dependency.TIME_TICK_HANDLER).post(() -> {
++            long rx = android.net.TrafficStats.getTotalRxBytes();
++            long tx = android.net.TrafficStats.getTotalTxBytes();
++            long bytes = rx < 0 || tx < 0 ? -1 : rx + tx;
++            long now = SystemClock.elapsedRealtime();
++            getContext().getMainExecutor().execute(() -> {
++                if (!mAttached || generation != mPrismGeneration) return;
++                long rate = Centre.bytesPerSecond(mPrismBytes, bytes, now - mPrismTime);
++                mPrismBytes = bytes;
++                mPrismTime = now;
++                mPrismRate = rate < 1000 ? "" : rate < 1000000
++                        ? (rate / 1000) + " kB/s"
++                        : String.format(java.util.Locale.getDefault(), "%.1f MB/s", rate / 1e6);
++                updateClock();
++                postDelayed(mPrismSample, 3000);
++            });
++        });
++    }
++
+     final void updateClock(boolean forceTextUpdate) {
+         if (mDemoMode || mCalendar == null) return;
+         mCalendar.setTimeInMillis(System.currentTimeMillis());
+         CharSequence smallTime = getSmallTime();
++        String suffix = "";
++        if (mPrismClock == 1 || mPrismClock == 2) {
++            String pattern = DateFormat.getBestDateTimePattern(
++                    getResources().getConfiguration().getLocales().get(0),
++                    mPrismClock == 1 ? "EEE" : "MMMd");
++            suffix = DateFormat.format(pattern, mCalendar).toString();
++        } else if (mPrismClock == 3) {
++            suffix = mPrismRate;
++        }
++        if (!suffix.isEmpty()) smallTime = TextUtils.concat(smallTime, "  ", suffix);
+         // Setting text actually triggers a layout pass (because the text view is set to
+         // wrap_content width and TextView always relayouts for this). Avoid needless
+         // relayout if the text didn't actually change.
+         if (forceTextUpdate || !TextUtils.equals(smallTime, getText())) {
+             setText(smallTime);
+         }
+-        setContentDescription(mContentDescriptionFormat.format(mCalendar.getTime()));
++        String spoken = mContentDescriptionFormat.format(mCalendar.getTime());
++        setContentDescription(suffix.isEmpty() ? spoken : spoken + ", " + suffix);
+     }
+ 
+     final void updateClock() {
 diff --git a/packages/SystemUI/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinder.kt b/packages/SystemUI/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinder.kt
 index afc71ab220a0d563d5f8fe08eaf24f226fe748ea..52ed47a8ffebef5e451d82be7187824ea1b2d82e 100644
 --- a/packages/SystemUI/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinder.kt
@@ -262,10 +429,10 @@ index afc71ab220a0d563d5f8fe08eaf24f226fe748ea..52ed47a8ffebef5e451d82be7187824e
              .conflate()
              .onEach {
 diff --git a/packages/SystemUI/tests/utils/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModelKosmos.kt b/packages/SystemUI/tests/utils/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModelKosmos.kt
-index 6e1f96db7d55822a9bd7d0b493cc42d29670316a..7bf25a25a77471e919af8e9e1ae4fc21a18aea59 100644
+index 6e1f96db7d55822a9bd7d0b493cc42d29670316a..18441c736a9c0514de88b79349d0f1c1ce81cb35 100644
 --- a/packages/SystemUI/tests/utils/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModelKosmos.kt
 +++ b/packages/SystemUI/tests/utils/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModelKosmos.kt
-@@ -16,6 +16,7 @@
+@@ -16,9 +16,11 @@
  
  package com.android.systemui.qs.ui.viewmodel
  
@@ -273,11 +440,16 @@ index 6e1f96db7d55822a9bd7d0b493cc42d29670316a..7bf25a25a77471e919af8e9e1ae4fc21
  import com.android.systemui.brightness.ui.viewmodel.brightnessSliderViewModelFactory
  import com.android.systemui.display.domain.interactor.shadeDisplayTypeRepository
  import com.android.systemui.kosmos.Kosmos
-@@ -43,6 +44,7 @@ val Kosmos.quickSettingsContainerViewModelFactory by
++import com.android.systemui.settings.fakeUserTracker
+ import com.android.systemui.media.controls.domain.pipeline.interactor.mediaCarouselInteractor
+ import com.android.systemui.media.remedia.ui.viewmodel.factory.mediaViewModelFactory
+ import com.android.systemui.qs.panels.ui.viewmodel.detailsViewModel
+@@ -43,6 +45,8 @@ val Kosmos.quickSettingsContainerViewModelFactory by
                      mediaCarouselInteractor = mediaCarouselInteractor,
                      mediaViewModelFactory = mediaViewModelFactory,
                      mediaInRowInLandscapeViewModelFactory = mediaInRowInLandscapeViewModelFactory,
 +                    prismSettings = secureSettingsRepository,
++                    prismUsers = fakeUserTracker,
                      shadeDisplayTypeRepository = shadeDisplayTypeRepository,
                  )
              }

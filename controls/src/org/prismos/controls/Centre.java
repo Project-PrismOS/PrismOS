@@ -4,6 +4,14 @@ package org.prismos.controls;
 public final class Centre {
     private Centre() {}
     public static final String LAYOUT = "prism_centre_layout";
+    public static final String CLOCK = "prism_status_clock";
+
+    /** Ignore unavailable, stale or reset device counters. Rates are decimal bytes/s. */
+    public static long bytesPerSecond(long before, long now, long elapsedMs) {
+        if (before < 0 || now < before || elapsedMs < 1000 || elapsedMs > 15000) return 0;
+        return Math.round((now - before) * (1000.0 / elapsedMs));
+    }
+
     public static final String SHAPE = "prism_centre_tile_shape";
     public static final String VOLUME = "prism_volume_motion";
     public static final int LIGHT = 0, TILES = 1, MEDIA = 2;

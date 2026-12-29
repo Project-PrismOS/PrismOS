@@ -24,6 +24,11 @@ public final class ControlsTest {
                 assert size == 0 || (pages - 1) * columns * 4 < size;
             }
         }
+        assert Centre.bytesPerSecond(-1, 20, 3000) == 0;
+        assert Centre.bytesPerSecond(100, 1, 3000) == 0;
+        assert Centre.bytesPerSecond(1, 9001, 3000) == 3000;
+        assert Centre.bytesPerSecond(1, 9001, 0) == 0;
+        assert Centre.bytesPerSecond(1, 9001, 16000) == 0;
         var files = Shelf.read("first\nsecond\nfirst\n\n");
         assert files.equals(Arrays.asList("first", "second"));
         assert !Shelf.add(files, "invalid\nuri");
