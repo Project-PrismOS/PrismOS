@@ -29,6 +29,10 @@ public final class ControlsTest {
         assert Centre.bytesPerSecond(1, 9001, 3000) == 3000;
         assert Centre.bytesPerSecond(1, 9001, 0) == 0;
         assert Centre.bytesPerSecond(1, 9001, 16000) == 0;
+        assert Arrays.equals(org.prismos.controls.GameRates.limits(59.94f, 90f, 119.88f),
+                new int[]{0, 30, 40, 45, 60, 90, 120});
+        assert Arrays.equals(org.prismos.controls.GameRates.limits(Float.NaN, 0f, 144f),
+                new int[]{0, 36, 48, 72, 144});
         var files = Shelf.read("first\nsecond\nfirst\n\n");
         assert files.equals(Arrays.asList("first", "second"));
         assert !Shelf.add(files, "invalid\nuri");

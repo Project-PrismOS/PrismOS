@@ -43,6 +43,11 @@ final class Dashboard {
                 .resolveActivity(p.getPackageManager());
         if (home != null) d.destination(R.string.home, R.string.home_info,
                 new Intent(Intent.ACTION_APPLICATION_PREFERENCES).setPackage(home.getPackageName()));
+        d.card(R.string.games, R.string.games_info, () -> p.startActivity(new Intent()
+                .setClassName(p, "org.prismos.studio.GameActivity")), R.string.game_hint,
+                R.string.game_cap, R.string.game_scale, R.string.game_battery);
+        d.destination(R.string.backup, R.string.backup_info, new Intent("com.android.settings.BACKUP_SETTINGS")
+                .setPackage("com.android.settings"));
         d.link(R.string.notify, R.string.notify_info, Settings.ACTION_ALL_APPS_NOTIFICATION_SETTINGS);
         d.link(R.string.display, R.string.display_info, Settings.ACTION_DISPLAY_SETTINGS);
         d.card(R.string.credits, R.string.thanks,

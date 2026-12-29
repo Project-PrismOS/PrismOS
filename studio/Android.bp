@@ -2,7 +2,7 @@ android_app {
     name: "PrismStudio",
     srcs: ["src/**/*.java"],
     static_libs: ["PrismGlass", "PrismControls"],
-    sdk_version: "current",
+    sdk_version: "system_current",
     certificate: "platform",
     system_ext_specific: true,
     min_sdk_version: "33",
