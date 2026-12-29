@@ -81,6 +81,7 @@ for patch in (systemui, motion):
     require('"PrismControls"' in patch, "Missing shared controls dependency")
 studio_dir = root / "studio/src/org/prismos/studio"
 for key, file in [("prism_app_levels", "AppVolumeActivity"), ("prism_charge_ripple", "StudioActivity"),
+                  ("prism_screen_reveal", "StudioActivity"),
                   ("prism_charge_details", "StudioActivity"), ("prism_edge_light", "StudioActivity"),
                   ("prism_aod_face", "StudioActivity"), ("prism_screenshot_mute", "CentrePage")]:
     require(key in systemui and key in (studio_dir / (file + ".java")).read_text(),

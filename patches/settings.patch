@@ -50,7 +50,7 @@ index e3c45481d70667cb3618ca71d4fce9c4836a0f41..8b1dd83cb48fc92a4c421cfe49afad16
      <bool name="config_privatespace_account_login_enabled">false</bool>
 diff --git a/res/values/prism.xml b/res/values/prism.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..6294cfc5a0a203584e3aceb69695b83c1a38db3e
+index 0000000000000000000000000000000000000000..bd67c25a30f284fd26d7d573f14548dbcf59121b
 --- /dev/null
 +++ b/res/values/prism.xml
 @@ -0,0 +1,24 @@
@@ -72,7 +72,7 @@ index 0000000000000000000000000000000000000000..6294cfc5a0a203584e3aceb69695b83c
 +    <string name="prism_find_drawer">App drawer and folders</string>
 +    <string name="prism_find_drawer_terms">widget stack, rename app, favorites, Super Icon, grouped, paged</string>
 +    <string name="prism_find_lock">Lock screen clock</string>
-+    <string name="prism_find_lock_terms">clock style, lock screen, weight, width, roundness, slanted, always-on clock, wired charging animation, edge lighting, charging information, battery temperature</string>
++    <string name="prism_find_lock_terms">clock style, lock screen, weight, width, roundness, slanted, always-on clock, wired charging animation, edge lighting, screen-off animation, charging information, battery temperature</string>
 +    <string name="prism_find_audio">Per-app volume</string>
 +    <string name="prism_find_audio_terms">media volume, game sound, app mixer</string>
 +    <string name="prism_find_edge" translatable="false">EdgeGo</string>
