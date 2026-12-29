@@ -8,7 +8,7 @@
 | 2 Premium UI | Glass preview, About phone and dock backgrounds, QS panel order, tile corners, status clock, traffic meter, volume springs, three QS media layouts and Prism Island chip styles | Full shade layouts, notifications, expanded live activities and volume panel design |
 | 3 Lock screen | Three font presets for the built-in variable clock with native lock settings and wired charging ripples | Depth, parallax, additional clocks, widgets, AOD, lighting and animations |
 | 4 Launcher | Motion, portrait Recents, folder grids, 2 × 2 and 3 × 3 home folders with app shortcuts, 2 × 2 Super Icons, alphabetical list, grouped and paged personal drawers, home widget stacks, drawer favorites, folder motion, folder glass, drag protection and one-app folders | Gesture tests, widget restore and rotation tests, visual review |
-| 5 Gaming | Prism GameSpace with system game modes, optional render scale, frame caps and status bar game FPS | Full-screen metrics, driver selection, thermal controls, HAL checks and performance tests |
+| 5 Gaming | Stock LineageOS behavior | Custom gaming features dropped by request |
 | 6 Utilities | Studio route to the installed system backup settings, upstream Seedvault reference | Validate backup, app lock, weather, phone icons, power menu and build variants |
 | 7 Xiaomi apps | Deferred | Successful baseline boot, authorized packages and rights review first |
 | 8 Infinity X | Source manifest identified | Verify each of the 35 selections, including exclusions and preferred donors |
@@ -24,7 +24,7 @@
 | 18 Prism Motion | Icon and widget opening duration and easing, fallback close duration, return springs, presets and interactive previews | Geometry, gesture and interruption tests, timing on hardware |
 | 19 Brand | Approved monochrome reference | Vector master, asset clearance and remaining brand surfaces |
 | 20 Boot | Five-layer logo entrance, repeating light sweep and product hook | Display scaling, boot handoff, frame pacing and memory testing |
-| 21 Prism Studio | Searchable adaptive dashboard, installed app shortcuts, material, Control Centre, motion and Recents previews with resets, category icons and nine Settings search destinations | Search and navigation tests, remaining categories and layout review |
+| 21 Prism Studio | Searchable adaptive dashboard, installed app shortcuts, material, Control Centre, motion and Recents previews with resets, category icons and eight Settings search destinations | Search and navigation tests, remaining categories and layout review |
 | 22 Settings | Three homepage routes, row typography, theme spacing, About phone mark and device model | Complete secondary screens, alternate metadata routes and visual review |
 | 23 Credits | Logo and two current upstream projects | Confirm founder display name and audit actual donors before release |
 | 24 Design review | Pending | Compare reference images with device captures and review code and assets |
@@ -40,7 +40,7 @@ These stages group the outstanding items in the table. Source checks cover only 
 | 6 · Multitasking and launcher | EdgeGo gesture tests, file transfer tests, task restore, clone and per-app audio checks, widget compatibility and drawer gesture tests |
 | 7 · System UI | Notification shade, full panel layouts, media testing, volume controls, expanded live activities, status icons and remaining glass integration |
 | 8 · Lock screen | Clock and charging verification, wallpaper depth, widgets, lighting and always-on display |
-| 9 · Apps and utilities | Game mode verification, gaming overlays, utilities, backup, phone and contacts, donor reviews and authorized app integration after baseline boot |
+| 9 · Apps and utilities | Utilities, backup, phone and contacts, donor reviews and authorized app integration after baseline boot |
 | 10 · Setup and design | Provisioning, Settings and Studio coverage, search tests, credits, branding and motion review |
 | 11 · Device validation | Boot and regression testing, accessibility, performance, security, OTA and release checks |
 
@@ -81,8 +81,7 @@ Test portrait paging in both layout directions. Check the running task, dismiss,
 * In **Settings → Apps → Cloned apps**, the initial allowlist includes WhatsApp, Telegram, Instagram, Facebook and Messenger. No third-party APKs are included. The platform controls profile creation and removal. Check clone badges, notifications, isolation, reboot and deleting a clone without losing the original. Verify behavior on a restricted user and with device policy.
 * In **Control Centre**, try weekday, date and device traffic. Check cutout clearance, notification icons, seconds, screen-off and changing the active user. The rate measures aggregate receive and transmit bytes, sampled every three seconds while the clock is visible. Verify **Prism Glass → Control Centre** with Battery Saver and high contrast.
 * In **Lock screen**, try Bold round, Light wide and Slanted with the default variable clock. Check both sizes, a non-default clock, AOD, a user switch and restoration of the original picker style. Font support depends on the build.
-* In **Prism GameSpace**, check a supported personal game and the empty state. Verify available modes and custom limits against the game service. Return to Standard. An FPS cap is a request to throttle frames. Measure actual frame timing separately.
-* Search Android Settings for Prism Studio, Prism Glass, Fluid motion, Control Centre, Recent apps, App drawer and folders, Lock screen clock, Per-app volume and Prism GameSpace. Check the target, rotation and Back for each. Verify **Backup and restore** resolves the installed provider.
+* Search Android Settings for Prism Studio, Prism Glass, Fluid motion, Control Centre, Recent apps, App drawer and folders, Lock screen clock and Per-app volume. Check the target, rotation and Back for each. Verify **Backup and restore** resolves the installed provider.
 * After setup, run `python3 tools/device-check` from a host with an authorized ADB device. See [verification](verification.md). A passing smoke test leaves the rest of the release checklist open.
 
 ## Additional device acceptance checks
@@ -91,4 +90,3 @@ Test portrait paging in both layout directions. Check the running task, dismiss,
 * In **Per-app volume**, test a player at 30%, a second app at 100% and Reset. Test mute, a route change and interruptions from a call or alarm. The gain applies to compatible media and game players. The audio focus policy still determines concurrent playback. Shared UIDs are skipped.
 * In **Control Centre**, compare Default, Two rows and Compact while playing music. Check **Prism Island** with an ongoing activity. It styles existing chips. Verify tap actions, privacy indicators, narrow screens and accessibility.
 * For **Wired charging animation**, test the port pulse, center wave and Off while locked and unlocked. Check rotation, disabled animations, Battery Saver, wireless charging and a loose cable.
-* Choose **Status bar clock → Game FPS**. Check a personal game with the status bar visible, then return Home. Compare the task counter with a frame trace. An immersive game hides the status bar. The counter must stop on a user switch or hidden clock.

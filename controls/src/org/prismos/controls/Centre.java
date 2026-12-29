@@ -28,10 +28,6 @@ public final class Centre {
         return ORDER[style >= 0 && style < ORDER.length ? style : 0].clone();
     }
 
-    public static String fps(float value) {
-        return Float.isFinite(value) && value >= 0f ? Math.round(value) + " fps" : "";
-    }
-
     public static boolean sliderBelow(int style) { return style == 1 || style == 3; }
     public static boolean mediaFirst(int style) { return style == 2; }
     public static int cornerDp(int shape) {

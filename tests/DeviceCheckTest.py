@@ -14,9 +14,8 @@ data = {
     "settings --user 10 get secure user_setup_complete": "1",
     f"pm path --user 10 {studio}": "package:/system_ext/app/PrismStudio/PrismStudio.apk",
     f"dumpsys package {studio}": "android.permission.WRITE_SECURE_SETTINGS: granted=true\n"
-        "android.permission.MANAGE_GAME_MODE: granted=true\nprivate-data",
+        "private-data",
     f"{resolve} -a android.intent.action.MAIN -c android.intent.category.HOME": "test.launcher/.Home",
-    "dumpsys package com.android.systemui": "android.permission.ACCESS_FPS_COUNTER: granted=true",
     "pidof com.android.systemui": "458",
     "pidof system_server": "900",
 }
@@ -34,7 +33,6 @@ def run(change=None, during=None):
 
 
 assert run()
-assert not run({"dumpsys package com.android.systemui": "android.permission.ACCESS_FPS_COUNTER: granted=false"})
 assert not run({"getenforce": "Permissive"})
 assert not run({"getprop sys.boot_completed": "0"})
 assert not run({f"dumpsys package {studio}": ""})

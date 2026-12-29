@@ -143,10 +143,9 @@
     <string name="glass_panel">Control Centre · Quick Settings</string>
     <string name="clock_extra">Status bar clock</string>
     <string name="network_rate">Network speed</string>
-    <string name="clock_hint">Network speed shows total device traffic beside the time. It hides below 1 kB/s. Game FPS uses Android’s frame counter while a game and the status bar are visible. Choose Time only if space is limited.</string>
+    <string name="clock_hint">Network speed shows total device traffic beside the time. It hides below 1 kB/s. Choose Time only if space is limited.</string>
     <string-array name="clock_modes">
         <item>Time only</item><item>Time and weekday</item><item>Time and date</item><item>@string/network_rate</item>
-        <item>Game FPS</item>
     </string-array>
     <string name="lock_screen">Lock screen</string>
     <string name="lock_info">Clock style and lock screen settings</string>
@@ -156,20 +155,6 @@
     <string-array name="lock_styles">
         <item>System</item><item>Bold round</item><item>Light wide</item><item>Slanted</item>
     </string-array>
-    <string name="games">Prism GameSpace</string>
-    <string name="games_info">Choose a mode for each game</string>
-    <string name="game_hint">Only supported game modes appear here. Custom mode can offer resolution and frame limits. Restart the game after a change. A limit cannot increase frame rate.</string>
-    <string name="loading_games">Checking installed games…</string>
-    <string name="no_games">No supported games in this profile.</string>
-    <string name="game_unavailable">Game controls are unavailable for this selection.</string>
-    <string name="game_choose">Choose mode</string>
-    <string name="game_standard">Standard</string>
-    <string name="game_performance">Performance</string>
-    <string name="game_battery">Battery saver</string>
-    <string name="game_custom">Custom</string>
-    <string name="game_scale">Render resolution</string>
-    <string name="game_cap">Frame rate limit</string>
-    <string name="game_none">No limit</string>
     <string name="backup">Backup and restore</string>
     <string name="backup_info">Manage your system backup provider and data</string>
     <item type="id" name="studio_search" />

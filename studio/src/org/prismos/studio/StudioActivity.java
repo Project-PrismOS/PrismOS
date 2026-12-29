@@ -43,7 +43,6 @@ public final class StudioActivity extends Page {
             case "org.prismos.studio.SHOW_DRAWER" -> 5;
             case "org.prismos.studio.SHOW_LOCK" -> 6;
             case "org.prismos.studio.SHOW_AUDIO" -> 7;
-            case "org.prismos.studio.SHOW_GAMES" -> 8;
             default -> 0;
         };
     }
@@ -61,10 +60,9 @@ public final class StudioActivity extends Page {
     void showLock() { show(6); }
 
     private void show(int page) {
-        if (page == 7 || page == 8) {
+        if (page == 7) {
             show(0);
-            if (page == 7) startActivity(new android.content.Intent(this, AppVolumeActivity.class));
-            else startActivity(new android.content.Intent().setClassName(this, "org.prismos.studio.GameActivity"));
+            startActivity(new android.content.Intent(this, AppVolumeActivity.class));
             return;
         }
         screen = page;

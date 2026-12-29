@@ -30,10 +30,7 @@ def check(shell, wait, interval):
     record("Setup completed", shell(f"settings --user {user} get secure user_setup_complete") == "1")
     record("Studio installed", shell(f"pm path --user {user} {STUDIO}").startswith("package:"))
     pkg = shell(f"dumpsys package {STUDIO}")
-    for grant in ("WRITE_SECURE_SETTINGS", "MANAGE_GAME_MODE"):
-        record("Studio " + grant, "android.permission." + grant + ": granted=true" in pkg)
-    system_ui = shell("dumpsys package com.android.systemui")
-    record("Game FPS permission", "android.permission.ACCESS_FPS_COUNTER: granted=true" in system_ui)
+    record("Studio WRITE_SECURE_SETTINGS", "android.permission.WRITE_SECURE_SETTINGS: granted=true" in pkg)
     resolve = f"cmd package resolve-activity --brief --user {user}"
     for activity in ("StudioActivity", "CreditsActivity"):
         result = shell(f"{resolve} -n {STUDIO}/.{activity}")

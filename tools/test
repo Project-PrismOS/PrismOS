@@ -34,15 +34,6 @@ if [ "$#" -gt 0 ]; then
         --java "$tmp/java" --extra-packages org.prismos.glass --min-sdk-version 33 \
         --target-sdk-version 37 "$tmp/studio.zip" "$tmp/glass.zip"
     find glass/src studio/src controls/src welcome/src "$tmp/java" -name '*.java' > "$tmp/sources"
-    system=${2:-$1}
-    if ! javap -classpath "$system" android.app.GameModeInfo >/dev/null 2>&1; then
-        if [ "$#" -gt 1 ]; then echo 'Missing GameModeInfo in system SDK' >&2; exit 1; fi
-        grep -v '/GameActivity.java$' "$tmp/sources" > "$tmp/public"
-        mv "$tmp/public" "$tmp/sources"
-        echo 'GameSpace skipped. Supply prebuilts/sdk/current/system/android.jar as the second argument.'
-    else
-        echo 'Including GameSpace with Android system APIs'
-    fi
-    javac --release 17 -cp "$system:$1" -d "$tmp/classes" @"$tmp/sources"
+    javac --release 17 -cp "$api" -d "$tmp/classes" @"$tmp/sources"
     echo 'Glass and Studio resources and Java passed'
 fi

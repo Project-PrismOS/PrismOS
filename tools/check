@@ -82,9 +82,6 @@ studio_dir = root / "studio/src/org/prismos/studio"
 for key, file in [("prism_app_levels", "AppVolumeActivity"), ("prism_charge_ripple", "StudioActivity")]:
     require(key in systemui and key in (studio_dir / (file + ".java")).read_text(),
             "Disconnected Studio setting " + key)
-require("android.permission.ACCESS_FPS_COUNTER" in systemui
-        and ".registerTaskFpsCallback(" in systemui and ".unregisterTaskFpsCallback(" in systemui,
-        "Missing game FPS service integration")
 require(".prism.minimized" in motion
         and ".prism.minimized" in (studio_dir / "EdgeActivity.java").read_text()
         and "enforceCallingPermission" in motion and "getCallingPackage()" in motion,
@@ -92,14 +89,14 @@ require(".prism.minimized" in motion
 routes = (root / "patches/settings.patch").read_text()
 indexed = set(re.findall(r'addPrismResult\(context, rawList, "([A-Z]+)"', routes))
 handled = set(re.findall(r'case "org.prismos.studio.SHOW_([A-Z]+)"', studio))
-require(indexed == handled and len(indexed) == 9, "Settings search destinations disagree")
+require(indexed == handled and len(indexed) == 8, "Settings search destinations disagree")
 manifest = ET.parse(root / "studio/AndroidManifest.xml")
 android = "{http://schemas.android.com/apk/res/android}"
 activities = {tag.get(android + "name"): tag for tag in manifest.iter("activity")}
 for activity in (".StudioActivity", ".CreditsActivity"):
     require(activity in activities and "org.prismos.studio" + activity in routes,
             "Missing Settings route " + activity)
-for private in (".EdgeActivity", ".GameActivity", ".AppVolumeActivity"):
+for private in (".EdgeActivity", ".AppVolumeActivity"):
     require(activities[private].get(android + "exported") == "false", "Expected private " + private)
 tile = next(tag for tag in manifest.iter("service") if tag.get(android + "name") == ".EdgeTile")
 require(tile.get(android + "permission") == "android.permission.BIND_QUICK_SETTINGS_TILE"

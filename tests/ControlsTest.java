@@ -29,16 +29,9 @@ public final class ControlsTest {
         assert Centre.bytesPerSecond(1, 9001, 3000) == 3000;
         assert Centre.bytesPerSecond(1, 9001, 0) == 0;
         assert Centre.bytesPerSecond(1, 9001, 16000) == 0;
-        assert Arrays.equals(org.prismos.controls.GameRates.limits(59.94f, 90f, 119.88f),
-                new int[]{0, 30, 40, 45, 60, 90, 120});
-        assert Arrays.equals(org.prismos.controls.GameRates.limits(Float.NaN, 0f, 144f),
-                new int[]{0, 36, 48, 72, 144});
         assert org.prismos.controls.Search.matches("volume clock network speed", "speed  network");
         assert !org.prismos.controls.Search.matches("glass on folders", "glass dock");
         assert org.prismos.controls.Search.matches("app drawer", "");
-        assert Centre.fps(59.94f).equals("60 fps");
-        assert Centre.fps(0f).equals("0 fps");
-        assert Centre.fps(-1f).isEmpty() && Centre.fps(Float.NaN).isEmpty();
         var parked = Shelf.read("");
         for (int i = 0; i < 20; i++) Shelf.park(parked, i, "pkg");
         assert parked.size() == Shelf.LIMIT && parked.get(0).equals("19:pkg");

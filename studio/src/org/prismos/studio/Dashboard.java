@@ -45,9 +45,6 @@ final class Dashboard {
                 new Intent(Intent.ACTION_APPLICATION_PREFERENCES).setPackage(home.getPackageName()));
         d.card(R.string.app_volume, R.string.app_volume_summary,
                 () -> p.startActivity(new Intent(p, AppVolumeActivity.class)), R.string.volume_hint);
-        d.card(R.string.games, R.string.games_info, () -> p.startActivity(new Intent()
-                .setClassName(p, "org.prismos.studio.GameActivity")), R.string.game_hint,
-                R.string.game_cap, R.string.game_scale, R.string.game_battery);
         d.destination(R.string.backup, R.string.backup_info, new Intent("com.android.settings.BACKUP_SETTINGS")
                 .setPackage("com.android.settings"));
         d.link(R.string.notify, R.string.notify_info, Settings.ACTION_ALL_APPS_NOTIFICATION_SETTINGS);
@@ -109,7 +106,6 @@ final class Dashboard {
         if (title == R.string.wallpaper) return R.drawable.studio_wallpaper;
         if (title == R.string.home) return R.drawable.studio_home;
         if (title == R.string.app_volume) return R.drawable.studio_app_volume;
-        if (title == R.string.games) return R.drawable.studio_games;
         if (title == R.string.backup) return R.drawable.studio_backup;
         if (title == R.string.notify) return R.drawable.studio_notify;
         if (title == R.string.display) return R.drawable.studio_display;
