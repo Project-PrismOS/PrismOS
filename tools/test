@@ -16,7 +16,9 @@ if [ "$#" -gt 0 ]; then
     root=$PWD
     (
         cd "$tmp"
+        # Include the Launcher settings header and icons in the resource link check.
         git apply --include=res/values/prism_home.xml --include=res/xml/prism_stack.xml \
+            --include=res/layout/prism_home_header.xml --include="res/drawable/prism_home_*.xml" \
             --include=res/layout/prism_stack.xml --include=src/com/android/launcher3/widget/PrismStack.java \
             "$root/patches/launcher.patch"
         echo '<manifest package="com.android.launcher3"><application/></manifest>' > AndroidManifest.xml
