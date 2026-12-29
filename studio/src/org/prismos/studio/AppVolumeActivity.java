@@ -7,7 +7,6 @@ import android.os.Process;
 import android.provider.Settings;
 import android.widget.Toast;
 
-import java.text.Collator;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.TreeMap;
@@ -17,13 +16,15 @@ import java.util.concurrent.ExecutorService;
 /** Store only non-default gains for personal launchable packages. */
 public final class AppVolumeActivity extends Page {
     private static final String KEY = "prism_app_levels";
+    private boolean controls;
     private final Map<String, Integer> levels = new TreeMap<>();
     private final Map<String, String> apps = new HashMap<>();
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        heading(R.string.app_volume, this::finish);
+        controls = getIntent().getBooleanExtra("show_app_controls", false);
+        heading(controls ? R.string.app_controls : R.string.app_volume, this::finish);
         String value = Settings.Secure.getString(getContentResolver(), KEY);
         if (value != null) for (String pair : value.split(";")) {
             int pos = pair.indexOf('=');
@@ -35,9 +36,15 @@ public final class AppVolumeActivity extends Page {
         }
         worker.execute(() -> {
             Map<String, String> labels = new HashMap<>();
-            for (var info : getSystemService(LauncherApps.class)
-                    .getActivityList(null, Process.myUserHandle())) {
-                labels.putIfAbsent(info.getApplicationInfo().packageName, info.getLabel().toString());
+            try {
+                for (var info : getSystemService(LauncherApps.class)
+                        .getActivityList(null, Process.myUserHandle())) {
+                    String pkg = info.getApplicationInfo().packageName;
+                    CharSequence label = info.getLabel();
+                    labels.putIfAbsent(pkg, label == null ? pkg : label.toString());
+                }
+            } catch (SecurityException unavailable) {
+                labels.clear();
             }
             runOnUiThread(() -> {
                 if (isDestroyed() || isFinishing()) return;
@@ -48,18 +55,14 @@ public final class AppVolumeActivity extends Page {
     }
 
     private void render() {
-        heading(R.string.app_volume, this::finish);
+        heading(controls ? R.string.app_controls : R.string.app_volume, this::finish);
         var header = group();
-        header.addView(label(getText(R.string.volume_hint), 14, secondary));
-        if (!apps.isEmpty()) header.addView(action(R.string.choose_audio_app, () -> {
-            Collator sort = Collator.getInstance();
-            String[] packages = apps.keySet().stream()
-                    .sorted((a, b) -> sort.compare(apps.get(a), apps.get(b))).toArray(String[]::new);
-            String[] names = new String[packages.length];
-            for (int i = 0; i < names.length; i++) names[i] = apps.get(packages[i]);
-            new AlertDialog.Builder(this).setTitle(R.string.choose_audio_app)
-                    .setItems(names, (dialog, index) -> edit(packages[index])).show();
-        }));
+        header.addView(label(getText(controls ? R.string.app_controls_help : R.string.volume_hint),
+                14, secondary));
+        if (apps.isEmpty()) header.addView(label(getText(R.string.no_personal_apps), 14, secondary));
+        else header.addView(action(R.string.choose_audio_app, () ->
+                AppControls.choose(this, apps, this::select)));
+        if (controls) return;
         for (String pkg : levels.keySet()) {
             var box = group();
             var button = action(R.string.app_volume, () -> edit(pkg));
@@ -68,6 +71,11 @@ public final class AppVolumeActivity extends Page {
             box.addView(label(pkg, 13, secondary));
         }
         if (!levels.isEmpty()) body.addView(action(R.string.reset, () -> save(new TreeMap<>())));
+    }
+
+    private void select(String pkg) {
+        if (controls) AppControls.open(this, apps.get(pkg), pkg, () -> edit(pkg));
+        else edit(pkg);
     }
 
     private void edit(String pkg) {

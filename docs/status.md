@@ -9,7 +9,7 @@
 | 3 Lock screen | Three presets and a four-axis editor with a live clock sample, thin and condensed always-on styles, charging ripples, battery readings, notification edge lighting and sleep reveal choices | Depth, parallax, additional clocks, widgets, AOD, notification pulse and sleep transition tests |
 | 4 Launcher | Motion, portrait Recents, folder grids, 2 × 2 and 3 × 3 home folders with app shortcuts, 2 × 2 Super Icons, alphabetical list, grouped and paged personal drawers, home widget stacks, resizable Prism Clock, personal app labels, drawer favorites, folder motion, folder glass, drag protection and one-app folders | Gesture tests, widget restore and rotation tests, visual review |
 | 5 Gaming | Stock LineageOS behavior | Custom gaming features dropped by request |
-| 6 Utilities | Studio routes to system backup and Lineage power menu, button and status bar settings | Validate backup, app lock, weather, phone icons, power menu and build variants |
+| 6 Utilities | Searchable personal app controls for background activity, data, alerts, links and volume. Studio routes to system backup and Lineage power menu, button and status bar settings | Validate backup, app lock, weather, phone icons, power menu and build variants |
 | 7 Xiaomi apps | Deferred | Successful baseline boot, authorized packages and rights review first |
 | 8 Infinity X | Source manifest identified | Verify each of the 35 selections, including exclusions and preferred donors |
 | 9 PenguinOS | Framework branch identified | Verify the 16 selections, dependencies, licences and shader behavior |
@@ -24,7 +24,7 @@
 | 18 Prism Motion | Icon and widget opening duration and easing, fallback close duration, return springs, presets and interactive previews | Geometry, gesture and interruption tests, timing on hardware |
 | 19 Brand | Approved monochrome reference | Vector master, asset clearance and remaining brand surfaces |
 | 20 Boot | Five-layer logo entrance, repeating light sweep and product hook | Display scaling, boot handoff, frame pacing and memory testing |
-| 21 Prism Studio | Searchable adaptive dashboard, installed app shortcuts, material, Control Centre, motion and Recents previews with resets, category icons and nine Settings search destinations | Search and navigation tests, remaining categories and layout review |
+| 21 Prism Studio | Searchable adaptive dashboard, installed app shortcuts, material, Control Centre, motion and Recents previews with resets, category icons and ten Settings search destinations | Search and navigation tests, remaining categories and layout review |
 | 22 Settings | Three homepage routes, row typography, theme spacing, About phone model, storage usage, processor, memory, battery, display and an optional updater link | Complete secondary screens, alternate metadata routes and visual review |
 | 23 Credits | Logo, project list, GitHub and optional founder and Telegram rows | Confirm founder display name and audit actual donors before release |
 | 24 Design review | Pending | Compare reference images with device captures and review code and assets |
@@ -83,6 +83,8 @@ Test portrait paging in both layout directions. Check the running task, dismiss,
 
 ## Device checks for the latest source
 
+* Open **App controls** from Studio and Settings search. Look up two apps with the same label by package name. Verify battery, data, alerts, links, volume and app info target the selected app. Test a missing handler, a removed app and a restricted user. Confirm work and private apps stay separate.
+
 * In **Lock screen**, compare the live clock sample with the selected face. The sample uses system fonts and may lack the roundness axis. Test all **Screen-off animation** choices on a device with light reveal support. Try power, face, fingerprint, tap wake, an interrupted sleep and Battery Saver. Check that the screen always clears on wake.
 
 * Open **Control Centre → Notification groups**. Compare two and three messages in a collapsed group with System, Layered and wallpaper color. Check expansion, dismiss, launch, keyguard, heads-up and Clear all. The extra layers use only existing spacing, so narrow gaps can make the effect subtle.
@@ -94,7 +96,7 @@ Test portrait paging in both layout directions. Check the running task, dismiss,
 * Try all six panel orders. Compare four and six Quick Settings columns in portrait, then check landscape, split panels, large text, a narrow display and Reset. Test **Screenshot sound** with system defaults, optional sound muted and a forced camera shutter policy. The forced sound takes priority.
 * In **Control Centre**, try weekday, date and device traffic. Check cutout clearance, notification icons, seconds, screen-off and changing the active user. The rate measures aggregate receive and transmit bytes, sampled every three seconds while the clock is visible. Verify **Prism Glass → Control Centre** with Battery Saver and high contrast.
 * In **Lock screen**, try Bold round, Light wide, Slanted and Custom with the default variable clock. Check both sizes, a non-default clock, AOD, a user switch and restoration of the original picker style. Try both ends of every slider and reset. On an always-on display test Thin and Condensed, including the transition to the lock screen and burn-in movement. Font support depends on the build.
-* Search Android Settings for Prism Studio, Prism Glass, Fluid motion, Control Centre, Recent apps, App drawer and folders, Lock screen clock, Per-app volume and EdgeGo. Check the target, rotation and Back for each. Verify **Backup and restore** resolves the installed provider. Check **Power menu** opens the Lineage action list or the available system fallback.
+* Search Android Settings for Prism Studio, Prism Glass, Fluid motion, Control Centre, Recent apps, App drawer and folders, Lock screen clock, App controls, Per-app volume and EdgeGo. Check the target, rotation and Back for each. Verify **Backup and restore** resolves the installed provider. Check **Power menu** opens the Lineage action list or the available system fallback.
 * After setup, run `python3 tools/device-check` from a host with an authorized ADB device. See [verification](verification.md). A passing smoke test leaves the rest of the release checklist open.
 
 ## Additional device acceptance checks

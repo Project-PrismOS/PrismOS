@@ -38,4 +38,14 @@
         <item>System</item><item>Lift</item><item>Center circle</item><item>Bottom circle</item>
     </string-array>
     <string name="clock_sample">Live preview using the system font. Clock fonts can vary by device.</string>
+    <string name="app_controls">App controls</string>
+    <string name="app_controls_info">Battery, background data, notifications and links</string>
+    <string name="app_controls_help">Choose a personal app to manage its volume or open its system settings. Available controls depend on the app and device.</string>
+    <string name="app_search">Search by app or package name</string>
+    <string name="no_personal_apps">No personal apps available</string>
+    <string name="app_battery">Battery usage and background activity</string>
+    <string name="app_data">Data usage and background data</string>
+    <string name="app_links">Open by default</string>
+    <string name="app_details">App info</string>
+    <string name="app_no_match">No matching apps</string>
 </resources>

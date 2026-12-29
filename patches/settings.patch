@@ -50,10 +50,10 @@ index e3c45481d70667cb3618ca71d4fce9c4836a0f41..8b1dd83cb48fc92a4c421cfe49afad16
      <bool name="config_privatespace_account_login_enabled">false</bool>
 diff --git a/res/values/prism.xml b/res/values/prism.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..bd67c25a30f284fd26d7d573f14548dbcf59121b
+index 0000000000000000000000000000000000000000..a2eb36694e81517b8afba6b1b0f80c7d7c30cb01
 --- /dev/null
 +++ b/res/values/prism.xml
-@@ -0,0 +1,24 @@
+@@ -0,0 +1,26 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="prism_studio_title" translatable="false">Prism Studio</string>
@@ -73,6 +73,8 @@ index 0000000000000000000000000000000000000000..bd67c25a30f284fd26d7d573f14548db
 +    <string name="prism_find_drawer_terms">widget stack, rename app, favorites, Super Icon, grouped, paged</string>
 +    <string name="prism_find_lock">Lock screen clock</string>
 +    <string name="prism_find_lock_terms">clock style, lock screen, weight, width, roundness, slanted, always-on clock, wired charging animation, edge lighting, screen-off animation, charging information, battery temperature</string>
++    <string name="prism_find_apps">App controls</string>
++    <string name="prism_find_apps_terms">background activity, battery usage, notifications, app info, background data, open by default</string>
 +    <string name="prism_find_audio">Per-app volume</string>
 +    <string name="prism_find_audio_terms">media volume, game sound, app mixer</string>
 +    <string name="prism_find_edge" translatable="false">EdgeGo</string>
@@ -230,10 +232,10 @@ index d134ceccd88d0a6f1c6d5acfd746f1b2d3c7a375..ce254567c24403dea77fa512554933b1
                  PROPERTY_CLONED_APPS_ENABLED, true)
                  && mContext.getResources().getBoolean(R.bool.config_cloned_apps_page_enabled)
 diff --git a/src/com/android/settings/search/SettingsSearchIndexablesProvider.java b/src/com/android/settings/search/SettingsSearchIndexablesProvider.java
-index 0e8da9568fd7f32fc264cc100dc0baf92452bd18..2b5f81218b3998110a8e2595189cfe29235f0980 100644
+index 0e8da9568fd7f32fc264cc100dc0baf92452bd18..7d03c4a8c6c1a803a040e5ebd892d7f8e6d98628 100644
 --- a/src/com/android/settings/search/SettingsSearchIndexablesProvider.java
 +++ b/src/com/android/settings/search/SettingsSearchIndexablesProvider.java
-@@ -387,9 +387,41 @@ public class SettingsSearchIndexablesProvider extends PreferenceSearchIndexables
+@@ -387,9 +387,43 @@ public class SettingsSearchIndexablesProvider extends PreferenceSearchIndexables
              rawList.addAll(providerRaws);
          }
  
@@ -251,6 +253,8 @@ index 0e8da9568fd7f32fc264cc100dc0baf92452bd18..2b5f81218b3998110a8e2595189cfe29
 +                R.string.prism_find_drawer_terms);
 +        addPrismResult(context, rawList, "LOCK", R.string.prism_find_lock,
 +                R.string.prism_find_lock_terms);
++        addPrismResult(context, rawList, "APPS", R.string.prism_find_apps,
++                R.string.prism_find_apps_terms);
 +        addPrismResult(context, rawList, "AUDIO", R.string.prism_find_audio,
 +                R.string.prism_find_audio_terms);
 +        addPrismResult(context, rawList, "EDGE", R.string.prism_find_edge,

@@ -40,6 +40,19 @@ def check(shell, wait, interval):
                           ("Backup settings", "com.android.settings.BACKUP_SETTINGS")):
         result = shell(f"{resolve} -a {action} -p com.android.settings")
         record(label, any(line.startswith("com.android.settings/") for line in result.splitlines()))
+    # Resolve only. Never start an activity or change restrictions on the user's behalf.
+    for label, action in (("App battery", "VIEW_ADVANCED_POWER_USAGE_DETAIL"),
+                          ("App data", "IGNORE_BACKGROUND_DATA_RESTRICTIONS_SETTINGS"),
+                          ("App links", "APP_OPEN_BY_DEFAULT_SETTINGS"),
+                          ("App info", "APPLICATION_DETAILS_SETTINGS"),
+                          ("App notifications", "APP_NOTIFICATION_SETTINGS")):
+        uri = "" if action == "APP_NOTIFICATION_SETTINGS" else " -d package:" + STUDIO
+        result = shell(f"{resolve} -a android.settings.{action}{uri} -p com.android.settings")
+        record(label, any(line.startswith("com.android.settings/") for line in result.splitlines()))
+    parts = "org.lineageos.lineageparts"
+    for label, action in (("Status bar", "STATUS_BAR_SETTINGS"), ("Buttons", "BUTTON_SETTINGS")):
+        result = shell(f"{resolve} -a {parts}.{action} -p {parts}")
+        record(label, any(line.startswith(parts + "/") for line in result.splitlines()))
     home = shell(f"{resolve} -a android.intent.action.MAIN -c android.intent.category.HOME")
     record("Home assigned", any("/" in line and "ResolverActivity" not in line
                                 for line in home.splitlines()))

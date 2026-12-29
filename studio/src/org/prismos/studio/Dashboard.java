@@ -46,6 +46,9 @@ final class Dashboard {
                 .resolveActivity(p.getPackageManager());
         if (home != null) d.destination(R.string.home, R.string.home_info,
                 new Intent(Intent.ACTION_APPLICATION_PREFERENCES).setPackage(home.getPackageName()));
+        d.card(R.string.app_controls, R.string.app_controls_info,
+                () -> p.startActivity(AppControls.intent(p)), R.string.app_data, R.string.app_links,
+                R.string.app_details, R.string.app_battery);
         d.card(R.string.app_volume, R.string.app_volume_summary,
                 () -> p.startActivity(new Intent(p, AppVolumeActivity.class)), R.string.volume_hint);
         d.destination(R.string.backup, R.string.backup_info, new Intent("com.android.settings.BACKUP_SETTINGS")
@@ -120,6 +123,7 @@ final class Dashboard {
         if (title == R.string.lock_screen) return R.drawable.studio_lock_screen;
         if (title == R.string.wallpaper) return R.drawable.studio_wallpaper;
         if (title == R.string.home) return R.drawable.studio_home;
+        if (title == R.string.app_controls) return R.drawable.studio_apps;
         if (title == R.string.app_volume) return R.drawable.studio_app_volume;
         if (title == R.string.system_bar) return R.drawable.studio_bar;
         if (title == R.string.system_buttons) return R.drawable.studio_keys;

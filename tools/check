@@ -103,7 +103,7 @@ require(modes is not None and len(modes) == 4 and "prismCompact(model)" in syste
 routes = (root / "patches/settings.patch").read_text()
 indexed = set(re.findall(r'addPrismResult\(context, rawList, "([A-Z]+)"', routes))
 handled = set(re.findall(r'case "org.prismos.studio.SHOW_([A-Z]+)"', studio))
-require(indexed == handled and len(indexed) == 9, "Settings search destinations disagree")
+require(indexed == handled and len(indexed) == 10 and "APPS" in indexed, "Settings search destinations disagree")
 require("SHOW_GAMES" not in studio and "prism_find_games" not in routes
         and "TaskFpsCallback" not in systemui, "Keep gaming on LineageOS")
 manifest = ET.parse(root / "studio/AndroidManifest.xml")

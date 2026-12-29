@@ -21,6 +21,16 @@ data = {
 }
 for action in ("android.settings.LOCK_SCREEN_SETTINGS", "com.android.settings.BACKUP_SETTINGS"):
     data[f"{resolve} -a {action} -p com.android.settings"] = "com.android.settings/.Settings"
+for action in ("VIEW_ADVANCED_POWER_USAGE_DETAIL", "IGNORE_BACKGROUND_DATA_RESTRICTIONS_SETTINGS",
+               "APP_OPEN_BY_DEFAULT_SETTINGS", "APPLICATION_DETAILS_SETTINGS"):
+    data[f"{resolve} -a android.settings.{action} -d package:{studio} -p com.android.settings"] = (
+        "com.android.settings/.Settings"
+    )
+notifications = f"{resolve} -a android.settings.APP_NOTIFICATION_SETTINGS -p com.android.settings"
+data[notifications] = "com.android.settings/.Settings"
+parts = "org.lineageos.lineageparts"
+for action in ("STATUS_BAR_SETTINGS", "BUTTON_SETTINGS"):
+    data[f"{resolve} -a {parts}.{action} -p {parts}"] = parts + "/.PartsActivity"
 for activity in ["StudioActivity", "CreditsActivity", "EdgeGesture", "AppVolumeActivity"]:
     data[f"{resolve} -n {studio}/.{activity}"] = f"{studio}/.{activity}"
 
@@ -35,6 +45,8 @@ def run(change=None, during=None):
 
 
 assert run()
+assert not run({notifications: "another.app/.Settings"})
+assert not run({f"{resolve} -a {parts}.STATUS_BAR_SETTINGS -p {parts}": "No activity found"})
 assert not run({f"{resolve} -n {studio}/.EdgeGesture": "No activity found"})
 assert not run({f"{resolve} -a com.android.settings.BACKUP_SETTINGS -p com.android.settings": ""})
 assert not run({"getenforce": "Permissive"})
