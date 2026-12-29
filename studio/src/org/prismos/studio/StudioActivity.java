@@ -242,6 +242,7 @@ public final class StudioActivity extends Page {
         client(panel, GlassPolicy.SETTINGS_ENABLED, R.string.glass_settings);
         client(panel, GlassPolicy.DOCK_ENABLED, R.string.glass_launcher);
         client(panel, GlassPolicy.PANEL_ENABLED, R.string.glass_panel);
+        client(panel, GlassPolicy.SHADE_ENABLED, R.string.glass_shade);
         client(panel, GlassPolicy.FOLDERS_ENABLED, R.string.glass_folders);
         return panel;
     }

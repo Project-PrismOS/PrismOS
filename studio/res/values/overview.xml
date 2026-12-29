@@ -8,4 +8,5 @@
     <string name="recents_scale">Card size</string>
     <string name="recents_swipe">Swipe the preview to try the spacing.</string>
     <string name="recents_preview">Preview next card</string>
+    <string name="glass_shade">Notification shade</string>
 </resources>

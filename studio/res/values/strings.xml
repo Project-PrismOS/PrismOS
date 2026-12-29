@@ -179,9 +179,9 @@
         <item>Default</item><item>Two rows</item><item>Compact</item>
     </string-array>
     <string name="island">Prism Island</string>
-    <string name="island_note">Styles ongoing activity chips in the status bar. Tap a chip for its usual controls. Privacy indicators keep their system style.</string>
+    <string name="island_note">Compact mode shows the icon after six seconds for supported activities. Tap for the usual controls. Privacy indicators keep their system style.</string>
     <string-array name="island_modes">
-        <item>System</item><item>Rounded pill</item><item>Prism outline</item>
+        <item>System</item><item>Rounded pill</item><item>Prism outline</item><item>Compact after six seconds</item>
     </string-array>
     <string name="charging">Wired charging animation</string>
     <string name="charge_note">Custom ripples use wallpaper colors on devices with wired charging animations. Battery Saver and disabled animations suppress custom effects.</string>

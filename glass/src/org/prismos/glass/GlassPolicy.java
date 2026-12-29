@@ -2,7 +2,8 @@ package org.prismos.glass;
 
 /** Per-user Prism material. Optional clients may opt out but cannot turn on a disabled material. */
 public final class GlassPolicy {
-    public static final int STUDIO = 0, SETTINGS = 1, DOCK = 2, FOLDERS = 3, PANEL = 4;
+    public static final int STUDIO = 0, SETTINGS = 1, DOCK = 2, FOLDERS = 3, PANEL = 4, SHADE = 5;
+    public static final String SHADE_ENABLED = "prism_glass_shade";
     public static final String PANEL_ENABLED = "prism_glass_panel";
     public static final String QUALITY = "prism_glass_quality";
     public static final String SETTINGS_ENABLED = "prism_glass_settings";

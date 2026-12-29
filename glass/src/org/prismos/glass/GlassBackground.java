@@ -14,6 +14,7 @@ import android.view.View;
 public final class GlassBackground extends Drawable implements View.OnAttachStateChangeListener {
     private final View host;
     private final int client;
+    private final Context settings;
     private final RenderNode layer = new RenderNode("Prism Glass");
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path clip = new Path();
@@ -45,12 +46,29 @@ public final class GlassBackground extends Drawable implements View.OnAttachStat
     }
 
     private GlassBackground(View view, int client) {
+        this(view, view.getContext(), client);
+    }
+
+    private GlassBackground(View view, Context context, int client) {
         host = view;
+        settings = context;
         this.client = client;
     }
 
+    /** One renderer per shade. SystemUI pairs this with releaseShade on detach or user switch. */
+    public static GlassBackground shade(View host, Context user) {
+        GlassBackground layer = new GlassBackground(host, user, GlassPolicy.SHADE);
+        layer.setAlpha(124);
+        layer.onViewAttachedToWindow(host);
+        return layer;
+    }
+
+    public void releaseShade() {
+        onViewDetachedFromWindow(host);
+    }
+
     @Override public void onViewAttachedToWindow(View v) {
-        Context c = v.getContext();
+        Context c = settings;
         for (String key : Glass.KEYS) observe(c, key);
         for (String key : Glass.OPTIONS) observe(c, key);
         observe(c, "high_text_contrast_enabled");
@@ -64,30 +82,41 @@ public final class GlassBackground extends Drawable implements View.OnAttachStat
     }
 
     @Override public void onViewDetachedFromWindow(View v) {
-        v.getContext().getContentResolver().unregisterContentObserver(observer);
-        v.getContext().unregisterReceiver(power);
+        settings.getContentResolver().unregisterContentObserver(observer);
+        settings.unregisterReceiver(power);
         layer.discardDisplayList();
         glass = null;
         changed = true;
     }
 
-    private void dirty() { changed = true; invalidateSelf(); }
-    @Override protected void onBoundsChange(Rect bounds) { dirty(); }
+    private void dirty() {
+        changed = true;
+        if (client == GlassPolicy.SHADE) host.invalidate();
+        else invalidateSelf();
+    }
+    @Override protected void onBoundsChange(Rect bounds) { changed = true; }
 
     private void update(int w, int h) {
         changed = false;
         active = false;
-        Context c = host.getContext();
+        Context c = settings;
         boolean dark = (c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
         float radius = Math.min(Math.min(w, h) / 2f, c.getResources().getDisplayMetrics().density * 26);
         clip.reset();
         clip.addRoundRect(0, 0, w, h, radius, radius, Path.Direction.CW);
         try {
-            if (Glass.read(c, 0) == 0) return;
+            if (Glass.read(c, 0) == 0 || (client == GlassPolicy.SHADE
+                    && c.getSystemService(android.app.ActivityManager.class).isLowRamDevice())) {
+                layer.discardDisplayList();
+                return;
+            }
             if (glass == null) glass = new Glass();
             RenderEffect effect = glass.effect(c, w, h, radius, dark, -1, 0, client);
-            if (effect == null) return;
+            if (effect == null) {
+                layer.discardDisplayList();
+                return;
+            }
             layer.setPosition(0, 0, w, h);
             layer.setRenderEffect(effect);
             RecordingCanvas canvas = layer.beginRecording();
@@ -107,11 +136,16 @@ public final class GlassBackground extends Drawable implements View.OnAttachStat
         }
     }
 
-    @Override public void draw(Canvas canvas) {
+    public boolean ready(Canvas canvas) {
         Rect bounds = getBounds();
-        if (bounds.isEmpty() || !canvas.isHardwareAccelerated()) return;
+        if (bounds.isEmpty() || !canvas.isHardwareAccelerated()) return false;
         if (changed) update(bounds.width(), bounds.height());
-        if (!active) return;
+        return active;
+    }
+
+    @Override public void draw(Canvas canvas) {
+        if (!ready(canvas)) return;
+        Rect bounds = getBounds();
         int save = canvas.save();
         canvas.translate(bounds.left, bounds.top);
         canvas.clipPath(clip);

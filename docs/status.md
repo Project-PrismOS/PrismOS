@@ -5,7 +5,7 @@
 | V12 | Present in this branch | Still open |
 |---|---|---|
 | 1 Multitasking | Recents, Clear all exceptions, freeform launch sizes, EdgeGo task minimization, File Dock with multiple-file sharing, per-app media and game gain, Android clone profiles for five packages | Clone lifecycle, audio compatibility, concurrent playback and task restore tests |
-| 2 Premium UI | Glass preview, About phone and dock backgrounds, QS panel order, portrait grid columns, optional media-volume slider, screenshot mute where allowed, tile corners, status clock, traffic meter, volume springs, three QS media layouts and Prism Island chip styles | Full shade layouts, notifications, expanded live activities and volume panel design |
+| 2 Premium UI | Glass preview, About phone and dock backgrounds, QS panel order, portrait grid columns, optional media-volume slider, screenshot mute where allowed, tile corners, status clock, traffic meter, volume springs, three QS media layouts and Prism Island chip styles and timed compact mode | Full shade layouts, notifications, expanded live activities and volume panel design |
 | 3 Lock screen | Three presets and a four-axis editor for the built-in clock, thin and condensed always-on styles and wired charging ripples | Depth, parallax, additional clocks, widgets, AOD hardware tests, lighting and animations |
 | 4 Launcher | Motion, portrait Recents, folder grids, 2 × 2 and 3 × 3 home folders with app shortcuts, 2 × 2 Super Icons, alphabetical list, grouped and paged personal drawers, home widget stacks, drawer favorites, folder motion, folder glass, drag protection and one-app folders | Gesture tests, widget restore and rotation tests, visual review |
 | 5 Gaming | Stock LineageOS behavior | Custom gaming features dropped by request |
@@ -17,7 +17,7 @@
 | 11 Setup | Animated Hello and Prism OS introduction, direct completion on eligible personal Lineage builds | Device verification, Google-owned setup and managed flows |
 | 12 Phone and contacts | Upstream | Verify donor, calling UI, multi-SIM, IMS, emergency and routing tests |
 | 13 Miscellaneous | No changes to integrity checks | Verify project identity and review compatible utilities |
-| 14 Prism Glass | Shared renderer, Studio preview, per-user quality, separate Settings, Quick Settings, dock and folder switches, low RAM cap and power/contrast fallback | Validate shader on hardware, cover remaining SystemUI surfaces and benchmark |
+| 14 Prism Glass | Shared renderer, Studio preview, per-user quality, separate Settings, Quick Settings, notification shade, dock and folder switches, low RAM cap and power/contrast fallback | Validate shader on hardware, cover remaining SystemUI surfaces and benchmark |
 | 15 Source review | Provenance and patch checks | Verify individual donor commits, licences and dependencies before porting |
 | 16 Quality | Source checks, reversible patches and read-only post-boot checker | Boot, enforcing policy, stability, privacy, accessibility, OTA, power and frame timing |
 | 17 Original Xiaomi packages | Stock providers retained | After baseline boot, test authorized apps and dependencies. No silent substitutes |
@@ -25,8 +25,8 @@
 | 19 Brand | Approved monochrome reference | Vector master, asset clearance and remaining brand surfaces |
 | 20 Boot | Five-layer logo entrance, repeating light sweep and product hook | Display scaling, boot handoff, frame pacing and memory testing |
 | 21 Prism Studio | Searchable adaptive dashboard, installed app shortcuts, material, Control Centre, motion and Recents previews with resets, category icons and nine Settings search destinations | Search and navigation tests, remaining categories and layout review |
-| 22 Settings | Three homepage routes, row typography, theme spacing, About phone mark and device model | Complete secondary screens, alternate metadata routes and visual review |
-| 23 Credits | Logo and two current upstream projects | Confirm founder display name and audit actual donors before release |
+| 22 Settings | Three homepage routes, row typography, theme spacing, About phone model, storage usage, processor, memory, battery, display and an optional updater link | Complete secondary screens, alternate metadata routes and visual review |
+| 23 Credits | Logo, project list, GitHub and optional founder and Telegram rows | Confirm founder display name and audit actual donors before release |
 | 24 Design review | Pending | Compare reference images with device captures and review code and assets |
 
 The first runtime gate is a clean boot on a maintainer-selected target using the shared product. Record the exact device revisions separately. An unsupported effect must fall back to standard rendering. Keep security, ownership verification, media providers and hardware protections intact.
@@ -79,6 +79,8 @@ Test portrait paging in both layout directions. Check the running task, dismiss,
 ## Device checks for the latest source
 
 * In **Settings → Apps → Cloned apps**, the initial allowlist includes WhatsApp, Telegram, Instagram, Facebook and Messenger. No third-party APKs are included. The platform controls profile creation and removal. Check clone badges, notifications, isolation, reboot and deleting a clone without losing the original. Verify behavior on a restricted user and with device policy.
+* In **About phone**, compare the reported capacity with system storage and check processor, memory, battery and display values against the device. Try rotating during loading, using 200% font size and returning from the updater. Confirm missing values and unavailable updater entries stay hidden. In Credits, test blank optional fields and a missing browser.
+* Enable **Prism Glass → Notification shade** and compare the panel with glass off. Verify it stays off on the lock screen, during doze, on low-RAM devices, in Battery Saver and at high contrast. Check grouping, dismiss, inline reply, empty state and user changes. The layer uses a palette behind existing rows and never reads notification text.
 * In **Control Centre → Brightness and media volume**, compare brightness alone, side by side and separate rows. Test a narrow window and large text. Use hardware volume keys, change the audio route, check the fixed-volume fallback and close the shade during a drag. Verify brightness restrictions, TalkBack and user switching.
 * Try all six panel orders. Compare four and six Quick Settings columns in portrait, then check landscape, split panels, large text, a narrow display and Reset. Test **Screenshot sound** with system defaults, optional sound muted and a forced camera shutter policy. The forced sound takes priority.
 * In **Control Centre**, try weekday, date and device traffic. Check cutout clearance, notification icons, seconds, screen-off and changing the active user. The rate measures aggregate receive and transmit bytes, sampled every three seconds while the clock is visible. Verify **Prism Glass → Control Centre** with Battery Saver and high contrast.
@@ -90,5 +92,5 @@ Test portrait paging in both layout directions. Check the running task, dismiss,
 
 * From a personal task on the main display, choose **Minimize to EdgeGo**. Reopen from EdgeGo, then check long-press removal, two tasks from the same app, dismissal from Recents, switching profiles and reboot. The last 12 selections are kept until reboot. Dismissing a task can remove it from the panel. Test with Prism Launcher as default home.
 * In **Per-app volume**, test a player at 30%, a second app at 100% and Reset. Test mute, a route change and interruptions from a call or alarm. The gain applies to compatible media and game players. The audio focus policy still determines concurrent playback. Shared UIDs are skipped.
-* In **Control Centre**, compare Default, Two rows and Compact while playing music. Check **Prism Island** with an ongoing activity. It styles existing chips. Verify tap actions, privacy indicators, narrow screens and accessibility.
+* In **Control Centre**, compare Default, Two rows and Compact while playing music. Check **Prism Island** with an ongoing activity. In compact mode a clickable chip with an icon should shrink after six seconds. Text changes should reveal new information. Screen sharing, countdowns, privacy indicators and accessibility services retain their text. Verify tap actions, privacy indicators, narrow screens and accessibility.
 * For **Wired charging animation**, test the port pulse, center wave and Off while locked and unlocked. Check rotation, disabled animations, Battery Saver, wireless charging and a loose cable.

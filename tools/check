@@ -91,6 +91,13 @@ require(".prism.minimized" in motion
 for key in ("face", "weight", "width", "round", "slant"):
     setting = "prism_lock_" + key
     require(setting in studio and setting in systemui, "Disconnected clock setting " + setting)
+require("GlassPolicy.SHADE_ENABLED" in studio and "drawPrismShade" in systemui
+        and "mAmbientState.isOnKeyguard()" in systemui and "releaseShade()" in systemui,
+        "Missing shade control, keyguard fallback or cleanup")
+modes = ET.parse(root / "studio/res/values/strings.xml").find("string-array[@name='island_modes']")
+require(modes is not None and len(modes) == 4 and "prismCompact(model)" in systemui
+        and "model.isImportantForPrivacy" in systemui and "!model.isScreenShareNotification" in systemui,
+        "Prism Island controls and privacy exclusions disagree")
 routes = (root / "patches/settings.patch").read_text()
 indexed = set(re.findall(r'addPrismResult\(context, rawList, "([A-Z]+)"', routes))
 handled = set(re.findall(r'case "org.prismos.studio.SHOW_([A-Z]+)"', studio))
