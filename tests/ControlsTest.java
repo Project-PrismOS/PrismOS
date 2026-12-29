@@ -8,6 +8,12 @@ import org.prismos.controls.Recents;
 
 public final class ControlsTest {
     public static void main(String[] args) {
+        assert Centre.columns(4, 2, 411, 1f) == 6;
+        assert Centre.columns(4, 2, 360, 1f) == 4;
+        assert Centre.columns(4, 2, 411, 1.3f) == 4;
+        assert Centre.columns(6, 1, 411, 1f) == 4;
+        assert Centre.columns(8, 0, 440, 1f) == 8;
+        assert Centre.columns(8, 99, 440, 1f) == 8;
         assert EdgeSwipe.matches(1, true, 500, 1000, 180, 12, 2);
         assert EdgeSwipe.matches(2, false, 500, 1000, -180, -12, 2);
         assert !EdgeSwipe.matches(0, true, 500, 1000, 180, 0, 2);
@@ -75,10 +81,17 @@ public final class ControlsTest {
             assert Home.folderLimit(stock, 2) == Math.min(3, stock);
         }
         assert !Home.keepKey(0, "org.example").equals(Home.keepKey(10, "org.example"));
-        for (int style = 0; style <= 3; style++) {
+        var layouts = new java.util.HashSet<String>();
+        for (int style = 0; style < 6; style++) {
             int[] order = Centre.order(style);
+            assert layouts.add(Arrays.toString(order));
             Arrays.sort(order);
             assert Arrays.equals(order, new int[]{Centre.LIGHT, Centre.TILES, Centre.MEDIA});
+        }
+        assert Centre.mediaFirst(4) && !Centre.sliderBelow(4);
+        assert Centre.mediaFirst(5) && Centre.sliderBelow(5);
+        assert Recents.strength(-5) == .4f && Recents.strength(110) == 1f;
+        for (int style = 0; style <= 3; style++) {
             assert Recents.shift(style, 0) == 0;
             assert Recents.drop(style, 0) == 0;
             assert Recents.shrink(style, 0) == 0;

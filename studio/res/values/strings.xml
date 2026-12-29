@@ -61,7 +61,12 @@
     <string name="volume_motion">Volume panel motion</string>
     <string name="centre_note">Shows the expanded portrait layout. Media appears during playback. In landscape, tiles and media can share a row.</string>
     <string-array name="panel_orders">
-        <item>Stock</item><item>Tiles first</item><item>Media first</item><item>Brightness at the bottom</item>
+        <item>Brightness · Tiles · Media</item>
+        <item>Tiles · Brightness · Media</item>
+        <item>Media · Brightness · Tiles</item>
+        <item>Tiles · Media · Brightness</item>
+        <item>Brightness · Media · Tiles</item>
+        <item>Media · Tiles · Brightness</item>
     </string-array>
     <string-array name="tile_shapes">
         <item>Stock</item><item>Soft square</item><item>Rounded</item><item>Pill</item>
@@ -71,6 +76,7 @@
     </string-array>
     <string name="recents">Recent apps</string>
     <string name="recents_detail">Card layout and stacking in Recents</string>
+    <string name="effect_strength">Card effect strength</string>
     <string name="card_style">Card style</string>
     <string name="stack">Stacked (iOS style)</string>
     <string name="recents_note">Stacked hides Screenshot. Other styles restore it. Card effects apply in portrait on phones. Split screen and tablet grids keep the system layout.</string>
@@ -153,7 +159,7 @@
     <string name="lock_note">Styles apply to the built-in variable font clock on supported devices. Choose System to restore your wallpaper picker settings. Always-on display keeps its own weight and width.</string>
     <string name="lock_options">Open lock screen settings</string>
     <string-array name="lock_styles">
-        <item>System</item><item>Bold round</item><item>Light wide</item><item>Slanted</item>
+        <item>System</item><item>Bold round</item><item>Light wide</item><item>Slanted</item><item>Custom</item>
     </string-array>
     <string name="backup">Backup and restore</string>
     <string name="backup_info">Manage your system backup provider and data</string>
@@ -175,5 +181,26 @@
     <string name="charge_note">Custom ripples use wallpaper colors on devices with wired charging animations. Battery Saver and disabled animations suppress custom effects.</string>
     <string-array name="charge_styles">
         <item>System</item><item>Small pulse at charging port</item><item>Center wave</item><item>Off</item>
+    </string-array>
+    <string name="share_files">Share selected files</string>
+    <string name="power_actions">Power menu</string>
+    <string name="power_summary">Choose the actions shown when you hold the power button</string>
+    <string name="qs_grid">Quick Settings grid</string>
+    <string-array name="qs_grids">
+        <item>System</item><item>4 columns</item><item>6 columns</item>
+    </string-array>
+    <string name="grid_note">Wide tiles use two columns. Small screens, large text and split panels keep the system layout when space is limited.</string>
+    <string name="weight">Weight</string>
+    <string name="width">Width</string>
+    <string name="roundness">Roundness</string>
+    <string name="slanted">Slanted numbers</string>
+    <string name="axis">%1$d</string>
+    <string name="aod_clock">Always-on clock</string>
+    <string-array name="aod_styles">
+        <item>System</item><item>Thin</item><item>Condensed</item>
+    </string-array>
+    <string name="capture_sound">Screenshot sound</string>
+    <string-array name="sound_modes">
+        <item>System</item><item>Mute when allowed</item>
     </string-array>
 </resources>

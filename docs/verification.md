@@ -6,11 +6,13 @@ Prism's patches adapt LineageOS files directly. The manifest pins the five input
 |---|---|---|
 | [Settings](https://github.com/LineageOS/android_packages_apps_Settings/tree/3e01adbaf64049d4a67ee492739eed8257da0565) | Three homepage XML resources, shared library, row typography, theme, About phone header, search index, clone controller, local strings and a vector menu icon in `patches/settings.patch` | `tools/prepare --undo` |
 | [Launcher3](https://github.com/LineageOS/android_packages_apps_Launcher3/tree/09d6825267129355be19677e3caf513ba3e7b3ef) | `QuickstepTransitionManager` and `RectFSpringAnim` plus the hotseat, folder paging, workspace sizing, drawer layouts, widget stack, pin menu, minimized task provider, freeform bounds, Recents actions and task transforms in `patches/launcher.patch` | Use `tools/prepare --undo` |
-| [SystemUI](https://github.com/LineageOS/android_frameworks_base/tree/a13cf5bff16adc794aabde96c1855f2851fcbd4f/packages/SystemUI) | Expanded panel order, glass, tile shape, volume spring, status bar, clock styles, wired charging, activity chips, media layouts, framework clone allowlist and audio gain in `patches/systemui.patch` | Reset Control Centre or use `tools/prepare --undo` |
+| [SystemUI](https://github.com/LineageOS/android_frameworks_base/tree/a13cf5bff16adc794aabde96c1855f2851fcbd4f/packages/SystemUI) | Expanded panel order, glass, tile shape, volume spring, status bar, clock styles, wired charging, activity chips, media layouts, single-panel grid sizing, optional screenshot mute, always-on clock styles, framework clone allowlist and audio gain in `patches/systemui.patch` | Reset Control Centre or use `tools/prepare --undo` |
 | [SetupWizard](https://github.com/LineageOS/android_packages_apps_SetupWizard/tree/9a2bbee9594c1adddb5c70fbf994faf79f1d8b6f) | Two welcome pages in `patches/welcome.patch` and `welcome/` | Use `tools/prepare --undo` |
 | [Vendor](https://github.com/LineageOS/android_vendor_lineage/tree/39b0e18717003d60942340aa9de88c89c1103424) | Reuse product inheritance and the existing animation override. No vendor diff | Omit generated artwork for the default animation |
 
 The boot renderer reads the five PNG layers extracted from the supplied PrismOS Motion HTML. The displayed name for the founder remains undecided. The ROM has no release version assigned.
+
+The Studio power menu uses the Lineage [parts catalog](https://github.com/LineageOS/android_packages_apps_LineageParts/blob/lineage-24.0/res/xml/parts_catalog.xml) and [PartsActivity](https://github.com/LineageOS/android_packages_apps_LineageParts/blob/lineage-24.0/src/org/lineageos/lineageparts/PartsActivity.java). It delegates action selection to the installed provider.
 
 ## Candidate sources
 
@@ -39,6 +41,6 @@ The four manifests were expanded with Repo. Tests used isolated Git checkouts of
 
 ## Read-only boot check
 
-Run `python3 tools/device-check` on the host once setup finishes. Use `-s SERIAL` for multiple ADB devices and `--seconds 60` to extend the default 30-second observation. The command checks API level, boot and setup flags, SELinux, Studio package and permission records, the two public activities, the home handler and stable SystemUI and system server process IDs. It leaves settings and apps untouched. Exit 0 means these checks passed, 1 indicates a failed check and 2 indicates a tool or device query error.
+Run `python3 tools/device-check` on the host once setup finishes. Use `-s SERIAL` for multiple ADB devices and `--seconds 60` to extend the default 30-second observation. The command checks API level, boot and setup flags, SELinux, Studio package and permission records, Studio and Credits, EdgeGo and per-app volume components, lock screen and backup handlers, the home handler and stable SystemUI and system server process IDs. It leaves settings and apps untouched. Exit 0 means these checks passed, 1 indicates a failed check and 2 indicates a tool or device query error.
 
 Only the checker’s offline fixtures have run. They cover successful responses, a missing permission, permissive SELinux, incomplete boot, an invalid or changing user and a SystemUI restart. No connected device result has been recorded. Check setup transitions, actual screen rendering, frame pacing, thermal behavior, crash logs and OTA separately before release.

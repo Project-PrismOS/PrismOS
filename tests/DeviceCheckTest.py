@@ -19,7 +19,9 @@ data = {
     "pidof com.android.systemui": "458",
     "pidof system_server": "900",
 }
-for activity in ["StudioActivity", "CreditsActivity"]:
+for action in ("android.settings.LOCK_SCREEN_SETTINGS", "com.android.settings.BACKUP_SETTINGS"):
+    data[f"{resolve} -a {action} -p com.android.settings"] = "com.android.settings/.Settings"
+for activity in ["StudioActivity", "CreditsActivity", "EdgeGesture", "AppVolumeActivity"]:
     data[f"{resolve} -n {studio}/.{activity}"] = f"{studio}/.{activity}"
 
 
@@ -33,6 +35,8 @@ def run(change=None, during=None):
 
 
 assert run()
+assert not run({f"{resolve} -n {studio}/.EdgeGesture": "No activity found"})
+assert not run({f"{resolve} -a com.android.settings.BACKUP_SETTINGS -p com.android.settings": ""})
 assert not run({"getenforce": "Permissive"})
 assert not run({"getprop sys.boot_completed": "0"})
 assert not run({f"dumpsys package {studio}": ""})

@@ -3,6 +3,14 @@ package org.prismos.controls;
 /** The preview and SystemUI share one ordering decision. Zero restores upstream behavior. */
 public final class Centre {
     private Centre() {}
+    public static final String GRID = "prism_centre_columns";
+
+    public static int columns(int stock, int choice, int widthDp, float fontScale) {
+        int count = choice == 1 ? 4 : choice == 2 ? 6 : 0;
+        if (count == 0 || widthDp < count * 56 + 32 || fontScale > 1.15f) return stock;
+        return count;
+    }
+
     public static final String LAYOUT = "prism_centre_layout";
     public static final String PLAYER = "prism_media_layout";
     public static final String ISLAND = "prism_activity_island";
@@ -21,15 +29,17 @@ public final class Centre {
         {LIGHT, TILES, MEDIA},
         {TILES, LIGHT, MEDIA},
         {MEDIA, LIGHT, TILES},
-        {TILES, MEDIA, LIGHT}
+        {TILES, MEDIA, LIGHT},
+        {LIGHT, MEDIA, TILES},
+        {MEDIA, TILES, LIGHT}
     };
 
     public static int[] order(int style) {
         return ORDER[style >= 0 && style < ORDER.length ? style : 0].clone();
     }
 
-    public static boolean sliderBelow(int style) { return style == 1 || style == 3; }
-    public static boolean mediaFirst(int style) { return style == 2; }
+    public static boolean sliderBelow(int style) { return style == 1 || style == 3 || style == 5; }
+    public static boolean mediaFirst(int style) { return style == 2 || style == 4 || style == 5; }
     public static int cornerDp(int shape) {
         switch (shape) {
             case 1: return 12;

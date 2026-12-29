@@ -111,7 +111,11 @@ public final class EdgeActivity extends Page {
         });
         LinearLayout files = section(R.string.file_dock);
         files.addView(label(getText(R.string.file_hint), 14, secondary));
-        for (String key : read(FILES)) addFileRow(files, Uri.parse(key), token);
+        Map<Uri, String> names = new LinkedHashMap<>();
+        TextView share = action(R.string.share_files, () -> selectFiles(names));
+        share.setVisibility(View.GONE);
+        for (String key : read(FILES)) addFileRow(files, Uri.parse(key), token, names, share);
+        files.addView(share);
         files.addView(action(R.string.pick_files, this::pickFiles));
         LinearLayout options = group();
         Switch side = new Switch(this);
@@ -292,7 +296,8 @@ public final class EdgeActivity extends Page {
         save(FILES, files);
     }
 
-    private void addFileRow(LinearLayout box, Uri uri, int token) {
+    private void addFileRow(LinearLayout box, Uri uri, int token,
+            Map<Uri, String> names, TextView share) {
         TextView row = action(R.string.file_missing, () -> fileMenu(uri, null, null));
         row.setMaxLines(2);
         box.addView(row);
@@ -305,6 +310,8 @@ public final class EdgeActivity extends Page {
                 String type = Objects.requireNonNullElse(getContentResolver().getType(uri), "*/*");
                 runOnUiThread(() -> {
                     if (token != generation) return;
+                    names.put(uri, name);
+                    if (names.size() > 1) share.setVisibility(View.VISIBLE);
                     row.setText(name);
                     row.setOnClickListener(v -> fileMenu(uri, name, type));
                     row.setOnLongClickListener(v -> v.startDragAndDrop(
@@ -315,6 +322,37 @@ public final class EdgeActivity extends Page {
                 // Even an offline or revoked document must remain removable.
             }
         });
+    }
+
+    private void selectFiles(Map<Uri, String> names) {
+        // Freeze the selection order while slower document providers finish loading.
+        List<Uri> uris = new ArrayList<>(names.keySet());
+        String[] labels = names.values().toArray(new String[0]);
+        boolean[] checked = new boolean[uris.size()];
+        var picker = new AlertDialog.Builder(this).setTitle(R.string.share_files)
+                .setMultiChoiceItems(labels, checked, (dialog, index, on) -> {
+                    checked[index] = on;
+                    int count = 0;
+                    for (boolean selected : checked) if (selected) count++;
+                    ((AlertDialog) dialog).getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(count > 0);
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.dock_share, (dialog, button) -> {
+                    ArrayList<Uri> selected = new ArrayList<>();
+                    for (int i = 0; i < checked.length; i++) {
+                        if (checked[i]) selected.add(uris.get(i));
+                    }
+                    if (selected.isEmpty()) return;
+                    ClipData grant = ClipData.newRawUri(getText(R.string.file_dock), selected.get(0));
+                    for (int i = 1; i < selected.size(); i++) grant.addItem(new ClipData.Item(selected.get(i)));
+                    Intent send = selected.size() == 1
+                            ? new Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, selected.get(0))
+                            : new Intent(Intent.ACTION_SEND_MULTIPLE)
+                                    .putParcelableArrayListExtra(Intent.EXTRA_STREAM, selected);
+                    send.setType("*/*").setClipData(grant);
+                    choose(send);
+                }).show();
+        picker.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
     }
 
     private ClipData clip(Uri uri, String name, String type) {
@@ -347,6 +385,10 @@ public final class EdgeActivity extends Page {
                 ? new Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uri)
                 : new Intent(Intent.ACTION_VIEW).setDataAndType(uri, type);
         intent.setClipData(clip(uri, name, type));
+        choose(intent);
+    }
+
+    private void choose(Intent intent) {
         intent.addFlags(READ);
         try {
             startActivity(Intent.createChooser(intent, null));

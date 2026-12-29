@@ -4,6 +4,12 @@ package org.prismos.controls;
 public final class Recents {
     private Recents() {}
     public static final String STYLE = "prism_recents_style";
+    public static final String STRENGTH = "prism_recents_strength";
+
+    public static float strength(int percent) {
+        return Math.max(40, Math.min(100, percent)) / 100f;
+    }
+
     public static final int STOCK = 0, STACK = 1, COMPACT = 2, LIFT = 3;
 
     public static int style(int raw) {

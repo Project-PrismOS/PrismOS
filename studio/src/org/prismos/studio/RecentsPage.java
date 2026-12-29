@@ -12,6 +12,8 @@ final class RecentsPage extends View {
     private final StudioActivity host;
     private final Paint ink = new Paint(Paint.ANTI_ALIAS_FLAG);
     private int style;
+    private float strength;
+    private LinearLayout adjustment;
 
     RecentsPage(StudioActivity host, Runnable reload) {
         super(host);
@@ -21,17 +23,26 @@ final class RecentsPage extends View {
         sample.addView(this, new LinearLayout.LayoutParams(-1, host.dp(192)));
         sample.addView(host.label(host.getText(R.string.recents_note), 14, host.secondary));
         sample.addView(host.label(host.getText(R.string.keep_hint), 14, host.secondary));
-        readStyle();
         host.choices(Recents.STYLE, R.string.card_style, R.array.recents_styles, reload, this::readStyle);
+        adjustment = host.group();
+        host.slider(adjustment, R.string.effect_strength, Recents.STRENGTH,
+                100, 40, 100, R.string.percent, percent -> {
+                    strength = Recents.strength(percent);
+                    invalidate();
+                });
+        readStyle();
         var sizes = host.choices(Home.FLOAT, R.string.float_size, R.array.float_sizes, reload, () -> {});
         sizes.addView(host.label(host.getText(R.string.float_hint), 14, host.secondary));
         host.body.addView(host.action(R.string.reset, () -> {
-            if (host.write(Recents.STYLE, Recents.STOCK) && host.write(Home.FLOAT, 0)) reload.run();
+            if (host.write(Recents.STYLE, Recents.STOCK) && host.write(Recents.STRENGTH, 100)
+                    && host.write(Home.FLOAT, 0)) reload.run();
         }));
     }
 
     private void readStyle() {
+        strength = Recents.strength(Settings.Secure.getInt(host.getContentResolver(), Recents.STRENGTH, 100));
         style = Recents.style(Settings.Secure.getInt(host.getContentResolver(), Recents.STYLE, 0));
+        adjustment.setVisibility(style == Recents.STOCK ? GONE : VISIBLE);
         invalidate();
     }
 
@@ -42,9 +53,9 @@ final class RecentsPage extends View {
         int direction = getLayoutDirection() == LAYOUT_DIRECTION_RTL ? 1 : -1;
         for (int page = -2; page <= 1; page++) {
             c.save();
-            float scale = 1 - Recents.shrink(style, page);
-            c.translate(direction * (page + Recents.shift(style, page)) * 130,
-                    160 * Recents.drop(style, page));
+            float scale = 1 - strength * Recents.shrink(style, page);
+            c.translate(direction * (page + strength * Recents.shift(style, page)) * 130,
+                    160 * strength * Recents.drop(style, page));
             c.scale(scale, scale);
             ink.setColor(host.surface);
             c.drawRoundRect(-60, -82, 60, 82, 18, 18, ink);

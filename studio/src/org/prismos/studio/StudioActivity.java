@@ -43,6 +43,7 @@ public final class StudioActivity extends Page {
             case "org.prismos.studio.SHOW_DRAWER" -> 5;
             case "org.prismos.studio.SHOW_LOCK" -> 6;
             case "org.prismos.studio.SHOW_AUDIO" -> 7;
+            case "org.prismos.studio.SHOW_EDGE" -> 8;
             default -> 0;
         };
     }
@@ -60,16 +61,41 @@ public final class StudioActivity extends Page {
     void showLock() { show(6); }
 
     private void show(int page) {
-        if (page == 7) {
+        if (page == 7 || page == 8) {
             show(0);
-            startActivity(new android.content.Intent(this, AppVolumeActivity.class));
+            startActivity(page == 8 ? EdgeActivity.intent(this)
+                    : new android.content.Intent(this, AppVolumeActivity.class));
             return;
         }
         screen = page;
         preview = null;
         if (page == 6) {
             heading(R.string.lock_screen, this::up);
-            choices("prism_lock_face", R.string.lock_clock, R.array.lock_styles, this::showLock, () -> {});
+            choices("prism_lock_face", R.string.lock_clock, R.array.lock_styles,
+                    this::showLock, this::showLock);
+            if (Settings.Secure.getInt(getContentResolver(), "prism_lock_face", 0) == 4) {
+                LinearLayout edit = group();
+                slider(edit, R.string.weight, "prism_lock_weight", 600, 200, 800, R.string.axis);
+                slider(edit, R.string.width, "prism_lock_width", 100, 30, 120, R.string.axis);
+                slider(edit, R.string.roundness, "prism_lock_round", 100, 0, 100, R.string.percent);
+                Switch slant = new Switch(this);
+                slant.setText(R.string.slanted);
+                slant.setMinHeight(dp(52));
+                slant.setChecked(Settings.Secure.getInt(getContentResolver(), "prism_lock_slant", 0) == 1);
+                slant.setOnClickListener(v -> {
+                    if (!write("prism_lock_slant", slant.isChecked() ? 1 : 0)) slant.toggle();
+                });
+                edit.addView(slant);
+                edit.addView(action(R.string.reset, () -> {
+                    if (write("prism_lock_weight", 600) && write("prism_lock_width", 100)
+                            && write("prism_lock_round", 100)) write("prism_lock_slant", 0);
+                    showLock();
+                }));
+            }
+            int aod = getResources().getIdentifier("config_dozeAlwaysOnDisplayAvailable", "bool", "android");
+            if (aod != 0 && getResources().getBoolean(aod)) {
+                choices("prism_aod_face", R.string.aod_clock, R.array.aod_styles, this::showLock, () -> {});
+            }
             choices("prism_charge_ripple", R.string.charging, R.array.charge_styles, this::showLock, () -> {});
             LinearLayout note = group();
             note.addView(label(getText(R.string.charge_note), 14, secondary));
@@ -234,6 +260,11 @@ public final class StudioActivity extends Page {
 
     private void slider(LinearLayout parent, int name, String key, int fallback,
             int min, int max, int units) {
+        slider(parent, name, key, fallback, min, max, units, ignored -> {});
+    }
+
+    void slider(LinearLayout parent, int name, String key, int fallback, int min, int max,
+            int units, java.util.function.IntConsumer onValue) {
         TextView title = label("", 16, ink);
         SeekBar bar = new SeekBar(this);
         bar.setMin(min);
@@ -247,6 +278,7 @@ public final class StudioActivity extends Page {
             String value = getString(units, bar.getProgress());
             title.setText(getString(name) + "  ·  " + value);
             bar.setStateDescription(value);
+            onValue.accept(bar.getProgress());
         };
         render.run();
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {

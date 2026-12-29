@@ -4,16 +4,16 @@
 
 | V12 | Present in this branch | Still open |
 |---|---|---|
-| 1 Multitasking | Recents, Clear all exceptions, freeform launch sizes, EdgeGo task minimization, File Dock, per-app media and game gain, Android clone profiles for five packages | Clone lifecycle, audio compatibility, concurrent playback and task restore tests |
-| 2 Premium UI | Glass preview, About phone and dock backgrounds, QS panel order, tile corners, status clock, traffic meter, volume springs, three QS media layouts and Prism Island chip styles | Full shade layouts, notifications, expanded live activities and volume panel design |
-| 3 Lock screen | Three font presets for the built-in variable clock with native lock settings and wired charging ripples | Depth, parallax, additional clocks, widgets, AOD, lighting and animations |
+| 1 Multitasking | Recents, Clear all exceptions, freeform launch sizes, EdgeGo task minimization, File Dock with multiple-file sharing, per-app media and game gain, Android clone profiles for five packages | Clone lifecycle, audio compatibility, concurrent playback and task restore tests |
+| 2 Premium UI | Glass preview, About phone and dock backgrounds, QS panel order, portrait grid columns, screenshot mute where allowed, tile corners, status clock, traffic meter, volume springs, three QS media layouts and Prism Island chip styles | Full shade layouts, notifications, expanded live activities and volume panel design |
+| 3 Lock screen | Three presets and a four-axis editor for the built-in clock, thin and condensed always-on styles and wired charging ripples | Depth, parallax, additional clocks, widgets, AOD hardware tests, lighting and animations |
 | 4 Launcher | Motion, portrait Recents, folder grids, 2 × 2 and 3 × 3 home folders with app shortcuts, 2 × 2 Super Icons, alphabetical list, grouped and paged personal drawers, home widget stacks, drawer favorites, folder motion, folder glass, drag protection and one-app folders | Gesture tests, widget restore and rotation tests, visual review |
 | 5 Gaming | Stock LineageOS behavior | Custom gaming features dropped by request |
-| 6 Utilities | Studio route to the installed system backup settings, upstream Seedvault reference | Validate backup, app lock, weather, phone icons, power menu and build variants |
+| 6 Utilities | Studio routes to system backup and Lineage power menu settings | Validate backup, app lock, weather, phone icons, power menu and build variants |
 | 7 Xiaomi apps | Deferred | Successful baseline boot, authorized packages and rights review first |
 | 8 Infinity X | Source manifest identified | Verify each of the 35 selections, including exclusions and preferred donors |
 | 9 PenguinOS | Framework branch identified | Verify the 16 selections, dependencies, licences and shader behavior |
-| 10 Shared features | Four panel orders and four Recents choices | Named donor layouts, drawer styles and single-service ownership checks |
+| 10 Shared features | Six panel orders and four Recents choices with adjustable effect strength | Named donor layouts, drawer styles and single-service ownership checks |
 | 11 Setup | Animated Hello and Prism OS introduction, direct completion on eligible personal Lineage builds | Device verification, Google-owned setup and managed flows |
 | 12 Phone and contacts | Upstream | Verify donor, calling UI, multi-SIM, IMS, emergency and routing tests |
 | 13 Miscellaneous | No changes to integrity checks | Verify project identity and review compatible utilities |
@@ -24,7 +24,7 @@
 | 18 Prism Motion | Icon and widget opening duration and easing, fallback close duration, return springs, presets and interactive previews | Geometry, gesture and interruption tests, timing on hardware |
 | 19 Brand | Approved monochrome reference | Vector master, asset clearance and remaining brand surfaces |
 | 20 Boot | Five-layer logo entrance, repeating light sweep and product hook | Display scaling, boot handoff, frame pacing and memory testing |
-| 21 Prism Studio | Searchable adaptive dashboard, installed app shortcuts, material, Control Centre, motion and Recents previews with resets, category icons and eight Settings search destinations | Search and navigation tests, remaining categories and layout review |
+| 21 Prism Studio | Searchable adaptive dashboard, installed app shortcuts, material, Control Centre, motion and Recents previews with resets, category icons and nine Settings search destinations | Search and navigation tests, remaining categories and layout review |
 | 22 Settings | Three homepage routes, row typography, theme spacing, About phone mark and device model | Complete secondary screens, alternate metadata routes and visual review |
 | 23 Credits | Logo and two current upstream projects | Confirm founder display name and audit actual donors before release |
 | 24 Design review | Pending | Compare reference images with device captures and review code and assets |
@@ -46,13 +46,13 @@ These stages group the outstanding items in the table. Source checks cover only 
 
 ## EdgeGo and File Dock
 
-In Prism Studio, open **EdgeGo**. Choose up to 12 personal apps and 12 documents. Switch sides and add the panel to Quick Settings. The tile requests unlock before opening the panel. Enable Swipe to open EdgeGo in the panel. Swipe inward at least 88 dp from the middle fifth of the selected edge and release. A configured Lineage long-swipe action takes priority.
+In Prism Studio, open **EdgeGo**. Add three documents, share two with **Share selected files** and verify the recipient can read only the chosen pair. Choose up to 12 personal apps and 12 documents. Switch sides and add the panel to Quick Settings. The tile requests unlock before opening the panel. Enable Swipe to open EdgeGo in the panel. Swipe inward at least 88 dp from the middle fifth of the selected edge and release. A configured Lineage long-swipe action takes priority.
 
 On a device, verify that service binding, unlock and user switching keep each profile separate. Check that selections survive a restart. Test open, share and dragging to another app that accepts files. Removing an entry releases the persisted read grant and leaves the original file intact. Check removal with an offline provider and a revoked grant.
 
 ## Quickstep checks for maintainers
 
-In Prism Studio, open **Recent apps** and switch between Stock, Stacked, Compact and Lifted. Stacked hides Screenshot and removes the leading gap before Split. Check that switching back restores both. Compact and Lifted are original variants. OxygenOS and Kami parity is still open.
+In Prism Studio, open **Recent apps** and switch between Stock, Stacked, Compact and Lifted. Check effect strength at 40% and 100% and verify Reset. Stacked hides Screenshot and removes the leading gap before Split. Check that switching back restores both. Compact and Lifted are original variants. OxygenOS and Kami parity is still open.
 
 Test portrait paging in both layout directions. Check the running task, dismiss, Clear all, split selection, rotation, tablet grid and app launch. The running surface keeps its own transform while live. Test **Fluid motion** with an icon, a widget and an app launched from a notification. Check the fallback close duration separately from spring returns and repeat with animations disabled.
 
@@ -79,9 +79,10 @@ Test portrait paging in both layout directions. Check the running task, dismiss,
 ## Device checks for the latest source
 
 * In **Settings → Apps → Cloned apps**, the initial allowlist includes WhatsApp, Telegram, Instagram, Facebook and Messenger. No third-party APKs are included. The platform controls profile creation and removal. Check clone badges, notifications, isolation, reboot and deleting a clone without losing the original. Verify behavior on a restricted user and with device policy.
+* Try all six panel orders. Compare four and six Quick Settings columns in portrait, then check landscape, split panels, large text, a narrow display and Reset. Test **Screenshot sound** with system defaults, optional sound muted and a forced camera shutter policy. The forced sound takes priority.
 * In **Control Centre**, try weekday, date and device traffic. Check cutout clearance, notification icons, seconds, screen-off and changing the active user. The rate measures aggregate receive and transmit bytes, sampled every three seconds while the clock is visible. Verify **Prism Glass → Control Centre** with Battery Saver and high contrast.
-* In **Lock screen**, try Bold round, Light wide and Slanted with the default variable clock. Check both sizes, a non-default clock, AOD, a user switch and restoration of the original picker style. Font support depends on the build.
-* Search Android Settings for Prism Studio, Prism Glass, Fluid motion, Control Centre, Recent apps, App drawer and folders, Lock screen clock and Per-app volume. Check the target, rotation and Back for each. Verify **Backup and restore** resolves the installed provider.
+* In **Lock screen**, try Bold round, Light wide, Slanted and Custom with the default variable clock. Check both sizes, a non-default clock, AOD, a user switch and restoration of the original picker style. Try both ends of every slider and reset. On an always-on display test Thin and Condensed, including the transition to the lock screen and burn-in movement. Font support depends on the build.
+* Search Android Settings for Prism Studio, Prism Glass, Fluid motion, Control Centre, Recent apps, App drawer and folders, Lock screen clock, Per-app volume and EdgeGo. Check the target, rotation and Back for each. Verify **Backup and restore** resolves the installed provider. Check **Power menu** opens the Lineage action list or the available system fallback.
 * After setup, run `python3 tools/device-check` from a host with an authorized ADB device. See [verification](verification.md). A passing smoke test leaves the rest of the release checklist open.
 
 ## Additional device acceptance checks

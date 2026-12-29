@@ -167,58 +167,70 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..94c3429b1743b722e684982ed25d2050
 +    }
 +}
 diff --git a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/ClockRegistry.kt b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/ClockRegistry.kt
-index 4d7ac8988419bdb84666ea87aacb6b637f0ff6c6..2317f6f97700f6a0bc88ea23b3e237db9701bb30 100644
+index 4d7ac8988419bdb84666ea87aacb6b637f0ff6c6..31dec053a221f20f2f985a254958309ba2624124 100644
 --- a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/ClockRegistry.kt
 +++ b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/ClockRegistry.kt
-@@ -113,6 +113,8 @@ open class ClockRegistry(
+@@ -113,6 +113,12 @@ open class ClockRegistry(
      private val replacementMap = ConcurrentHashMap<ClockId, ClockId>()
      private val availableClocks = ConcurrentHashMap<ClockId, ClockInfo>()
      private val clockChangeListeners = mutableListOf<ClockChangeListener>()
-+    @Volatile private var prismFace = 0
-+    private val prismKey = "prism_lock_face"
++    private val prismKeys = listOf(
++        "prism_lock_face", "prism_lock_weight", "prism_lock_width", "prism_lock_round", "prism_lock_slant",
++        "prism_aod_face",
++    )
++    @Volatile private var prismFace = PrismFace()
++    @Volatile private var prismDoze = 0
      private val settingObserver =
          object : ContentObserver(null) {
              override fun onChange(
-@@ -348,7 +350,18 @@ open class ClockRegistry(
+@@ -348,7 +354,22 @@ open class ClockRegistry(
                  logger.e("Failed to parse clock settings", ex)
                  null
              }
-+        val face =
-+            if (handleAllUsers) {
-+                Settings.Secure.getIntForUser(
-+                    context.contentResolver, prismKey, 0, ActivityManager.getCurrentUser()
-+                )
-+            } else {
-+                Settings.Secure.getInt(context.contentResolver, prismKey, 0)
-+            }
-+        val changed = prismFace != face
++        val user = if (handleAllUsers) ActivityManager.getCurrentUser() else context.userId
++        fun axis(key: String, fallback: Int = 0) =
++            Settings.Secure.getIntForUser(context.contentResolver, key, fallback, user)
++        val style = axis(prismKeys[0])
++        val face = if (style == 4) PrismFace(
++            style, axis(prismKeys[1], 600).coerceIn(200, 800),
++            axis(prismKeys[2], 100).coerceIn(30, 120),
++            axis(prismKeys[3], 100).coerceIn(0, 100),
++            axis(prismKeys[4]) == 1,
++        ) else PrismFace(style)
++        val doze = axis(prismKeys[5])
++        val changed = prismFace != face || prismDoze != doze
++        prismDoze = doze
 +        prismFace = face
          settings = result
 +        if (changed) triggerOnCurrentClockChanged()
      }
  
      @OpenForTesting
-@@ -479,6 +492,9 @@ open class ClockRegistry(
+@@ -479,6 +500,11 @@ open class ClockRegistry(
                  UserHandle.USER_ALL,
              )
  
-+            context.contentResolver.registerContentObserver(
-+                Settings.Secure.getUriFor(prismKey), false, settingObserver, UserHandle.USER_ALL
-+            )
++            prismKeys.forEach { key ->
++                context.contentResolver.registerContentObserver(
++                    Settings.Secure.getUriFor(key), false, settingObserver, UserHandle.USER_ALL
++                )
++            }
              ActivityManager.getService().registerUserSwitchObserver(userSwitchObserver, TAG)
          } else {
              context.contentResolver.registerContentObserver(
-@@ -486,6 +502,9 @@ open class ClockRegistry(
+@@ -486,6 +512,11 @@ open class ClockRegistry(
                  /*notifyForDescendants=*/ false,
                  settingObserver,
              )
-+            context.contentResolver.registerContentObserver(
-+                Settings.Secure.getUriFor(prismKey), false, settingObserver
-+            )
++            prismKeys.forEach { key ->
++                context.contentResolver.registerContentObserver(
++                    Settings.Secure.getUriFor(key), false, settingObserver
++                )
++            }
          }
      }
  
-@@ -706,7 +725,12 @@ open class ClockRegistry(
+@@ -706,7 +737,12 @@ open class ClockRegistry(
      }
  
      private fun createClock(ctx: Context, settings: ClockSettings): ClockController? {
@@ -232,16 +244,31 @@ index 4d7ac8988419bdb84666ea87aacb6b637f0ff6c6..2317f6f97700f6a0bc88ea23b3e237db
      }
  
      fun dump(pw: PrintWriter, args: Array<out String>) {
+@@ -723,3 +759,11 @@ open class ClockRegistry(
+         val manager: PluginLifecycleManager<ClockProviderPlugin>?,
+     )
+ }
++
++internal data class PrismFace(
++    val style: Int = 0,
++    val weight: Int = 600,
++    val width: Int = 100,
++    val roundness: Int = 100,
++    val slanted: Boolean = false,
++)
 diff --git a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockController.kt b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockController.kt
-index 44b9139d2e572c70001b7e0d1cfc5bb98e5cd0a6..dee02c79c1430dc2ee8b83a00f87be1ca7cac21e 100644
+index 44b9139d2e572c70001b7e0d1cfc5bb98e5cd0a6..d645e1185c06615df1d3dcb54b92c86b2a64ec63 100644
 --- a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockController.kt
 +++ b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockController.kt
-@@ -136,6 +136,31 @@ class FlexClockController(
+@@ -136,6 +136,40 @@ class FlexClockController(
      override fun dump(pw: PrintWriter) {}
  
      companion object {
-+        fun prismStyle(settings: ClockSettings, face: Int): ClockSettings {
-+            val axes = when (face) {
++        internal fun prismStyle(
++            settings: ClockSettings,
++            face: com.android.systemui.shared.clocks.PrismFace,
++        ): ClockSettings {
++            val axes = when (face.style) {
 +                1 -> ClockAxisStyle {
 +                    put(GSFAxes.WEIGHT, 740f)
 +                    put(GSFAxes.WIDTH, 64f)
@@ -260,6 +287,12 @@ index 44b9139d2e572c70001b7e0d1cfc5bb98e5cd0a6..dee02c79c1430dc2ee8b83a00f87be1c
 +                    put(GSFAxes.ROUND, 0f)
 +                    put(GSFAxes.SLANT, GSFAxes.SLANT.maxValue)
 +                }
++                4 -> ClockAxisStyle {
++                    put(GSFAxes.WEIGHT, face.weight.toFloat())
++                    put(GSFAxes.WIDTH, face.width.toFloat())
++                    put(GSFAxes.ROUND, face.roundness.toFloat())
++                    put(GSFAxes.SLANT, if (face.slanted) GSFAxes.SLANT.maxValue else 0f)
++                }
 +                else -> return settings
 +            }
 +            return settings.copy(axes = axes)
@@ -268,6 +301,44 @@ index 44b9139d2e572c70001b7e0d1cfc5bb98e5cd0a6..dee02c79c1430dc2ee8b83a00f87be1c
          fun getDefaultAxes(settings: ClockSettings): List<ClockFontAxis> {
              return if (settings.clockId == FLEX_CLOCK_ID) {
                  FONT_AXES.merge(LEGACY_FLEX_SETTINGS)
+diff --git a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/view/FlexClockTextView.kt b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/view/FlexClockTextView.kt
+index be79342799e956f1608b39ac4dcb9313eb02f23a..47d6b637b3e4eb39fd5b262aac42f69e35870fba 100644
+--- a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/view/FlexClockTextView.kt
++++ b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/view/FlexClockTextView.kt
+@@ -28,12 +28,22 @@ import com.android.systemui.shared.clocks.FlexClockContext
+ class FlexClockTextView(clockCtx: FlexClockContext, private val isLargeClock: Boolean) :
+     DigitalClockTextView(clockCtx) {
+     private val isLegacyFlex: Boolean = clockCtx.settings.clockId == FLEX_CLOCK_ID
++    // Affect glyphs only. The system owns AOD availability, brightness and burn-in movement.
++    private val prismDoze = if (isLegacyFlex) 0 else try {
++        android.provider.Settings.Secure.getIntForUser(
++            clockCtx.context.contentResolver, "prism_aod_face", 0, android.os.UserHandle.USER_CURRENT
++        )
++    } catch (_: SecurityException) {
++        0
++    }
+     override val typefaceCache = clockCtx.typefaceCache.getVariantCache(Unit)
+     override var fontVariations: FontVariations
+ 
+     private val fixedAodAxes: ClockAxisStyle
+         get() {
+             return when {
++                prismDoze == 1 -> fromAxes(GSFAxes.WEIGHT to 140f, WIDTH_AXIS)
++                prismDoze == 2 -> fromAxes(AOD_WEIGHT_AXIS, GSFAxes.WIDTH to 64f)
+                 !isLegacyFlex -> fromAxes(AOD_WEIGHT_AXIS, WIDTH_AXIS)
+                 isLargeClock -> fromAxes(FLEX_AOD_LARGE_WEIGHT_AXIS, FLEX_AOD_WIDTH_AXIS)
+                 else -> fromAxes(FLEX_AOD_SMALL_WEIGHT_AXIS, FLEX_AOD_WIDTH_AXIS)
+diff --git a/packages/SystemUI/multivalentTests/src/com/android/systemui/screenshot/ScreenshotSoundControllerTest.kt b/packages/SystemUI/multivalentTests/src/com/android/systemui/screenshot/ScreenshotSoundControllerTest.kt
+index 01f1ace1ecb10bd47b6404a9136d329cd3948900..3aff746e77e6a55353f04a771c8477e3ea1b0a59 100644
+--- a/packages/SystemUI/multivalentTests/src/com/android/systemui/screenshot/ScreenshotSoundControllerTest.kt
++++ b/packages/SystemUI/multivalentTests/src/com/android/systemui/screenshot/ScreenshotSoundControllerTest.kt
+@@ -151,5 +151,5 @@ class ScreenshotSoundControllerTest : SysuiTestCase() {
+     }
+ 
+     private fun createController() =
+-        ScreenshotSoundControllerImpl(soundProvider, soundPolicy, scope, bgDispatcher)
++        ScreenshotSoundControllerImpl(soundProvider, soundPolicy, scope, bgDispatcher, context)
+ }
 diff --git a/packages/SystemUI/src/com/android/systemui/charging/WiredChargingRippleController.kt b/packages/SystemUI/src/com/android/systemui/charging/WiredChargingRippleController.kt
 index f45f3e08372f54228c4853c2abed3b6633fa84d4..c7ec975799273ad6a89ffda1ad0656f05438db8b 100644
 --- a/packages/SystemUI/src/com/android/systemui/charging/WiredChargingRippleController.kt
@@ -376,6 +447,45 @@ index 8a083c19ad3a1254111dc50e3b65085a85d55fcc..07b1ca6c27e4801d9a76655459bd8e0a
                  // forward touch
                  displayBackGestureHandler.onMotionEvent(ev);
                  dispatchToBackAnimation(ev);
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/panels/domain/interactor/QSColumnsInteractor.kt b/packages/SystemUI/src/com/android/systemui/qs/panels/domain/interactor/QSColumnsInteractor.kt
+index c68e02c5b59d63b6d86a817cd26e2a8a0a1ce84c..8ba473ced8d50384b80234a0800e736b465c65ff 100644
+--- a/packages/SystemUI/src/com/android/systemui/qs/panels/domain/interactor/QSColumnsInteractor.kt
++++ b/packages/SystemUI/src/com/android/systemui/qs/panels/domain/interactor/QSColumnsInteractor.kt
+@@ -17,6 +17,10 @@
+ package com.android.systemui.qs.panels.domain.interactor
+ 
+ import com.android.systemui.dagger.SysUISingleton
++import com.android.systemui.shade.ShadeDisplayAware
++import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
++import kotlinx.coroutines.flow.combine
++import org.prismos.controls.Centre
+ import com.android.systemui.dagger.qualifiers.Background
+ import com.android.systemui.qs.panels.data.repository.QSColumnsRepository
+ import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
+@@ -36,6 +40,8 @@ class QSColumnsInteractor
+ constructor(
+     @Background scope: CoroutineScope,
+     repo: QSColumnsRepository,
++    @ShadeDisplayAware resources: android.content.res.Resources,
++    prismSettings: SecureSettingsRepository,
+     shadeModeInteractor: ShadeModeInteractor,
+ ) {
+     val columns: StateFlow<Int> =
+@@ -44,7 +50,13 @@ constructor(
+                 when (it) {
+                     ShadeMode.Dual -> repo.dualShadeColumns
+                     ShadeMode.Split -> repo.splitShadeColumns
+-                    ShadeMode.Single -> repo.columns
++                    ShadeMode.Single -> combine(repo.columns, prismSettings.intSetting(Centre.GRID)) {
++                        stock, choice ->
++                        val config = resources.configuration
++                        if (config.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT) {
++                            Centre.columns(stock, choice, config.screenWidthDp, config.fontScale)
++                        } else stock
++                    }
+                 }
+             }
+             .stateIn(scope, SharingStarted.WhileSubscribed(), repo.defaultColumns)
 diff --git a/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt b/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt
 index 2d6145d17d761cb163bc8ddf90ad6ab350da2a3e..8a7a8814bb12a7c5f9116144e8111c9f98229f3c 100644
 --- a/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt
@@ -434,6 +544,30 @@ index 1b1ead78500cc460c7858b8c5372de924c46b852..89475233be93a52adcff477e79c18cbb
      val isBrightnessSliderVisible by
          shadeDisplayTypeRepository.displayType
              // The shade could be on an external display: in that case the slider shouldn't
+diff --git a/packages/SystemUI/src/com/android/systemui/screenshot/ScreenshotSoundController.kt b/packages/SystemUI/src/com/android/systemui/screenshot/ScreenshotSoundController.kt
+index d39425006979e505ad11e721a3a520cc5f99ed35..3dcd932aa5f3fb5fe7d5b15a64b402e7db308a2d 100644
+--- a/packages/SystemUI/src/com/android/systemui/screenshot/ScreenshotSoundController.kt
++++ b/packages/SystemUI/src/com/android/systemui/screenshot/ScreenshotSoundController.kt
+@@ -60,6 +60,7 @@ constructor(
+     private val soundPolicy: ScreenshotSoundPolicy,
+     @Application private val coroutineScope: CoroutineScope,
+     @Background private val bgDispatcher: CoroutineDispatcher,
++    @Application private val context: android.content.Context,
+ ) : ScreenshotSoundController {
+ 
+     private val player: Deferred<MediaPlayer?> =
+@@ -86,7 +87,10 @@ constructor(
+             try {
+                 if (soundPolicy.shouldForceShutterSound()) {
+                     forcedShutterSound.await()?.play(MediaActionSound.SHUTTER_CLICK)
+-                } else {
++                } else if (android.provider.Settings.Secure.getIntForUser(
++                        context.contentResolver, "prism_screenshot_mute", 0, android.os.UserHandle.USER_CURRENT
++                    ) != 1
++                ) {
+                     player.await()?.start()
+                 }
+             } catch (e: IllegalStateException) {
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/chips/ui/compose/OngoingActivityChip.kt b/packages/SystemUI/src/com/android/systemui/statusbar/chips/ui/compose/OngoingActivityChip.kt
 index c9e9f618ef622b155ad6570833997b553efc2e46..66160c1cc3c8ce823e1c2199026920c83a6315c2 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/chips/ui/compose/OngoingActivityChip.kt
@@ -699,6 +833,28 @@ index afc71ab220a0d563d5f8fe08eaf24f226fe748ea..52ed47a8ffebef5e451d82be7187824e
          visibilityModel
              .conflate()
              .onEach {
+diff --git a/packages/SystemUI/tests/utils/src/com/android/systemui/qs/panels/domain/interactor/QSColumnsInteractorKosmos.kt b/packages/SystemUI/tests/utils/src/com/android/systemui/qs/panels/domain/interactor/QSColumnsInteractorKosmos.kt
+index 161f72af5e718a768b8d6a3c8aa1c75263518ac0..fa4ad06108b1aafc9ff33cc8ca50022b543087a2 100644
+--- a/packages/SystemUI/tests/utils/src/com/android/systemui/qs/panels/domain/interactor/QSColumnsInteractorKosmos.kt
++++ b/packages/SystemUI/tests/utils/src/com/android/systemui/qs/panels/domain/interactor/QSColumnsInteractorKosmos.kt
+@@ -17,6 +17,8 @@
+ package com.android.systemui.qs.panels.domain.interactor
+ 
+ import com.android.systemui.kosmos.Kosmos
++import android.content.res.mainResources
++import com.android.systemui.shared.settings.data.repository.secureSettingsRepository
+ import com.android.systemui.kosmos.applicationCoroutineScope
+ import com.android.systemui.qs.panels.data.repository.qsColumnsRepository
+ import com.android.systemui.shade.domain.interactor.shadeModeInteractor
+@@ -26,6 +28,8 @@ val Kosmos.qsColumnsInteractor by
+         QSColumnsInteractor(
+             scope = applicationCoroutineScope,
+             repo = qsColumnsRepository,
++            resources = mainResources,
++            prismSettings = secureSettingsRepository,
+             shadeModeInteractor = shadeModeInteractor,
+         )
+     }
 diff --git a/packages/SystemUI/tests/utils/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModelKosmos.kt b/packages/SystemUI/tests/utils/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModelKosmos.kt
 index 6e1f96db7d55822a9bd7d0b493cc42d29670316a..18441c736a9c0514de88b79349d0f1c1ce81cb35 100644
 --- a/packages/SystemUI/tests/utils/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModelKosmos.kt

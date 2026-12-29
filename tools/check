@@ -74,22 +74,28 @@ keys = lambda s: set(re.findall(r'"(prism_motion_[a-z_]+)"', s))
 require(keys(studio) == keys(motion) and len(keys(studio)) == 6, "Launcher controls disagree")
 require("Recents.STYLE" in motion and "setPrismStacked" in motion, "Missing Recents integration")
 systemui = (root / "patches/systemui.patch").read_text()
-for key in ("Centre.LAYOUT", "Centre.SHAPE", "Centre.VOLUME", "Centre.PLAYER", "Centre.ISLAND", "Centre.CLOCK"):
+for key in ("Centre.GRID", "Centre.LAYOUT", "Centre.SHAPE", "Centre.VOLUME", "Centre.PLAYER", "Centre.ISLAND", "Centre.CLOCK"):
     require(key in systemui, "Missing SystemUI setting " + key)
 for patch in (systemui, motion):
     require('"PrismControls"' in patch, "Missing shared controls dependency")
 studio_dir = root / "studio/src/org/prismos/studio"
-for key, file in [("prism_app_levels", "AppVolumeActivity"), ("prism_charge_ripple", "StudioActivity")]:
+for key, file in [("prism_app_levels", "AppVolumeActivity"), ("prism_charge_ripple", "StudioActivity"),
+                  ("prism_aod_face", "StudioActivity"), ("prism_screenshot_mute", "CentrePage")]:
     require(key in systemui and key in (studio_dir / (file + ".java")).read_text(),
             "Disconnected Studio setting " + key)
 require(".prism.minimized" in motion
         and ".prism.minimized" in (studio_dir / "EdgeActivity.java").read_text()
         and "enforceCallingPermission" in motion and "getCallingPackage()" in motion,
         "Missing or unprotected minimized task provider")
+for key in ("face", "weight", "width", "round", "slant"):
+    setting = "prism_lock_" + key
+    require(setting in studio and setting in systemui, "Disconnected clock setting " + setting)
 routes = (root / "patches/settings.patch").read_text()
 indexed = set(re.findall(r'addPrismResult\(context, rawList, "([A-Z]+)"', routes))
 handled = set(re.findall(r'case "org.prismos.studio.SHOW_([A-Z]+)"', studio))
-require(indexed == handled and len(indexed) == 8, "Settings search destinations disagree")
+require(indexed == handled and len(indexed) == 9, "Settings search destinations disagree")
+require("SHOW_GAMES" not in studio and "prism_find_games" not in routes
+        and "TaskFpsCallback" not in systemui, "Keep gaming on LineageOS")
 manifest = ET.parse(root / "studio/AndroidManifest.xml")
 android = "{http://schemas.android.com/apk/res/android}"
 activities = {tag.get(android + "name"): tag for tag in manifest.iter("activity")}

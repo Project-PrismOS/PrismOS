@@ -32,10 +32,14 @@ def check(shell, wait, interval):
     pkg = shell(f"dumpsys package {STUDIO}")
     record("Studio WRITE_SECURE_SETTINGS", "android.permission.WRITE_SECURE_SETTINGS: granted=true" in pkg)
     resolve = f"cmd package resolve-activity --brief --user {user}"
-    for activity in ("StudioActivity", "CreditsActivity"):
+    for activity in ("StudioActivity", "CreditsActivity", "EdgeGesture", "AppVolumeActivity"):
         result = shell(f"{resolve} -n {STUDIO}/.{activity}")
         record(activity, any(line in (f"{STUDIO}/.{activity}", f"{STUDIO}/{STUDIO}.{activity}")
                              for line in result.splitlines()))
+    for label, action in (("Lock screen settings", "android.settings.LOCK_SCREEN_SETTINGS"),
+                          ("Backup settings", "com.android.settings.BACKUP_SETTINGS")):
+        result = shell(f"{resolve} -a {action} -p com.android.settings")
+        record(label, any(line.startswith("com.android.settings/") for line in result.splitlines()))
     home = shell(f"{resolve} -a android.intent.action.MAIN -c android.intent.category.HOME")
     record("Home assigned", any("/" in line and "ResolverActivity" not in line
                                 for line in home.splitlines()))

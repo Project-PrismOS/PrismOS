@@ -19,15 +19,18 @@ final class CentrePage {
         sample.addView(preview, new LinearLayout.LayoutParams(-1, host.dp(170)));
         sample.addView(host.label(host.getText(R.string.centre_note), 14, host.secondary));
         choices(Centre.LAYOUT, R.string.panel_order, R.array.panel_orders);
+        host.choices(Centre.GRID, R.string.qs_grid, R.array.qs_grids, reload, preview::invalidate)
+                .addView(host.label(host.getText(R.string.grid_note), 14, host.secondary));
         choices(Centre.SHAPE, R.string.tile_shape, R.array.tile_shapes);
         choices(Centre.VOLUME, R.string.volume_motion, R.array.volume_presets);
+        choices("prism_screenshot_mute", R.string.capture_sound, R.array.sound_modes);
         choices(Centre.PLAYER, R.string.media_layout, R.array.media_layouts);
         choices(Centre.ISLAND, R.string.island, R.array.island_modes);
         host.group().addView(host.label(host.getText(R.string.island_note), 14, host.secondary));
         choices(Centre.CLOCK, R.string.clock_extra, R.array.clock_modes);
         host.group().addView(host.label(host.getText(R.string.clock_hint), 14, host.secondary));
         host.body.addView(host.action(R.string.reset, () -> {
-            for (String key : new String[]{Centre.LAYOUT, Centre.SHAPE, Centre.VOLUME, Centre.CLOCK, Centre.PLAYER, Centre.ISLAND})
+            for (String key : new String[]{"prism_screenshot_mute", Centre.GRID, Centre.LAYOUT, Centre.SHAPE, Centre.VOLUME, Centre.CLOCK, Centre.PLAYER, Centre.ISLAND})
                 if (!host.write(key, 0)) break;
             reload.run();
         }));
@@ -68,13 +71,17 @@ final class CentrePage {
                         y += 30;
                         break;
                     case Centre.TILES:
-                        for (int i = 0; i < 4; i++) {
-                            float x = i % 2 * 142, top = y + i / 2 * 36;
+                        var config = getResources().getConfiguration();
+                        int across = Centre.columns(4, Settings.Secure.getInt(page.getContentResolver(),
+                                Centre.GRID, 0), config.screenWidthDp, config.fontScale) / 2;
+                        float pitch = 284f / across;
+                        for (int i = 0; i < across * 2; i++) {
+                            float x = i % across * pitch, top = y + i / across * 36;
                             float r = curve == 0 ? (i == 0 ? 9 : 15) : Math.min(15, curve * .5f);
-                            block(c, x, top, 134, 30, r, i == 0 ? page.accent : page.paper);
+                            block(c, x, top, pitch - 8, 30, r, i == 0 ? page.accent : page.paper);
                             int ink = i == 0 ? page.surface : page.secondary;
                             block(c, x+10, top+9, 12, 12, 6, ink);
-                            block(c, x+31, top+13, 42+i*5, 4, 2, ink);
+                            block(c, x+31, top+13, Math.min(pitch - 48, 42+i*5), 4, 2, ink);
                         }
                         y += 74;
                         break;

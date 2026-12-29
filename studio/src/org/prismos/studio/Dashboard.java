@@ -26,18 +26,19 @@ final class Dashboard {
             Runnable centre, Runnable recents, Runnable drawer) {
         Dashboard d = new Dashboard(p, hero);
         d.card(R.string.centre, R.string.centre_detail, centre,
-                R.string.panel_order, R.string.tile_shape, R.string.volume_motion, R.string.media_layout, R.string.island, R.string.clock_extra, R.string.network_rate, R.string.clock_hint);
+                R.string.qs_grid, R.string.capture_sound, R.string.panel_order, R.string.tile_shape, R.string.volume_motion, R.string.media_layout, R.string.island, R.string.clock_extra, R.string.network_rate, R.string.clock_hint);
+        d.card(R.string.recents, R.string.recents_detail, recents, R.string.card_style,
+                R.string.stack, R.string.effect_strength, R.string.recents_note, R.string.keep_hint, R.string.float_size);
         d.card(R.string.drawer, R.string.drawer_summary, drawer, R.string.drawer_columns,
                 R.string.pin_hint, R.string.folder_hint, R.string.stack_hint, R.string.lock_folders, R.string.folder_motion);
         d.card(R.string.edgego, R.string.edge_detail,
                 () -> p.startActivity(EdgeActivity.intent(p)), R.string.file_dock, R.string.favorites);
-        d.card(R.string.recents, R.string.recents_detail, recents, R.string.card_style,
-                R.string.stack, R.string.recents_note, R.string.keep_hint, R.string.float_size);
         d.card(R.string.motion, R.string.motion_desc, motion,
                 R.string.open_duration, R.string.damping, R.string.spring,
                 R.string.close_duration, R.string.easing, R.string.presets);
         d.card(R.string.lock_screen, R.string.lock_info, p::showLock,
-                R.string.lock_clock, R.string.lock_note, R.string.charging);
+                R.string.lock_clock, R.string.lock_note, R.string.charging,
+                R.string.weight, R.string.width, R.string.roundness, R.string.slanted, R.string.aod_clock);
         d.link(R.string.wallpaper, R.string.wallpaper_info, Intent.ACTION_SET_WALLPAPER);
         var home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
                 .resolveActivity(p.getPackageManager());
@@ -47,6 +48,14 @@ final class Dashboard {
                 () -> p.startActivity(new Intent(p, AppVolumeActivity.class)), R.string.volume_hint);
         d.destination(R.string.backup, R.string.backup_info, new Intent("com.android.settings.BACKUP_SETTINGS")
                 .setPackage("com.android.settings"));
+        String parts = "org.lineageos.lineageparts";
+        Intent power = new Intent(parts + ".parts.power_menu")
+                .setClassName(parts, parts + ".PartsActivity");
+        if (power.resolveActivityInfo(p.getPackageManager(), 0) == null) {
+            power = new Intent("android.settings.ACTION_POWER_MENU_SETTINGS")
+                    .setPackage("com.android.settings");
+        }
+        d.destination(R.string.power_actions, R.string.power_summary, power);
         d.link(R.string.notify, R.string.notify_info, Settings.ACTION_ALL_APPS_NOTIFICATION_SETTINGS);
         d.link(R.string.display, R.string.display_info, Settings.ACTION_DISPLAY_SETTINGS);
         d.card(R.string.credits, R.string.thanks,
@@ -106,6 +115,7 @@ final class Dashboard {
         if (title == R.string.wallpaper) return R.drawable.studio_wallpaper;
         if (title == R.string.home) return R.drawable.studio_home;
         if (title == R.string.app_volume) return R.drawable.studio_app_volume;
+        if (title == R.string.power_actions) return R.drawable.studio_power;
         if (title == R.string.backup) return R.drawable.studio_backup;
         if (title == R.string.notify) return R.drawable.studio_notify;
         if (title == R.string.display) return R.drawable.studio_display;
