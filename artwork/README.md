@@ -1,6 +1,6 @@
 # PrismOS Motion
 
-[Watch the preview](https://github.com/Project-PrismOS/PrismOS/blob/boot-preview/artwork/PrismOS-boot.webp?raw=true) · [Download bootanimation.zip](https://github.com/Project-PrismOS/PrismOS/blob/boot-preview/artwork/bootanimation.zip?raw=true)
+[Watch the preview](PrismOS-boot.webp) · [Download bootanimation.zip](downloads/bootanimation.zip?raw=true)
 
 Android plays the logo entrance once, then repeats the light sweep every four seconds until startup finishes. The WebP replays the entire 6.7 seconds. The artwork is centered on black in a 640 × 800 canvas at 60 fps.
 

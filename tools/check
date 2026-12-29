@@ -34,6 +34,7 @@ for n in items:
         require(n.get("name") in projects.values(), "Missing project " + n.get("name"))
         require(re.fullmatch(r"[0-9a-f]{40}", n.get("revision", "")), "Unpinned overlay dependency")
     if n.tag == "project" and n.get("path") == "vendor/prism":
+        require(n.get("revision") == "refs/heads/prism-17", "Prism checkout must track prism-17")
         require(n.find("linkfile[@src='product.mk'][@dest='vendor/extra/product.mk']") is not None,
                 "Missing product link")
 def device_paths(manifest):
@@ -98,8 +99,11 @@ for p in (root / "patches").glob("*.patch"):
         require((path.startswith(("packages/SystemUI/", "res/", "quickstep/", "src/com/android/launcher3/")) or path in ("Android.bp", "src/com/android/settings/widget/HomepagePreference.java")) and ".." not in Path(path).parts,
                 "Unexpected patch target " + path)
 print(f"Checked {len(projects)} project paths, Settings routes and motion keys")
-archive = root / "artwork/bootanimation.zip"
-if archive.exists():
+download = root / "artwork/downloads/bootanimation.zip"
+require(download.exists(), "Missing boot animation download")
+for archive in (download, root / "artwork/bootanimation.zip"):
+    if not archive.exists() or (archive != download and archive.read_bytes() == download.read_bytes()):
+        continue
     with zipfile.ZipFile(archive) as z:
         require(z.testzip() is None, "Broken ZIP")
         require(z.read("desc.txt") == b"640 800 60\np 1 23 part0 #000000\np 0 140 part1 #000000\n",
