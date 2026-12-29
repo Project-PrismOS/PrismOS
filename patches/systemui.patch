@@ -26,6 +26,18 @@ index 9382f88c38efb5b8360e5622363814c33ac1d363..75338ef68b7359141001f3402eea788f
          "//frameworks/libs/systemui:compilelib",
          "com.android.systemui.bundle.phone_api",
          "SystemUI-res",
+diff --git a/packages/SystemUI/AndroidManifest.xml b/packages/SystemUI/AndroidManifest.xml
+index a83e306e053c9057aab10ffea49a47e9e24b1a90..5cb36fd58c0ac44f68b7e9a11bdb1a82edf07c94 100644
+--- a/packages/SystemUI/AndroidManifest.xml
++++ b/packages/SystemUI/AndroidManifest.xml
+@@ -100,6 +100,7 @@
+ 
+     <!-- ActivityManager -->
+     <uses-permission android:name="android.permission.REAL_GET_TASKS" />
++    <uses-permission android:name="android.permission.ACCESS_FPS_COUNTER" />
+     <uses-permission android:name="android.permission.GET_DETAILED_TASKS" />
+     <uses-permission android:name="android.permission.REORDER_TASKS" />
+     <uses-permission android:name="android.permission.REMOVE_TASKS" />
 diff --git a/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt b/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt
 index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..94c3429b1743b722e684982ed25d2050e376b2b8 100644
 --- a/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt
@@ -519,18 +531,21 @@ index c9e9f618ef622b155ad6570833997b553efc2e46..66160c1cc3c8ce823e1c2199026920c8
 +    }.value
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java b/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java
-index 0922292e6fe5894946d4d08bfc1bf1cdf5777b9a..cdae1bc67acea66196b39e2e6c66bbd60b47390a 100644
+index 0922292e6fe5894946d4d08bfc1bf1cdf5777b9a..c2ae7558b2a68d6d06f20ba1fbd5a3b5d4a9ae2f 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java
-@@ -59,6 +59,7 @@ import com.android.systemui.tuner.TunerService;
+@@ -59,6 +59,10 @@ import com.android.systemui.tuner.TunerService;
  import com.android.systemui.tuner.TunerService.Tunable;
  
  import lineageos.providers.LineageSettings;
 +import org.prismos.controls.Centre;
++import com.android.systemui.shared.system.ActivityManagerWrapper;
++import com.android.systemui.shared.system.TaskStackChangeListener;
++import com.android.systemui.shared.system.TaskStackChangeListeners;
  
  import java.text.SimpleDateFormat;
  import java.util.ArrayList;
-@@ -118,6 +119,7 @@ public class Clock extends TextView implements
+@@ -118,6 +122,7 @@ public class Clock extends TextView implements
                  @Override
                  public void onUserChanged(int newUser, @NonNull Context userContext) {
                      mCurrentUserId = newUser;
@@ -538,7 +553,7 @@ index 0922292e6fe5894946d4d08bfc1bf1cdf5777b9a..cdae1bc67acea66196b39e2e6c66bbd6
                      updateClock();
                  }
              };
-@@ -142,6 +144,7 @@ public class Clock extends TextView implements
+@@ -142,6 +147,7 @@ public class Clock extends TextView implements
                      mContentDescriptionFormatString = "";
                      mDateTimePatternGenerator = null;
                      context.getMainExecutor().execute(() -> {
@@ -546,7 +561,7 @@ index 0922292e6fe5894946d4d08bfc1bf1cdf5777b9a..cdae1bc67acea66196b39e2e6c66bbd6
                          updateClock(true);
                      });
                  }
-@@ -212,6 +215,10 @@ public class Clock extends TextView implements
+@@ -212,6 +218,10 @@ public class Clock extends TextView implements
                      false, mContentObserver);
              mUserTracker.addCallback(mUserChangedCallback, mContext.getMainExecutor());
              mCurrentUserId = mUserTracker.getUserId();
@@ -557,7 +572,7 @@ index 0922292e6fe5894946d4d08bfc1bf1cdf5777b9a..cdae1bc67acea66196b39e2e6c66bbd6
          }
  
          // The time zone may have changed while the receiver wasn't registered, so update the Time
-@@ -238,6 +245,7 @@ public class Clock extends TextView implements
+@@ -238,6 +248,7 @@ public class Clock extends TextView implements
          if (mAttached) {
              mBroadcastDispatcher.unregisterReceiver(mIntentReceiver);
              mAttached = false;
@@ -565,7 +580,7 @@ index 0922292e6fe5894946d4d08bfc1bf1cdf5777b9a..cdae1bc67acea66196b39e2e6c66bbd6
              mContext.getContentResolver().unregisterContentObserver(mContentObserver);
              Dependency.get(TunerService.class).removeTunable(this);
              mUserTracker.removeCallback(mUserChangedCallback);
-@@ -280,17 +288,80 @@ public class Clock extends TextView implements
+@@ -280,17 +291,166 @@ public class Clock extends TextView implements
          }
      };
  
@@ -575,25 +590,111 @@ index 0922292e6fe5894946d4d08bfc1bf1cdf5777b9a..cdae1bc67acea66196b39e2e6c66bbd6
 +    private String mPrismRate = "";
 +    private final Runnable mPrismSample = this::samplePrismTraffic;
 +
++    private int mGameTask = -1;
++    private boolean mWatchingGames;
++    private android.window.TaskFpsCallback mGameCounter;
++    private final Runnable mRefreshGame = this::refreshGame;
++    private final TaskStackChangeListener mGameListener = new TaskStackChangeListener() {
++        @Override public void onTaskStackChanged() {
++            removeCallbacks(mRefreshGame);
++            if (mWatchingGames) postDelayed(mRefreshGame, 150);
++        }
++    };
++
++    private void watchGame() {
++        if (!mWatchingGames) {
++            mWatchingGames = true;
++            TaskStackChangeListeners.getInstance().registerTaskStackListener(mGameListener);
++        }
++        removeCallbacks(mRefreshGame);
++        post(mRefreshGame);
++    }
++
++    private void releaseGameCounter() {
++        var old = mGameCounter;
++        mGameCounter = null;
++        mGameTask = -1;
++        mPrismRate = "";
++        if (old == null) return;
++        try {
++            getContext().getSystemService(android.view.WindowManager.class)
++                    .unregisterTaskFpsCallback(old);
++        } catch (RuntimeException unavailable) {
++            // The monitored task or its display may already be gone.
++        }
++    }
++
++    private void refreshGame() {
++        if (!mWatchingGames || !mAttached || !isShown() || getDisplay() == null) return;
++        int generation = ++mPrismGeneration;
++        int display = getDisplay().getDisplayId();
++        int user = mCurrentUserId;
++        Dependency.get(Dependency.TIME_TICK_HANDLER).post(() -> {
++            int next = -1;
++            try {
++                var task = ActivityManagerWrapper.getInstance().getRunningTask();
++                if (task != null && task.userId == user && task.displayId == display
++                        && task.topActivityInfo != null && task.topActivityInfo.applicationInfo != null
++                        && task.topActivityInfo.applicationInfo.category
++                                == android.content.pm.ApplicationInfo.CATEGORY_GAME) {
++                    next = task.taskId;
++                }
++            } catch (RuntimeException unavailable) {
++                // No eligible task.
++            }
++            int id = next;
++            getContext().getMainExecutor().execute(() -> {
++                if (generation != mPrismGeneration || !mWatchingGames || id == mGameTask) return;
++                releaseGameCounter();
++                updateClock();
++                if (id < 0) return;
++                mGameTask = id;
++                mGameCounter = new android.window.TaskFpsCallback() {
++                    @Override public void onFpsReported(float fps) {
++                        if (mGameCounter != this || !mWatchingGames) return;
++                        mPrismRate = Centre.fps(fps);
++                        updateClock();
++                    }
++                };
++                try {
++                    getContext().getSystemService(android.view.WindowManager.class)
++                            .registerTaskFpsCallback(id, getContext().getMainExecutor(), mGameCounter);
++                } catch (RuntimeException unsupported) {
++                    releaseGameCounter();
++                }
++            });
++        });
++    }
++
 +    private void readPrismClock() {
 +        mPrismClock = android.provider.Settings.Secure.getIntForUser(
 +                getContext().getContentResolver(), Centre.CLOCK, 0, mCurrentUserId);
 +        stopPrismTraffic();
-+        if (mPrismClock == 3 && mAttached && isShown()) post(mPrismSample);
++        if (mAttached && isShown() && getWindowVisibility() == VISIBLE) {
++            if (mPrismClock == 3) post(mPrismSample);
++            if (mPrismClock == 4) watchGame();
++        }
 +    }
 +
 +    @Override public void onVisibilityAggregated(boolean visible) {
 +        super.onVisibilityAggregated(visible);
-+        if (mPrismClock != 3) return;
++        if (mPrismClock != 3 && mPrismClock != 4) return;
 +        stopPrismTraffic();
 +        if (visible && mAttached) {
 +            updateClock(true);
-+            post(mPrismSample);
++            if (mPrismClock == 4) watchGame();
++            else post(mPrismSample);
 +        }
 +    }
 +
 +    private void stopPrismTraffic() {
 +        mPrismGeneration++;
++        if (mWatchingGames) {
++            mWatchingGames = false;
++            TaskStackChangeListeners.getInstance().unregisterTaskStackListener(mGameListener);
++            removeCallbacks(mRefreshGame);
++            releaseGameCounter();
++        }
 +        removeCallbacks(mPrismSample);
 +        mPrismBytes = -1;
 +        mPrismRate = "";
@@ -631,7 +732,7 @@ index 0922292e6fe5894946d4d08bfc1bf1cdf5777b9a..cdae1bc67acea66196b39e2e6c66bbd6
 +                    getResources().getConfiguration().getLocales().get(0),
 +                    mPrismClock == 1 ? "EEE" : "MMMd");
 +            suffix = DateFormat.format(pattern, mCalendar).toString();
-+        } else if (mPrismClock == 3) {
++        } else if (mPrismClock == 3 || mPrismClock == 4) {
 +            suffix = mPrismRate;
 +        }
 +        if (!suffix.isEmpty()) smallTime = TextUtils.concat(smallTime, "  ", suffix);

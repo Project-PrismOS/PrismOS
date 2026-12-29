@@ -36,6 +36,9 @@ public final class ControlsTest {
         assert org.prismos.controls.Search.matches("volume clock network speed", "speed  network");
         assert !org.prismos.controls.Search.matches("glass on folders", "glass dock");
         assert org.prismos.controls.Search.matches("app drawer", "");
+        assert Centre.fps(59.94f).equals("60 fps");
+        assert Centre.fps(0f).equals("0 fps");
+        assert Centre.fps(-1f).isEmpty() && Centre.fps(Float.NaN).isEmpty();
         var parked = Shelf.read("");
         for (int i = 0; i < 20; i++) Shelf.park(parked, i, "pkg");
         assert parked.size() == Shelf.LIMIT && parked.get(0).equals("19:pkg");
