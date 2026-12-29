@@ -27,7 +27,7 @@ index 9382f88c38efb5b8360e5622363814c33ac1d363..75338ef68b7359141001f3402eea788f
          "com.android.systemui.bundle.phone_api",
          "SystemUI-res",
 diff --git a/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt b/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt
-index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..0abdc1474aca67521193151385422444210b02af 100644
+index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..fd2a02f9c76b803aa8e2ff8463a8404443c84228 100644
 --- a/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt
 +++ b/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt
 @@ -16,8 +16,18 @@
@@ -172,7 +172,7 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..0abdc1474aca67521193151385422444
 +
 +@Composable
 +private fun PrismMediaVolume(interactive: Boolean, modifier: Modifier) {
-+    val label = androidx.compose.ui.res.stringResource(com.android.internal.R.string.volume_music)
++    val label = androidx.compose.ui.res.stringResource(com.android.internal.R.string.volume_icon_description_media)
 +    androidx.compose.ui.viewinterop.AndroidView(
 +        modifier = modifier.height(48.dp).thenIf(!interactive) { Modifier.gesturesDisabled() },
 +        factory = { org.prismos.glass.MediaVolumeSlider(it) },
