@@ -16,6 +16,10 @@ Use a fresh directory on a Linux workstation with Repo, Git LFS, Python 3, a des
 repo init -u https://github.com/Project-PrismOS/PrismOS.git -b prism-17 --git-lfs
 ```
 
+## Tornado build server
+
+On an Android build host with Byobu, run `bash tools/build-tornado`. It opens a window in session `main`, syncs the Tornado manifest, prepares the patches and runs the userdebug build. Files live in `~/prism-tornado`. A repeat run cleans only the output owned by this script. Read `build.log` for progress and `revisions.xml` for the source revisions. Use `SYNC_JOBS` and `BUILD_JOBS` to adjust parallelism.
+
 ## Device manifests
 
 For a supported target, append one option below to the `repo init` command above. Existing checkouts can rerun initialization with the same URL and branch plus the chosen option before syncing. Use separate clean checkouts to test each phone when possible.

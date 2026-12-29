@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Run on the Linux build server. Re-running resumes the dedicated checkout.
+set -eo pipefail
+umask 077
+base="$HOME/prism-tornado"
+src="$base/source"
+script="$(realpath "$0")"
+if [[ ${1:-} != --worker ]]; then
+    command -v byobu >/dev/null
+    if [[ -e "$base" && ! -f "$base/.prism-builder" ]]; then
+        echo "Refusing to reuse an unrelated $base" >&2
+        exit 1
+    fi
+    mkdir -p "$src"
+    touch "$base/.prism-builder"
+    if [[ "$script" != "$base/build-tornado" ]]; then
+        install -m 700 "$script" "$base/build-tornado"
+    fi
+    byobu has-session -t main 2>/dev/null || byobu new-session -d -s main
+    printf -v run 'bash %q --worker; exec bash -l' "$base/build-tornado"
+    byobu new-window -t main: -n Prism-Tornado "$run"
+    echo "Byobu main / Prism-Tornado   $base/build.log"
+    exit 0
+fi
+
+[[ -f "$base/.prism-builder" && -d "$src" && ! -L "$base" && ! -L "$src" ]] || exit 1
+exec 9>"$base/run.lock"
+flock -n 9 || { echo "Tornado is already building"; exit 1; }
+exec > >(tee -a "$base/build.log") 2>&1
+trap 'echo "Build exited with status $? at $(date -Is)"' EXIT
+cd "$src"
+echo "Prism OS tornado $(date -Is)"
+for command in repo git git-lfs python3; do
+    command -v "$command" || { echo "Missing $command"; exit 1; }
+done
+export GIT_TERMINAL_PROMPT=0
+export OUT_DIR="$base/out"
+unset OUT_DIR_COMMON_BASE
+# Only clean output created in this builder's own directory.
+if [[ -d "$OUT_DIR" && ! -L "$OUT_DIR" && -f "$base/owns-output" ]]; then
+    rm -rf --one-file-system -- "$OUT_DIR"
+fi
+[[ ! -e "$OUT_DIR" && ! -L "$OUT_DIR" ]] || { echo "Unowned output directory"; exit 1; }
+touch "$base/owns-output"
+if [[ -f "$base/prepared" ]]; then
+    python3 vendor/prism/tools/prepare --undo
+    rm -- "$base/prepared"
+fi
+repo init -u https://github.com/Project-PrismOS/PrismOS.git -b prism-17 \
+    -m tornado.xml --git-lfs --depth=1 </dev/null
+repo sync -c -j"${SYNC_JOBS:-6}" --no-tags --no-clone-bundle --retry-fetches=3 --fail-fast
+for path in device/xiaomi/tornado device/xiaomi/tornado-kernel vendor/xiaomi/tornado \
+    device/xiaomi/tornado-micam vendor/xiaomi/tornado-micam hardware/mediatek \
+    device/mediatek/sepolicy_vndr vendor/mediatek/ims hardware/xiaomi; do
+    [[ -d "$path" ]] || { echo "Missing $path"; exit 1; }
+done
+repo manifest -r -o "$base/revisions.xml"
+for version in 21 17; do
+    bin="$src/prebuilts/jdk/jdk$version/linux-x86/bin"
+    if [[ -x "$bin/javac" ]]; then export PATH="$bin:$PATH"; break; fi
+done
+python3 vendor/prism/tools/prepare --check
+python3 vendor/prism/tools/prepare
+touch "$base/prepared"
+python3 vendor/prism/tools/check
+source build/envsetup.sh
+breakfast tornado userdebug
+[[ "$TARGET_PRODUCT" == lineage_tornado && "$OUT_DIR" == "$base/out" ]] || exit 1
+m bacon -j"${BUILD_JOBS:-10}"
+find "$OUT_DIR/target/product/tornado" -maxdepth 1 -name '*.zip' -print
