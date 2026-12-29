@@ -36,9 +36,29 @@ public final class StudioActivity extends Page {
         else show(0);
     }
 
+    void showLock() { show(6); }
+
     private void show(int page) {
         screen = page;
         preview = null;
+        if (page == 6) {
+            heading(R.string.lock_screen, this::up);
+            choices("prism_lock_face", R.string.lock_clock, R.array.lock_styles, this::showLock, () -> {});
+            LinearLayout note = group();
+            note.addView(label(getText(R.string.lock_note), 15, secondary));
+            android.content.Intent settings = new android.content.Intent("android.settings.LOCK_SCREEN_SETTINGS")
+                    .setPackage("com.android.settings");
+            if (settings.resolveActivity(getPackageManager()) != null) {
+                note.addView(action(R.string.lock_options, () -> {
+                    try {
+                        startActivity(settings);
+                    } catch (android.content.ActivityNotFoundException | SecurityException e) {
+                        Toast.makeText(this, R.string.app_missing, Toast.LENGTH_SHORT).show();
+                    }
+                }));
+            }
+            return;
+        }
         if (page == 5) {
             heading(R.string.drawer, this::up);
             new DrawerPage(this, () -> show(5));

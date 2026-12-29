@@ -22,7 +22,7 @@ final class Dashboard {
     private final LinearLayout grid;
     private final View hero;
 
-    static void populate(Page p, View hero, Runnable glass, Runnable motion,
+    static void populate(StudioActivity p, View hero, Runnable glass, Runnable motion,
             Runnable centre, Runnable recents, Runnable drawer) {
         Dashboard d = new Dashboard(p, hero);
         d.card(R.string.centre, R.string.centre_detail, centre,
@@ -36,6 +36,8 @@ final class Dashboard {
         d.card(R.string.motion, R.string.motion_desc, motion,
                 R.string.open_duration, R.string.damping, R.string.spring,
                 R.string.close_duration, R.string.easing, R.string.presets);
+        d.card(R.string.lock_screen, R.string.lock_info, p::showLock,
+                R.string.lock_clock, R.string.lock_note);
         d.link(R.string.wallpaper, R.string.wallpaper_info, Intent.ACTION_SET_WALLPAPER);
         var home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
                 .resolveActivity(p.getPackageManager());

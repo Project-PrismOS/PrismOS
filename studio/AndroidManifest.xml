@@ -2,6 +2,7 @@
     package="org.prismos.studio" android:versionCode="1" android:versionName="17-dev">
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
     <queries>
+        <package android:name="com.android.settings"/>
         <intent>
             <action android:name="android.intent.action.MAIN"/>
             <category android:name="android.intent.category.HOME"/>

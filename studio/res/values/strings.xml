@@ -146,4 +146,12 @@
     <string-array name="clock_modes">
         <item>Time only</item><item>Time and weekday</item><item>Time and date</item><item>@string/network_rate</item>
     </string-array>
+    <string name="lock_screen">Lock screen</string>
+    <string name="lock_info">Clock style and lock screen settings</string>
+    <string name="lock_clock">Clock style</string>
+    <string name="lock_note">Styles apply to the built-in variable font clock on supported devices. Choose System to restore your wallpaper picker settings. Always-on display keeps its own weight and width.</string>
+    <string name="lock_options">Open lock screen settings</string>
+    <string-array name="lock_styles">
+        <item>System</item><item>Bold round</item><item>Light wide</item><item>Slanted</item>
+    </string-array>
 </resources>

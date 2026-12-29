@@ -138,6 +138,108 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..05a99d349499deb97ade20ed0d64ca75
 +        addView(layer, LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
 +    }
 +}
+diff --git a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/ClockRegistry.kt b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/ClockRegistry.kt
+index 4d7ac8988419bdb84666ea87aacb6b637f0ff6c6..2317f6f97700f6a0bc88ea23b3e237db9701bb30 100644
+--- a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/ClockRegistry.kt
++++ b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/ClockRegistry.kt
+@@ -113,6 +113,8 @@ open class ClockRegistry(
+     private val replacementMap = ConcurrentHashMap<ClockId, ClockId>()
+     private val availableClocks = ConcurrentHashMap<ClockId, ClockInfo>()
+     private val clockChangeListeners = mutableListOf<ClockChangeListener>()
++    @Volatile private var prismFace = 0
++    private val prismKey = "prism_lock_face"
+     private val settingObserver =
+         object : ContentObserver(null) {
+             override fun onChange(
+@@ -348,7 +350,18 @@ open class ClockRegistry(
+                 logger.e("Failed to parse clock settings", ex)
+                 null
+             }
++        val face =
++            if (handleAllUsers) {
++                Settings.Secure.getIntForUser(
++                    context.contentResolver, prismKey, 0, ActivityManager.getCurrentUser()
++                )
++            } else {
++                Settings.Secure.getInt(context.contentResolver, prismKey, 0)
++            }
++        val changed = prismFace != face
++        prismFace = face
+         settings = result
++        if (changed) triggerOnCurrentClockChanged()
+     }
+ 
+     @OpenForTesting
+@@ -479,6 +492,9 @@ open class ClockRegistry(
+                 UserHandle.USER_ALL,
+             )
+ 
++            context.contentResolver.registerContentObserver(
++                Settings.Secure.getUriFor(prismKey), false, settingObserver, UserHandle.USER_ALL
++            )
+             ActivityManager.getService().registerUserSwitchObserver(userSwitchObserver, TAG)
+         } else {
+             context.contentResolver.registerContentObserver(
+@@ -486,6 +502,9 @@ open class ClockRegistry(
+                 /*notifyForDescendants=*/ false,
+                 settingObserver,
+             )
++            context.contentResolver.registerContentObserver(
++                Settings.Secure.getUriFor(prismKey), false, settingObserver
++            )
+         }
+     }
+ 
+@@ -706,7 +725,12 @@ open class ClockRegistry(
+     }
+ 
+     private fun createClock(ctx: Context, settings: ClockSettings): ClockController? {
+-        return availableClocks[settings.clockId]?.provider?.createClock(ctx, settings)
++        // Apply a temporary style only when rendering the built-in face. Keep the picker JSON.
++        val display = if (settings.clockId == DEFAULT_CLOCK_ID) {
++            com.android.systemui.shared.clocks.controller.FlexClockController
++                .prismStyle(settings, prismFace)
++        } else settings
++        return availableClocks[settings.clockId]?.provider?.createClock(ctx, display)
+     }
+ 
+     fun dump(pw: PrintWriter, args: Array<out String>) {
+diff --git a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockController.kt b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockController.kt
+index 44b9139d2e572c70001b7e0d1cfc5bb98e5cd0a6..dee02c79c1430dc2ee8b83a00f87be1ca7cac21e 100644
+--- a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockController.kt
++++ b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockController.kt
+@@ -136,6 +136,31 @@ class FlexClockController(
+     override fun dump(pw: PrintWriter) {}
+ 
+     companion object {
++        fun prismStyle(settings: ClockSettings, face: Int): ClockSettings {
++            val axes = when (face) {
++                1 -> ClockAxisStyle {
++                    put(GSFAxes.WEIGHT, 740f)
++                    put(GSFAxes.WIDTH, 64f)
++                    put(GSFAxes.ROUND, 100f)
++                    put(GSFAxes.SLANT, 0f)
++                }
++                2 -> ClockAxisStyle {
++                    put(GSFAxes.WEIGHT, 315f)
++                    put(GSFAxes.WIDTH, 110f)
++                    put(GSFAxes.ROUND, 0f)
++                    put(GSFAxes.SLANT, 0f)
++                }
++                3 -> ClockAxisStyle {
++                    put(GSFAxes.WEIGHT, 620f)
++                    put(GSFAxes.WIDTH, 78f)
++                    put(GSFAxes.ROUND, 0f)
++                    put(GSFAxes.SLANT, GSFAxes.SLANT.maxValue)
++                }
++                else -> return settings
++            }
++            return settings.copy(axes = axes)
++        }
++
+         fun getDefaultAxes(settings: ClockSettings): List<ClockFontAxis> {
+             return if (settings.clockId == FLEX_CLOCK_ID) {
+                 FONT_AXES.merge(LEGACY_FLEX_SETTINGS)
 diff --git a/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/EdgeBackGestureHandler.java b/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/EdgeBackGestureHandler.java
 index 8a083c19ad3a1254111dc50e3b65085a85d55fcc..07b1ca6c27e4801d9a76655459bd8e0ae305e60e 100644
 --- a/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/EdgeBackGestureHandler.java
