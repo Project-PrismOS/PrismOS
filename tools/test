@@ -3,6 +3,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 python3 tools/check
+python3 tests/DeviceCheckTest.py
 tmp=$(mktemp -d)
 trap 'find "$tmp" -depth -delete' EXIT
 javac -d "$tmp" glass/src/org/prismos/glass/GlassPolicy.java tests/GlassPolicyTest.java controls/src/org/prismos/controls/*.java tests/ControlsTest.java

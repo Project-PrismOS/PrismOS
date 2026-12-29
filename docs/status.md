@@ -4,12 +4,12 @@
 
 | V12 | Present in this branch | Still open |
 |---|---|---|
-| 1 Multitasking | Recents, Clear all exceptions, freeform launch sizes, EdgeGo panel and File Dock | Edge minimization, clone profiles and independent audio |
-| 2 Premium UI | Glass preview, About phone and dock backgrounds, QS panel order, tile corners and volume spring presets | Full shade layouts, notifications, media, volume panel design and Prism Island |
-| 3 Lock screen | Upstream | Depth, parallax, clocks, widgets, AOD, lighting and animations |
+| 1 Multitasking | Recents, Clear all exceptions, freeform launch sizes, EdgeGo panel, File Dock and Android clone profiles for five packages | Edge minimization, clone lifecycle tests and independent audio |
+| 2 Premium UI | Glass preview, About phone and dock backgrounds, QS panel order, tile corners, status clock, traffic meter and volume spring presets | Full shade layouts, notifications, media, volume panel design and Prism Island |
+| 3 Lock screen | Three font presets for the built-in variable clock and native lock settings | Depth, parallax, additional clocks, widgets, AOD, lighting and animations |
 | 4 Launcher | Motion, portrait Recents, folder grids, 2 × 2 and 3 × 3 home folders with app shortcuts, 2 × 2 Super Icons, alphabetical list, grouped and paged personal drawers, home widget stacks, drawer favorites, folder motion, folder glass, drag protection and one-app folders | Gesture tests, widget restore and rotation tests, visual review |
-| 5 Gaming | Upstream | GameSpace, metrics, profiles, HAL capability checks and performance tests |
-| 6 Utilities | Upstream Seedvault reference | Validate backup, app lock, weather, phone icons, power menu and build variants |
+| 5 Gaming | Prism GameSpace with system game modes, optional render scale and frame caps | Metrics, driver selection, thermal controls, HAL checks and performance tests |
+| 6 Utilities | Studio route to the installed system backup settings, upstream Seedvault reference | Validate backup, app lock, weather, phone icons, power menu and build variants |
 | 7 Xiaomi apps | Deferred | Successful baseline boot, authorized packages and rights review first |
 | 8 Infinity X | Source manifest identified | Verify each of the 35 selections, including exclusions and preferred donors |
 | 9 PenguinOS | Framework branch identified | Verify the 16 selections, dependencies, licences and shader behavior |
@@ -17,14 +17,14 @@
 | 11 Setup | Animated Hello and Prism OS introduction, direct completion on eligible personal Lineage builds | Device verification, Google-owned setup and managed flows |
 | 12 Phone and contacts | Upstream | Verify donor, calling UI, multi-SIM, IMS, emergency and routing tests |
 | 13 Miscellaneous | No changes to integrity checks | Verify project identity and review compatible utilities |
-| 14 Prism Glass | Shared renderer, Studio preview, per-user quality, separate Settings, dock and folder switches, low RAM cap and power/contrast fallback | Validate shader on hardware, integrate SystemUI and benchmark |
+| 14 Prism Glass | Shared renderer, Studio preview, per-user quality, separate Settings, Quick Settings, dock and folder switches, low RAM cap and power/contrast fallback | Validate shader on hardware, cover remaining SystemUI surfaces and benchmark |
 | 15 Source review | Provenance and patch checks | Verify individual donor commits, licences and dependencies before porting |
-| 16 Quality | Source checks and reversible patches | Boot, enforcing policy, stability, privacy, accessibility, OTA, power and frame timing |
+| 16 Quality | Source checks, reversible patches and read-only post-boot checker | Boot, enforcing policy, stability, privacy, accessibility, OTA, power and frame timing |
 | 17 Original Xiaomi packages | Stock providers retained | After baseline boot, test authorized apps and dependencies. No silent substitutes |
 | 18 Prism Motion | Icon and widget opening duration and easing, fallback close duration, return springs, presets and interactive previews | Geometry, gesture and interruption tests, timing on hardware |
 | 19 Brand | Approved monochrome reference | Vector master, asset clearance and remaining brand surfaces |
 | 20 Boot | Five-layer logo entrance, repeating light sweep and product hook | Display scaling, boot handoff, frame pacing and memory testing |
-| 21 Prism Studio | Searchable adaptive dashboard, installed app shortcuts, material, Control Centre, motion and Recents previews with resets | System search, remaining categories and layout review |
+| 21 Prism Studio | Searchable adaptive dashboard, installed app shortcuts, material, Control Centre, motion and Recents previews with resets, seven Settings search destinations | Search and navigation tests, remaining categories and layout review |
 | 22 Settings | Three homepage routes, row typography, theme spacing, About phone mark and device model | Complete secondary screens, alternate metadata routes and visual review |
 | 23 Credits | Logo and two current upstream projects | Confirm founder display name and audit actual donors before release |
 | 24 Design review | Pending | Compare reference images with device captures and review code and assets |
@@ -37,11 +37,11 @@ These stages group the outstanding items in the table. Source checks cover only 
 
 | Stage | Work remaining |
 |---|---|
-| 6 · Multitasking and launcher | EdgeGo gesture tests, file transfer tests, edge minimization, clone profiles, app audio, widget compatibility and drawer gesture tests |
-| 7 · System UI | Notification shade, full panel layouts, media and volume controls, Prism Island, status bar and glass integration |
-| 8 · Lock screen | Clock styles, wallpaper depth, widgets, lighting and always-on display |
-| 9 · Apps and utilities | Gaming, utilities, backup, phone and contacts, donor reviews and authorized app integration after baseline boot |
-| 10 · Setup and design | Provisioning, Settings and Studio coverage, search, credits, branding and motion review |
+| 6 · Multitasking and launcher | EdgeGo gesture tests, file transfer tests, edge minimization, clone tests, app audio, widget compatibility and drawer gesture tests |
+| 7 · System UI | Notification shade, full panel layouts, media and volume controls, Prism Island, status icons and remaining glass integration |
+| 8 · Lock screen | Clock font verification, wallpaper depth, widgets, lighting and always-on display |
+| 9 · Apps and utilities | Game mode verification, gaming overlays, utilities, backup, phone and contacts, donor reviews and authorized app integration after baseline boot |
+| 10 · Setup and design | Provisioning, Settings and Studio coverage, search tests, credits, branding and motion review |
 | 11 · Device validation | Boot and regression testing, accessibility, performance, security, OTA and release checks |
 
 ## EdgeGo and File Dock
@@ -75,3 +75,12 @@ Test portrait paging in both layout directions. Check the running task, dismiss,
 
 * Select **Grouped by letter** or **Four rows per page**. Confirm favorites come first. Change the grid, uninstall the final app on a page, use search, and check the work and private lists.
 * Add **Widget stack** from the Launcher widget picker. In **Edit**, add a clock and a configurable third-party widget. Cancel configuration once and verify the previous widget remains. Add up to six personal widgets. Tap the counter or swipe its footer to switch, then move a widget to first position and remove another. Test hourly rotation, resize, reboot, provider removal and stack deletion. Check host cleanup with a second stack still present. Backup remapping is unverified.
+
+## Device checks for the latest source
+
+* In **Settings → Apps → Cloned apps**, the initial allowlist includes WhatsApp, Telegram, Instagram, Facebook and Messenger. No third-party APKs are included. The platform controls profile creation and removal. Check clone badges, notifications, isolation, reboot and deleting a clone without losing the original. Verify behavior on a restricted user and with device policy.
+* In **Control Centre**, try weekday, date and device traffic. Check cutout clearance, notification icons, seconds, screen-off and changing the active user. The rate measures aggregate receive and transmit bytes, sampled every three seconds while the clock is visible. Verify **Prism Glass → Control Centre** with Battery Saver and high contrast.
+* In **Lock screen**, try Bold round, Light wide and Slanted with the default variable clock. Check both sizes, a non-default clock, AOD, a user switch and restoration of the original picker style. Font support depends on the build.
+* In **Prism GameSpace**, check a supported personal game and the empty state. Verify available modes and custom limits against the game service. Return to Standard. An FPS cap is a request to throttle frames. Measure actual frame timing separately.
+* Search Android Settings for Prism Studio, Prism Glass, Fluid motion, Control Centre, Recent apps, App drawer and folders, and Lock screen clock. Check the target, rotation and Back for each. Verify **Backup and restore** resolves the installed provider.
+* After setup, run `python3 tools/device-check` from a host with an authorized ADB device. See [verification](verification.md). A passing smoke test leaves the rest of the release checklist open.

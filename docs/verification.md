@@ -4,9 +4,9 @@ Prism's patches adapt LineageOS files directly. The manifest pins the five input
 
 | LineageOS project · lineage-24.0 | Integration | Revert |
 |---|---|---|
-| [Settings](https://github.com/LineageOS/android_packages_apps_Settings/tree/3e01adbaf64049d4a67ee492739eed8257da0565) | Three homepage XML resources, shared library, row typography, theme, About phone header, local strings and a vector menu icon in `patches/settings.patch` | `tools/prepare --undo` |
-| [Launcher3](https://github.com/LineageOS/android_packages_apps_Launcher3/tree/09d6825267129355be19677e3caf513ba3e7b3ef) | `QuickstepTransitionManager` and `RectFSpringAnim` plus the hotseat, folder paging, workspace sizing, drawer grid and list, pin menu, freeform bounds, Recents actions and task transforms in `patches/launcher.patch` | Use `tools/prepare --undo` |
-| [SystemUI](https://github.com/LineageOS/android_frameworks_base/tree/a13cf5bff16adc794aabde96c1855f2851fcbd4f/packages/SystemUI) | Expanded panel order, tile shape and volume spring in `patches/systemui.patch` | Reset Control Centre or use `tools/prepare --undo` |
+| [Settings](https://github.com/LineageOS/android_packages_apps_Settings/tree/3e01adbaf64049d4a67ee492739eed8257da0565) | Three homepage XML resources, shared library, row typography, theme, About phone header, search index, clone controller, local strings and a vector menu icon in `patches/settings.patch` | `tools/prepare --undo` |
+| [Launcher3](https://github.com/LineageOS/android_packages_apps_Launcher3/tree/09d6825267129355be19677e3caf513ba3e7b3ef) | `QuickstepTransitionManager` and `RectFSpringAnim` plus the hotseat, folder paging, workspace sizing, drawer layouts, widget stack, pin menu, freeform bounds, Recents actions and task transforms in `patches/launcher.patch` | Use `tools/prepare --undo` |
+| [SystemUI](https://github.com/LineageOS/android_frameworks_base/tree/a13cf5bff16adc794aabde96c1855f2851fcbd4f/packages/SystemUI) | Expanded panel order, glass, tile shape, volume spring, status bar, clock styles and framework clone allowlist in `patches/systemui.patch` | Reset Control Centre or use `tools/prepare --undo` |
 | [SetupWizard](https://github.com/LineageOS/android_packages_apps_SetupWizard/tree/9a2bbee9594c1adddb5c70fbf994faf79f1d8b6f) | Two welcome pages in `patches/welcome.patch` and `welcome/` | Use `tools/prepare --undo` |
 | [Vendor](https://github.com/LineageOS/android_vendor_lineage/tree/39b0e18717003d60942340aa9de88c89c1103424) | Reuse product inheritance and the existing animation override. No vendor diff | Omit generated artwork for the default animation |
 
@@ -25,7 +25,7 @@ For every port, record the feature, original author, licence, public commit URL,
 
 * Android Repo initialized the project manifest and selectively synced the Prism project. Termux needed a local scratch path for Repo's temporary socket directory. No Android project tree was synced in full.
 * LineageOS source files used in the patch checks matched the pinned Git blobs. All four patches applied, were recognized on a repeat run and reversed on those files.
-* AAPT2 linked the Studio resources and javac checked Studio and Glass against Android 17 API 37.0 public stubs. This does not exercise Android 17 Soong, Quickstep compilation, signed permissions or the runtime shader.
+* AAPT2 linked Studio and widget stack resources. Java checks used Android 17 public and system stubs, including the GameManager APIs for Studio. This does not exercise Android 17 Soong, Quickstep compilation, signed permissions or the runtime shader.
 * The host renderer produced a stored ZIP with 239 PNGs at 60 fps. The last entrance frame and both endpoints of the light sweep matched byte for byte.
 
 Before any release, repeat the checks on the full pinned projects, test the stock fallback, then test Studio on-device in each profile and in battery saver. Confirm the actual system package, launcher, boot animation and Settings routes on each supported target.
@@ -33,6 +33,12 @@ Before any release, repeat the checks on the full pinned projects, test the stoc
 
 ## Android 17 QPR0 checks
 
-Use `bash tools/test /absolute/path/to/android.jar` with an API 37 SDK for the offline checks. Without the JAR the tests cover the manifest, source contracts, glass policy, grid bounds, profile-specific keys, Recents card ordering, motion curves and Control Centre defaults. Power saver, high contrast and global off take precedence over client preferences. The clients draw their own wallpaper-colored layers. No wallpaper pixels or cross-window content are sampled.
+Use `bash tools/test /path/to/api-37/android.jar /path/to/prebuilts/sdk/current/system/android.jar` for offline checks. The second JAR supplies system APIs used by GameSpace. A public SDK alone skips that activity. Without the JAR the tests cover the manifest, source contracts, glass policy, grid bounds, profile-specific keys, Recents card ordering, motion curves and Control Centre defaults. Power saver, high contrast and global off take precedence over client preferences. The clients draw their own wallpaper-colored layers. No wallpaper pixels or cross-window content are sampled.
 
 The four manifests were expanded with Repo. Tests used isolated Git checkouts of the affected upstream files for preparation, repeat application, Settings resource compilation and rollback. Full platform compilation, device boot, shader execution, screenshots and thermal profiling remain outstanding.
+
+## Read-only boot check
+
+Run `python3 tools/device-check` on the host once setup finishes. Use `-s SERIAL` for multiple ADB devices and `--seconds 60` to extend the default 30-second observation. The command checks API level, boot and setup flags, SELinux, Studio package and permission records, the two public activities, the home handler and stable SystemUI and system server process IDs. It leaves settings and apps untouched. Exit 0 means these checks passed, 1 indicates a failed check and 2 indicates a tool or device query error.
+
+Only the checker’s offline fixtures have run. They cover successful responses, a missing permission, permissive SELinux, incomplete boot, an invalid or changing user and a SystemUI restart. No connected device result has been recorded. Check setup transitions, actual screen rendering, frame pacing, thermal behavior, crash logs and OTA separately before release.
