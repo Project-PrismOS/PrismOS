@@ -96,7 +96,9 @@ require(tile.get(android + "permission") == "android.permission.BIND_QUICK_SETTI
                 for tag in tile.iter("action")), "Missing or unprotected EdgeGo tile")
 for p in (root / "patches").glob("*.patch"):
     for path in re.findall(r"^\+\+\+ b/(.+)$", p.read_text(), re.M):
-        if p.name == "systemui.patch" and path == "core/res/res/values/cloneable_apps.xml":
+        if p.name == "systemui.patch" and path in (
+                "core/res/res/values/cloneable_apps.xml",
+                "services/core/java/com/android/server/audio/PlaybackActivityMonitor.java"):
             continue
         if p.name == "settings.patch" and path in (
                 "src/com/android/settings/search/SettingsSearchIndexablesProvider.java",

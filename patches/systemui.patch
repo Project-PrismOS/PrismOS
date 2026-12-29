@@ -590,3 +590,105 @@ index ff459aba7371d902f36683a7e5a68259ad1aeaac..f2abb0ffc2beafb2a6b337086863f725
              volumeDialogViewBinders,
          )
      }
+diff --git a/services/core/java/com/android/server/audio/PlaybackActivityMonitor.java b/services/core/java/com/android/server/audio/PlaybackActivityMonitor.java
+index ad62e9817061ebec6c5190e1da31e3e25348644d..b4975f259420bc8974b3145e66b69e72828d113b 100644
+--- a/services/core/java/com/android/server/audio/PlaybackActivityMonitor.java
++++ b/services/core/java/com/android/server/audio/PlaybackActivityMonitor.java
+@@ -175,9 +175,73 @@ public final class PlaybackActivityMonitor
+         mMuteAwaitConnectionTimeoutCb = muteTimeoutCallback;
+         mIsStreamMutedCb = isStreamMutedCb;
+         initEventHandler();
++        mContext.getContentResolver().registerContentObserver(
++                android.provider.Settings.Secure.getUriFor(PRISM_LEVELS), false,
++                new android.database.ContentObserver(mEventHandler) {
++                    @Override public void onChange(boolean selfChange) {
++                        List<AudioPlaybackConfiguration> snapshot;
++                        synchronized (mPlayerLock) {
++                            snapshot = new ArrayList<>(mPlayers.values());
++                        }
++                        for (var player : snapshot) applyPrismLevel(player);
++                    }
++                }, UserHandle.USER_ALL);
+     }
+ 
+     //=================================================================
++    private static final String PRISM_LEVELS = "prism_app_levels";
++    // IDs 1–4 belong to ducking, fade and route-change muting. Never replace their envelopes.
++    private static final int PRISM_GAIN = 5;
++    // The player hash changes on route and mute changes. Key by stable interface ID.
++    private final HashMap<Integer, Integer> mPrismApplied = new HashMap<>();
++
++    private void applyPrismLevel(AudioPlaybackConfiguration player) {
++        synchronized (mPlayerLock) {
++            if (mPlayers.get(player.getPlayerInterfaceId()) != player) return;
++        }
++        int uid = player.getClientUid();
++        if (!UserHandle.isApp(uid)) return;
++        int usage = player.getAudioAttributes().getUsage();
++        int id = player.getPlayerInterfaceId();
++        int previous = mPrismApplied.getOrDefault(id, 100);
++        int level = 100;
++        try {
++            if (usage == AudioAttributes.USAGE_MEDIA || usage == AudioAttributes.USAGE_GAME) {
++                String saved = android.provider.Settings.Secure.getStringForUser(
++                        mContext.getContentResolver(), PRISM_LEVELS, UserHandle.getUserId(uid));
++                if (saved != null && !saved.isEmpty()) {
++                    String[] packages = mContext.getPackageManager().getPackagesForUid(uid);
++                    if (packages != null && packages.length == 1) {
++                        android.util.KeyValueListParser values = new android.util.KeyValueListParser(';');
++                        values.setString(saved);
++                        level = values.getInt(packages[0], 100);
++                        if (level < 0 || level > 100) level = 100;
++                    }
++                }
++            }
++            if (level == previous) return;
++            var proxy = player.getPlayerProxy();
++            if (proxy == null) return;
++            if (level == 100) {
++                proxy.applyVolumeShaper(new VolumeShaper.Configuration(PRISM_GAIN),
++                        new VolumeShaper.Operation.Builder().terminate().build());
++                mPrismApplied.remove(id);
++            } else {
++                var curve = new VolumeShaper.Configuration.Builder().setId(PRISM_GAIN)
++                        .setOptionFlags(VolumeShaper.Configuration.OPTION_FLAG_CLOCK_TIME)
++                        .setCurve(new float[]{0f, 1f}, new float[]{previous / 100f, level / 100f})
++                        .setDuration(80).build();
++                var play = new VolumeShaper.Operation.Builder(VolumeShaper.Operation.PLAY);
++                if (previous < 100) play.replace(PRISM_GAIN, false);
++                proxy.applyVolumeShaper(curve, play.build());
++                mPrismApplied.put(id, level);
++            }
++        } catch (RuntimeException unavailable) {
++            // A released or unsupported player must not interrupt playback dispatch.
++            if (DEBUG) Log.d(TAG, "Skipping per-app gain", unavailable);
++        }
++    }
++
+     private final ArrayList<Integer> mBannedUids = new ArrayList<Integer>();
+ 
+     // see AudioManagerInternal.disableAudioForUid(boolean disable, int uid)
+@@ -281,6 +345,7 @@ public final class PlaybackActivityMonitor
+             if (checkConfigurationCaller(piid, apc, binderUid)) {
+                 sEventLogger.enqueue(new AudioAttrEvent(piid, attr));
+                 change = apc.handleAudioAttributesEvent(attr);
++                if (change) mEventHandler.post(() -> applyPrismLevel(apc));
+             } else {
+                 Log.e(TAG, "Error updating audio attributes");
+                 change = false;
+@@ -411,6 +476,7 @@ public final class PlaybackActivityMonitor
+                 if (event == AudioPlaybackConfiguration.PLAYER_STATE_STARTED) {
+                     mDuckingManager.checkDuck(apc);
+                     mFadeOutManager.checkFade(apc);
++                    mEventHandler.post(() -> applyPrismLevel(apc));
+                 }
+                 if (doNotLog) {
+                     // do not dispatch events for "ignored" players
+@@ -528,6 +594,7 @@ public final class PlaybackActivityMonitor
+                 sEventLogger.enqueue(new EventLogger.StringEvent(
+                         "releasing player piid:" + piid + ", uid:" + binderUid));
+                 mPlayers.remove(new Integer(piid));
++                mEventHandler.post(() -> mPrismApplied.remove(piid));
+                 mDuckingManager.removeReleased(apc);
+                 mFadeOutManager.removeReleased(apc);
+                 mMutedPlayersAwaitingConnection.remove(Integer.valueOf(piid));

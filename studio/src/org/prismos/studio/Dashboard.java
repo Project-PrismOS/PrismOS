@@ -43,6 +43,8 @@ final class Dashboard {
                 .resolveActivity(p.getPackageManager());
         if (home != null) d.destination(R.string.home, R.string.home_info,
                 new Intent(Intent.ACTION_APPLICATION_PREFERENCES).setPackage(home.getPackageName()));
+        d.card(R.string.app_volume, R.string.app_volume_summary,
+                () -> p.startActivity(new Intent(p, AppVolumeActivity.class)), R.string.volume_hint);
         d.card(R.string.games, R.string.games_info, () -> p.startActivity(new Intent()
                 .setClassName(p, "org.prismos.studio.GameActivity")), R.string.game_hint,
                 R.string.game_cap, R.string.game_scale, R.string.game_battery);

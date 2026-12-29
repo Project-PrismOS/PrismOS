@@ -172,4 +172,8 @@
     <string name="backup">Backup and restore</string>
     <string name="backup_info">Manage your system backup provider and data</string>
     <item type="id" name="studio_search" />
+    <string name="app_volume">Per-app volume</string>
+    <string name="app_volume_summary">Balance games and media independently</string>
+    <string name="volume_hint">Choose a percentage of normal media volume. Select 100% to remove the adjustment. Calls, alarms, shared app identities and unsupported players keep their usual volume. Apps still decide whether to pause other playback.</string>
+    <string name="choose_audio_app">Choose app</string>
 </resources>

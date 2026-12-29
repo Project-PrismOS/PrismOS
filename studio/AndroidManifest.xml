@@ -21,6 +21,8 @@
             android:excludeFromRecents="true" />
         <activity android:name=".CreditsActivity" android:exported="true"
             android:label="@string/credits" android:excludeFromRecents="true" />
+        <activity android:name=".AppVolumeActivity" android:exported="false"
+            android:label="@string/app_volume" android:excludeFromRecents="true"/>
         <activity android:name=".GameActivity" android:exported="false"
             android:label="@string/games" android:excludeFromRecents="true"/>
         <activity android:name=".EdgeActivity" android:exported="false"
