@@ -34,6 +34,12 @@
         <item>Android Open Source Project</item>
         <item>LineageOS</item>
     </string-array>
+    <string name="founder" translatable="false"></string>
+    <string name="founder_role">Founder</string>
+    <string name="github" translatable="false">GitHub</string>
+    <string name="github_url" translatable="false">https://github.com/Project-PrismOS</string>
+    <string name="telegram" translatable="false">Telegram</string>
+    <string name="telegram_url" translatable="false"></string>
     <string name="quality">Glass quality</string>
     <string-array name="levels">
         <item>Low</item>
