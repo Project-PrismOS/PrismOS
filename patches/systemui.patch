@@ -905,10 +905,10 @@ index 1e015b0ed8c99925baf59b7f766a6a99a3442c12..778cce34455aa022ec989c0cd880d0f5
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/PrismNowBar.java b/packages/SystemUI/src/com/android/systemui/statusbar/PrismNowBar.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..b4afb89624f8a5b309be8cad973c982fce1c3de1
+index 0000000000000000000000000000000000000000..4b90e23a490f3aaff8770703110bc29b475160cc
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/PrismNowBar.java
-@@ -0,0 +1,85 @@
+@@ -0,0 +1,88 @@
 +package com.android.systemui.statusbar;
 +
 +import android.app.Notification;
@@ -976,6 +976,9 @@ index 0000000000000000000000000000000000000000..b4afb89624f8a5b309be8cad973c982f
 +                if (sbn.getUserId() != user || !sbn.isOngoing()) continue;
 +                var ranking = entry.getRanking();
 +                if (ranking == null || !ranking.matchesInterruptionFilter()) continue;
++                int override = ranking.getLockscreenVisibilityOverride();
++                if (override == Notification.VISIBILITY_PRIVATE
++                        || override == Notification.VISIBILITY_SECRET) continue;
 +                Notification n = sbn.getNotification();
 +                if (n.visibility != Notification.VISIBILITY_PUBLIC || entry.isSensitive().getValue()
 +                        || entry.shouldSuppressAmbient() || entry.shouldSuppressNotificationList()
@@ -1457,7 +1460,7 @@ index 0922292e6fe5894946d4d08bfc1bf1cdf5777b9a..96f384936ca76f5e2a2c8160565938f6
  
      final void updateClock() {
 diff --git a/packages/SystemUI/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinder.kt b/packages/SystemUI/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinder.kt
-index afc71ab220a0d563d5f8fe08eaf24f226fe748ea..52ed47a8ffebef5e451d82be7187824ea1b2d82e 100644
+index afc71ab220a0d563d5f8fe08eaf24f226fe748ea..027c7c5455596938266d2579643648ef8b393e3d 100644
 --- a/packages/SystemUI/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinder.kt
 +++ b/packages/SystemUI/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinder.kt
 @@ -16,6 +16,8 @@
@@ -1469,15 +1472,66 @@ index afc71ab220a0d563d5f8fe08eaf24f226fe748ea..52ed47a8ffebef5e451d82be7187824e
  import android.app.Dialog
  import android.content.Context
  import android.view.Gravity
-@@ -77,6 +79,7 @@ constructor(
+@@ -77,6 +79,8 @@ constructor(
      private val captionsButtonViewModel: VolumeDialogCaptionsButtonViewModel,
      private val jankListenerFactory: JankListenerFactory,
      private val tracer: VolumeTracer,
 +    private val prismSettings: SecureSettingsRepository,
++    private val prismUsers: com.android.systemui.settings.UserTracker,
      @VolumeDialog private val viewBinders: List<@JvmSuppressWildcards ViewBinder>,
  ) {
  
-@@ -201,10 +204,11 @@ constructor(
+@@ -110,10 +114,49 @@ constructor(
+         )
+     }
+ 
++    private fun bindPrismVolume(host: View) {
++        val binding = object : View.OnAttachStateChangeListener,
++            com.android.systemui.settings.UserTracker.Callback {
++            private var layer: org.prismos.glass.GlassBackground? = null
++
++            private fun release() {
++                layer?.let {
++                    if (host.foreground === it) host.foreground = null
++                    it.releaseVolume()
++                }
++                layer = null
++            }
++
++            override fun onUserChanged(newUser: Int, userContext: Context) {
++                if (!host.isAttachedToWindow) return
++                release()
++                if (host.foreground != null) return
++                val user = host.context.createContextAsUser(android.os.UserHandle.of(newUser), 0)
++                layer = org.prismos.glass.GlassBackground.volume(host, user)
++                host.foreground = layer
++            }
++
++            override fun onViewAttachedToWindow(v: View) {
++                prismUsers.addCallback(this, v.context.mainExecutor)
++                onUserChanged(prismUsers.userId, v.context)
++            }
++
++            override fun onViewDetachedFromWindow(v: View) {
++                prismUsers.removeCallback(this)
++                release()
++            }
++        }
++        host.addOnAttachStateChangeListener(binding)
++        if (host.isAttachedToWindow) binding.onViewAttachedToWindow(host)
++    }
++
+     fun CoroutineScope.bind(dialog: Dialog, isVolumeDialogVertical: Boolean = true) {
+         // Root view of the Volume Dialog.
+         val root: ViewGroup = dialog.requireViewById(R.id.volume_dialog)
+         val mainSliderContainer: View? = root.findViewById(R.id.volume_dialog_main_slider_container)
++        root.findViewById<View>(R.id.volume_dialog_background)?.let { background ->
++            if (background.foreground == null) bindPrismVolume(background)
++        }
+         root.accessibilityDelegate = Accessibility(viewModel)
+         root.setOnHoverListener { _, event ->
+             viewModel.onHover(
+@@ -201,10 +244,11 @@ constructor(
  
          view.applyAnimationProgress(FRACTION_HIDE, isLeft)
          val animationValueHolder = FloatValueHolder(FRACTION_HIDE)
@@ -1490,7 +1544,7 @@ index afc71ab220a0d563d5f8fe08eaf24f226fe748ea..52ed47a8ffebef5e451d82be7187824e
                          .setStiffness(SPRING_STIFFNESS)
                          .setDampingRatio(SPRING_DAMPING_RATIO)
                  )
-@@ -212,6 +216,15 @@ constructor(
+@@ -212,6 +256,15 @@ constructor(
                  .addUpdateListener { _, value, _ -> view.applyAnimationProgress(value, isLeft) }
          var junkListener: DynamicAnimation.OnAnimationUpdateListener? = null
  
@@ -1554,22 +1608,26 @@ index 6e1f96db7d55822a9bd7d0b493cc42d29670316a..18441c736a9c0514de88b79349d0f1c1
                  )
              }
 diff --git a/packages/SystemUI/tests/utils/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinderKosmos.kt b/packages/SystemUI/tests/utils/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinderKosmos.kt
-index ff459aba7371d902f36683a7e5a68259ad1aeaac..f2abb0ffc2beafb2a6b337086863f725c0be707d 100644
+index ff459aba7371d902f36683a7e5a68259ad1aeaac..7eab50ac336f3d6acb675c1a5328ecd6567cac1b 100644
 --- a/packages/SystemUI/tests/utils/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinderKosmos.kt
 +++ b/packages/SystemUI/tests/utils/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinderKosmos.kt
-@@ -16,6 +16,7 @@
+@@ -16,8 +16,10 @@
  
  package com.android.systemui.volume.dialog.ui.binder
  
 +import com.android.systemui.shared.settings.data.repository.secureSettingsRepository
  import android.content.applicationContext
  import com.android.systemui.kosmos.Kosmos
++import com.android.systemui.settings.userTracker
  import com.android.systemui.volume.dialog.captions.ui.binder.volumeDialogCaptionsButtonViewBinder
-@@ -47,6 +48,7 @@ val Kosmos.volumeDialogViewBinder by
+ import com.android.systemui.volume.dialog.captions.ui.viewmodel.volumeDialogCaptionsButtonViewModelKosmos
+ import com.android.systemui.volume.dialog.ringer.volumeDialogRingerViewBinder
+@@ -47,6 +49,8 @@ val Kosmos.volumeDialogViewBinder by
              volumeDialogCaptionsButtonViewModelKosmos,
              jankListenerFactory,
              volumeTracer,
 +            secureSettingsRepository,
++            userTracker,
              volumeDialogViewBinders,
          )
      }

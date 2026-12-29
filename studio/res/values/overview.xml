@@ -53,4 +53,5 @@
     <string-array name="now_bar_modes">
         <item>Off</item><item>Lock screen</item><item>Lock screen and always-on display</item>
     </string-array>
+    <string name="glass_volume">Volume panel</string>
 </resources>

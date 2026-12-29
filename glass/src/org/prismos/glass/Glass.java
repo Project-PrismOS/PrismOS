@@ -39,7 +39,7 @@ public final class Glass {
 
     public static final String[] OPTIONS = {GlassPolicy.QUALITY, GlassPolicy.SETTINGS_ENABLED,
             GlassPolicy.DOCK_ENABLED, GlassPolicy.FOLDERS_ENABLED, GlassPolicy.PANEL_ENABLED,
-            GlassPolicy.SHADE_ENABLED};
+            GlassPolicy.SHADE_ENABLED, GlassPolicy.VOLUME_ENABLED};
 
     public static int read(Context c, int i) {
         int value = Settings.Secure.getInt(c.getContentResolver(), KEYS[i], DEFAULTS[i]);

@@ -50,7 +50,7 @@ index e3c45481d70667cb3618ca71d4fce9c4836a0f41..8b1dd83cb48fc92a4c421cfe49afad16
      <bool name="config_privatespace_account_login_enabled">false</bool>
 diff --git a/res/values/prism.xml b/res/values/prism.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..b527382f0fd9593ce07a1f99b9258bf9965605cc
+index 0000000000000000000000000000000000000000..57680828f9b46baf26e6c2bd0bce74f6e77e0b0f
 --- /dev/null
 +++ b/res/values/prism.xml
 @@ -0,0 +1,26 @@
@@ -62,7 +62,7 @@ index 0000000000000000000000000000000000000000..b527382f0fd9593ce07a1f99b9258bf9
 +    <string name="prism_find_home">Prism Studio</string>
 +    <string name="prism_find_home_terms">PrismOS, power menu, backup, battery style, buttons</string>
 +    <string name="prism_find_glass">Prism Glass</string>
-+    <string name="prism_find_glass_terms">blur, refraction, tint, dock</string>
++    <string name="prism_find_glass_terms">blur, refraction, tint, dock, volume panel, notification shade</string>
 +    <string name="prism_find_motion">Fluid motion</string>
 +    <string name="prism_find_motion_terms">animations, spring, damping, duration</string>
 +    <string name="prism_find_centre">Control Centre</string>

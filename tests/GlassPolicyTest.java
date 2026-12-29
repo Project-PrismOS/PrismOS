@@ -29,6 +29,8 @@ public class GlassPolicyTest {
                 else assert amount == Math.min(100, value) / 100f;
             }
         }
+        assert GlassPolicy.VOLUME != GlassPolicy.SHADE;
+        assert !GlassPolicy.VOLUME_ENABLED.equals(GlassPolicy.PANEL_ENABLED);
         assert GlassPolicy.SHADE != GlassPolicy.PANEL;
         assert !GlassPolicy.SHADE_ENABLED.equals(GlassPolicy.PANEL_ENABLED);
         assert GlassPolicy.FOLDERS != GlassPolicy.DOCK;

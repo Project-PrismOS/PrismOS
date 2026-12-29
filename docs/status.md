@@ -5,7 +5,7 @@
 | V12 | Present in this branch | Still open |
 |---|---|---|
 | 1 Multitasking | Recents, Clear all exceptions, freeform launch sizes, EdgeGo task minimization, File Dock with multiple-file sharing, per-app media and game gain, Android clone profiles for five packages | Clone lifecycle, audio compatibility, concurrent playback and task restore tests |
-| 2 Premium UI | Glass preview, About phone and dock backgrounds, QS panel order, layered backing cards for collapsed notification groups, portrait grid columns, optional media-volume slider, screenshot mute where allowed, tile corners, status clock, traffic meter, volume springs, three QS media layouts and Prism Island chip styles and timed compact mode | Full shade layouts, notifications, expanded live activities and volume panel design |
+| 2 Premium UI | Glass preview, About phone and dock backgrounds, QS panel order, layered backing cards for collapsed notification groups, portrait grid columns, optional media-volume slider, screenshot mute where allowed, tile corners, status clock, traffic meter, volume springs and a glass volume background, three QS media layouts and Prism Island chip styles and timed compact mode | Full shade layouts, notifications, expanded live activities and volume panel design |
 | 3 Lock screen | Three presets and a four-axis editor with a live clock sample, thin and condensed always-on styles, charging ripples, battery readings, notification edge lighting, sleep reveal choices and Now Bar activity labels on the lock screen and AOD | Depth, parallax, additional clocks, widgets, Now Bar, AOD, notification pulse and sleep transition tests |
 | 4 Launcher | Motion, portrait Recents, folder grids, 2 × 2 and 3 × 3 home folders with app shortcuts, 2 × 2 Super Icons, alphabetical list, grouped and paged personal drawers, home widget stacks, resizable Prism Clock, personal app labels, drawer favorites, folder motion, folder glass, drag protection and one-app folders | Gesture tests, widget restore and rotation tests, visual review |
 | 5 Gaming | Stock LineageOS behavior | Custom gaming features dropped by request |
@@ -17,7 +17,7 @@
 | 11 Setup | Animated Hello and Prism OS introduction, direct completion on eligible personal Lineage builds | Device verification, Google-owned setup and managed flows |
 | 12 Phone and contacts | Upstream | Verify donor, calling UI, multi-SIM, IMS, emergency and routing tests |
 | 13 Miscellaneous | No changes to integrity checks | Verify project identity and review compatible utilities |
-| 14 Prism Glass | Shared renderer, Studio preview, per-user quality, separate Settings, Quick Settings, notification shade, dock and folder switches, low RAM cap and power/contrast fallback | Validate shader on hardware, cover remaining SystemUI surfaces and benchmark |
+| 14 Prism Glass | Shared renderer, Studio preview, per-user quality, separate Settings, Quick Settings, notification shade, volume panel, dock and folder switches, low RAM cap and power/contrast fallback | Validate shader on hardware, cover remaining SystemUI surfaces and benchmark |
 | 15 Source review | Provenance and patch checks | Verify individual donor commits, licences and dependencies before porting |
 | 16 Quality | Source checks, reversible patches and read-only post-boot checker | Boot, enforcing policy, stability, privacy, accessibility, OTA, power and frame timing |
 | 17 Original Xiaomi packages | Stock providers retained | After baseline boot, test authorized apps and dependencies. No silent substitutes |
@@ -39,7 +39,7 @@ These stages group the outstanding items in the table. Source checks cover only 
 |---|---|
 | 6 · Multitasking and launcher | EdgeGo gesture tests, file transfer tests, task restore, clone and per-app audio checks, widget compatibility and drawer gesture tests |
 | 7 · System UI | Notification shade, full panel layouts, media testing, volume controls, expanded live activities, status icons and remaining glass integration |
-| 8 · Lock screen | Clock, edge lighting and charging verification, wallpaper depth, widget hosting and always-on display |
+| 8 · Lock screen | Clock, edge lighting, Now Bar and charging verification, wallpaper depth, parallax, widget hosting and always-on display |
 | 9 · Apps and utilities | Utilities, backup, phone and contacts, donor reviews and authorized app integration after baseline boot |
 | 10 · Setup and design | Provisioning, Settings and Studio coverage, search tests, credits, branding and motion review |
 | 11 · Device validation | Boot and regression testing, accessibility, performance, security, OTA and release checks |
@@ -82,6 +82,8 @@ Test portrait paging in both layout directions. Check the running task, dismiss,
 * Add **Widget stack** from the Launcher widget picker. In **Edit**, add a clock and a configurable third-party widget. Cancel configuration once and verify the previous widget remains. Add up to six personal widgets. Tap the counter or swipe its footer to switch, then move a widget to first position and remove another. Test hourly rotation, resize, reboot, provider removal and stack deletion. Check host cleanup with a second stack still present. Backup remapping is unverified.
 
 ## Device checks for the latest source
+
+* In **Prism Glass**, toggle **Volume panel** with glass enabled. Compare the vertical and horizontal hardware volume dialogs. Verify the corners stay within the stock shape, and check ringer, captions, multiple streams, Bluetooth and volume limits. Repeat after switching users, with Battery Saver, high contrast and a low-memory device. The newer SystemUI volume dialog has the glass layer. Legacy dialogs retain their original background.
 
 * In **Lock screen → Now Bar**, try Off, Lock screen and both displays. With a public ongoing navigation, media or call notification, check that one generic category appears in the normal lock screen message rotation. Verify dismissal, screen sharing protection, DND, hidden notifications, private channels and user switches. Message text and app names stay out of the label. On AOD, check the battery percentage remains visible and charging, alignment and unlock messages take priority. This version has no live text or playback actions.
 

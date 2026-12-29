@@ -72,7 +72,7 @@ final class Dashboard {
                 () -> p.startActivity(new Intent(p, CreditsActivity.class)));
         d.card(R.string.glass, R.string.customize, glass, R.string.intensity, R.string.blur,
                 R.string.refraction, R.string.tint, R.string.edge, R.string.quality,
-                R.string.glass_settings, R.string.glass_launcher, R.string.glass_folders, R.string.glass_panel, R.string.glass_shade);
+                R.string.glass_settings, R.string.glass_launcher, R.string.glass_folders, R.string.glass_panel, R.string.glass_shade, R.string.glass_volume);
         d.filter("");
     }
 

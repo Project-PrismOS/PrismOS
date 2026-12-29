@@ -2,7 +2,9 @@ package org.prismos.glass;
 
 /** Per-user Prism material. Optional clients may opt out but cannot turn on a disabled material. */
 public final class GlassPolicy {
-    public static final int STUDIO = 0, SETTINGS = 1, DOCK = 2, FOLDERS = 3, PANEL = 4, SHADE = 5;
+    public static final int STUDIO = 0, SETTINGS = 1, DOCK = 2, FOLDERS = 3, PANEL = 4, SHADE = 5,
+            VOLUME = 6;
+    public static final String VOLUME_ENABLED = "prism_glass_volume";
     public static final String GROUP_STYLE = "prism_notification_groups";
 
     public static int layers(int style, int children) {

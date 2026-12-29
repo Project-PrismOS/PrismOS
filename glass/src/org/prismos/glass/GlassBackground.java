@@ -85,6 +85,18 @@ public final class GlassBackground extends Drawable implements View.OnAttachStat
         return layer;
     }
 
+    /** The host is the plain background View, separate from the volume controls. */
+    public static GlassBackground volume(View host, Context user) {
+        GlassBackground layer = new GlassBackground(host, user, GlassPolicy.VOLUME);
+        layer.setAlpha(148);
+        layer.onViewAttachedToWindow(host);
+        return layer;
+    }
+
+    public void releaseVolume() {
+        onViewDetachedFromWindow(host);
+    }
+
     public void releaseShade() {
         onViewDetachedFromWindow(host);
     }
@@ -126,6 +138,10 @@ public final class GlassBackground extends Drawable implements View.OnAttachStat
         boolean dark = (c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
         float radius = Math.min(Math.min(w, h) / 2f, c.getResources().getDisplayMetrics().density * 26);
+        if (client == GlassPolicy.VOLUME
+                && host.getBackground() instanceof android.graphics.drawable.GradientDrawable shape) {
+            radius = Math.min(Math.min(w, h) / 2f, shape.getCornerRadius());
+        }
         clip.reset();
         clip.addRoundRect(0, 0, w, h, radius, radius, Path.Direction.CW);
         try {
@@ -140,7 +156,7 @@ public final class GlassBackground extends Drawable implements View.OnAttachStat
                     groupStyle = style;
                 }
             }
-            if (Glass.read(c, 0) == 0 || (client == GlassPolicy.SHADE
+            if (Glass.read(c, 0) == 0 || ((client == GlassPolicy.SHADE || client == GlassPolicy.VOLUME)
                     && c.getSystemService(android.app.ActivityManager.class).isLowRamDevice())) {
                 layer.discardDisplayList();
                 return;
