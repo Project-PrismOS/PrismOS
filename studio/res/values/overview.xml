@@ -48,4 +48,9 @@
     <string name="app_links">Open by default</string>
     <string name="app_details">App info</string>
     <string name="app_no_match">No matching apps</string>
+    <string name="now_bar">Now Bar</string>
+    <string name="now_bar_info">Show a short label for a public ongoing activity, such as navigation, alongside lock screen messages. On supported always-on displays the label appears beside the battery level.</string>
+    <string-array name="now_bar_modes">
+        <item>Off</item><item>Lock screen</item><item>Lock screen and always-on display</item>
+    </string-array>
 </resources>

@@ -40,6 +40,7 @@ final class Dashboard {
         d.card(R.string.lock_screen, R.string.lock_info, p::showLock,
                 R.string.lock_clock, R.string.lock_note, R.string.charging,
                 R.string.charge_details, R.string.edge_light, R.string.screen_reveal,
+                R.string.now_bar, R.string.now_bar_info,
                 R.string.weight, R.string.width, R.string.roundness, R.string.slanted, R.string.aod_clock);
         d.link(R.string.wallpaper, R.string.wallpaper_info, Intent.ACTION_SET_WALLPAPER);
         var home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)

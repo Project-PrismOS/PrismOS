@@ -50,7 +50,7 @@ index e3c45481d70667cb3618ca71d4fce9c4836a0f41..8b1dd83cb48fc92a4c421cfe49afad16
      <bool name="config_privatespace_account_login_enabled">false</bool>
 diff --git a/res/values/prism.xml b/res/values/prism.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..a2eb36694e81517b8afba6b1b0f80c7d7c30cb01
+index 0000000000000000000000000000000000000000..b527382f0fd9593ce07a1f99b9258bf9965605cc
 --- /dev/null
 +++ b/res/values/prism.xml
 @@ -0,0 +1,26 @@
@@ -72,7 +72,7 @@ index 0000000000000000000000000000000000000000..a2eb36694e81517b8afba6b1b0f80c7d
 +    <string name="prism_find_drawer">App drawer and folders</string>
 +    <string name="prism_find_drawer_terms">widget stack, rename app, favorites, Super Icon, grouped, paged</string>
 +    <string name="prism_find_lock">Lock screen clock</string>
-+    <string name="prism_find_lock_terms">clock style, lock screen, weight, width, roundness, slanted, always-on clock, wired charging animation, edge lighting, screen-off animation, charging information, battery temperature</string>
++    <string name="prism_find_lock_terms">clock style, lock screen, weight, width, roundness, slanted, always-on clock, wired charging animation, Now Bar, live activity, edge lighting, screen-off animation, charging information, battery temperature</string>
 +    <string name="prism_find_apps">App controls</string>
 +    <string name="prism_find_apps_terms">background activity, battery usage, notifications, app info, background data, open by default</string>
 +    <string name="prism_find_audio">Per-app volume</string>

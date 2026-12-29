@@ -107,6 +107,8 @@ public final class StudioActivity extends Page {
             if (aod != 0 && getResources().getBoolean(aod)) {
                 choices("prism_aod_face", R.string.aod_clock, R.array.aod_styles, this::showLock, () -> {});
             }
+            choices("prism_now_bar", R.string.now_bar, R.array.now_bar_modes,
+                    this::showLock, () -> {}).addView(label(getText(R.string.now_bar_info), 14, secondary));
             choices("prism_screen_reveal", R.string.screen_reveal, R.array.screen_effects,
                     this::showLock, () -> {}).addView(label(getText(R.string.reveal_note), 14, secondary));
             choices("prism_charge_ripple", R.string.charging, R.array.charge_styles, this::showLock, () -> {});

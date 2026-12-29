@@ -1,0 +1,8 @@
+<resources>
+    <string name="prism_now_call">Call</string>
+    <string name="prism_now_directions">Navigation</string>
+    <string name="prism_now_timer">Clock</string>
+    <string name="prism_now_media">Media</string>
+    <string name="prism_now_progress">In progress</string>
+    <string name="prism_now_live">Live activity</string>
+</resources>
