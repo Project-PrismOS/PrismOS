@@ -58,6 +58,14 @@ public final class StudioActivity extends Page {
         else show(0);
     }
 
+    private org.prismos.glass.EdgeLight edgePreview;
+
+    private void previewEdge() {
+        if (edgePreview != null) edgePreview.stop();
+        int style = Settings.Secure.getInt(getContentResolver(), "prism_edge_light", 0);
+        edgePreview = org.prismos.glass.EdgeLight.start(getWindow().getDecorView(), style);
+    }
+
     void showLock() { show(6); }
 
     private void show(int page) {
@@ -97,8 +105,13 @@ public final class StudioActivity extends Page {
                 choices("prism_aod_face", R.string.aod_clock, R.array.aod_styles, this::showLock, () -> {});
             }
             choices("prism_charge_ripple", R.string.charging, R.array.charge_styles, this::showLock, () -> {});
+            group().addView(label(getText(R.string.charge_note), 14, secondary));
+            choices("prism_charge_details", R.string.charge_details, R.array.charge_readings,
+                    this::showLock, () -> {}).addView(label(getText(R.string.charge_help), 14, secondary));
+            LinearLayout lights = choices("prism_edge_light", R.string.edge_light,
+                    R.array.edge_colors, this::showLock, this::previewEdge);
+            lights.addView(label(getText(R.string.edge_help), 14, secondary));
             LinearLayout note = group();
-            note.addView(label(getText(R.string.charge_note), 14, secondary));
             note.addView(label(getText(R.string.lock_note), 15, secondary));
             android.content.Intent settings = new android.content.Intent("android.settings.LOCK_SCREEN_SETTINGS")
                     .setPackage("com.android.settings");

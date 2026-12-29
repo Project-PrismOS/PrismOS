@@ -664,6 +664,88 @@ index d39425006979e505ad11e721a3a520cc5f99ed35..3dcd932aa5f3fb5fe7d5b15a64b402e7
                      player.await()?.start()
                  }
              } catch (e: IllegalStateException) {
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/KeyguardIndicationController.java b/packages/SystemUI/src/com/android/systemui/statusbar/KeyguardIndicationController.java
+index 78b0da52dfba14a81c8f83fae4104c27908f0b58..cd08cf0262f942eb8bf7f6e54944962d61f16608 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/KeyguardIndicationController.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/KeyguardIndicationController.java
+@@ -487,6 +487,7 @@ public class KeyguardIndicationController {
+      * Cleanup
+      */
+     public void destroy() {
++        ++mPrismChargeRequest;
+         mHandler.removeCallbacksAndMessages(null);
+         mHideBiometricMessageHandler.cancel();
+         mHideTransientMessageHandler.cancel();
+@@ -657,9 +658,36 @@ public class KeyguardIndicationController {
+         });
+     }
+ 
++    private int mPrismChargeRequest;
++    private String mPrismChargeDetails = "";
++
++    private void refreshPrismChargeDetails() {
++        final int request = ++mPrismChargeRequest;
++        if (!mVisible || mDozing || !mBatteryPresent || !mPowerPluggedIn || mPowerCharged
++                || mBatteryDefender || mBatteryDead || mIncompatibleCharger) {
++            mPrismChargeDetails = "";
++            return;
++        }
++        final int user = getCurrentUser();
++        mBackgroundExecutor.execute(() -> {
++            int mode = android.provider.Settings.Secure.getIntForUser(
++                    mContext.getContentResolver(), "prism_charge_details", 0, user);
++            String details = org.prismos.glass.ChargingInfo.read(mContext, mode);
++            mExecutor.execute(() -> {
++                if (request != mPrismChargeRequest || user != getCurrentUser()
++                        || details.equals(mPrismChargeDetails)) return;
++                mPrismChargeDetails = details;
++                updateLockScreenBatteryMsg(false);
++            });
++        });
++    }
++
+     private void updateLockScreenBatteryMsg(boolean animate) {
+         if (mBatteryPresent && (mPowerPluggedIn || mEnableBatteryDefender)) {
+             String powerIndication = computePowerIndication();
++            if (!mPrismChargeDetails.isEmpty()) {
++                powerIndication += "\n" + mPrismChargeDetails;
++            }
+             if (DEBUG_CHARGING_SPEED) {
+                 powerIndication += ",  " + (mChargingWattage / 1000) + " mW";
+             }
+@@ -973,6 +1001,7 @@ public class KeyguardIndicationController {
+      */
+     public void setVisible(boolean visible) {
+         mVisible = visible;
++        refreshPrismChargeDetails();
+         mIndicationArea.setVisibility(visible ? VISIBLE : GONE);
+         if (visible) {
+             // If this is called after an error message was already shown, we should not clear it.
+@@ -1448,6 +1477,7 @@ public class KeyguardIndicationController {
+             // when the battery is overheated, device doesn't charge so only guard on pluggedIn:
+             mEnableBatteryDefender = mBatteryDefender && status.isPluggedIn();
+             mIncompatibleCharger = status.incompatibleCharger.orElse(false);
++            refreshPrismChargeDetails();
+             try {
+                 mChargingTimeRemaining = mPowerPluggedIn
+                         ? mBatteryInfo.computeChargeTimeRemaining() : -1;
+@@ -1680,6 +1710,8 @@ public class KeyguardIndicationController {
+ 
+         @Override
+         public void onUserSwitchComplete(int userId) {
++            mPrismChargeDetails = "";
++            refreshPrismChargeDetails();
+             if (mVisible) {
+                 updateDeviceEntryIndication(false);
+             }
+@@ -1836,6 +1868,7 @@ public class KeyguardIndicationController {
+                         return;
+                     }
+                     mDozing = dozing;
++                    refreshPrismChargeDetails();
+ 
+                     if (mDozing) {
+                         hideBiometricMessage();
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/chips/ui/compose/OngoingActivityChip.kt b/packages/SystemUI/src/com/android/systemui/statusbar/chips/ui/compose/OngoingActivityChip.kt
 index c9e9f618ef622b155ad6570833997b553efc2e46..58eab845ffba14bbe218def69814dc5632b0e5d4 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/chips/ui/compose/OngoingActivityChip.kt
@@ -897,6 +979,40 @@ index 8ebc4fae5a0f14cd2b6b7c5e4bcf90ad92766a16..0b41f3e32a37ad2c0333c9f5a868c2c0
          if (mBlurEffect != null) {
              spewLog("Applying blur RenderEffect to NotificationStackScrollLayout");
              // reuse the cached RenderNode to blur
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeServiceHost.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeServiceHost.java
+index d51220de2a931e10776ea19f15ea52e56d7395ae..6db3ea7c60ed3776e83dc5a7a40d0acb784f5ba8 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeServiceHost.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeServiceHost.java
+@@ -324,15 +324,29 @@ public final class DozeServiceHost implements DozeHost {
+         // are black, indicating that CentralSurfaces is ready to present the rest of the UI.
+         mPulsing = true;
+         mDozeScrimController.pulse(new PulseCallback() {
++            private org.prismos.glass.EdgeLight mPrismLight;
++
+             @Override
+             public void onPulseStarted() {
+                 callback.onPulseStarted(); // requestState(DozeMachine.State.DOZE_PULSING)
+                 mCentralSurfaces.updateNotificationPanelTouchState();
+                 setPulsing(true);
++                if (reason == DozeLog.PULSE_REASON_NOTIFICATION
++                        && mNotificationShadeWindowViewController != null) {
++                    int style = android.provider.Settings.Secure.getIntForUser(
++                            mContext.getContentResolver(), "prism_edge_light", 0,
++                            android.os.UserHandle.USER_CURRENT);
++                    mPrismLight = org.prismos.glass.EdgeLight.start(
++                            mNotificationShadeWindowViewController.getView(), style);
++                }
+             }
+ 
+             @Override
+             public void onPulseFinished() {
++                if (mPrismLight != null) {
++                    mPrismLight.stop();
++                    mPrismLight = null;
++                }
+                 mPulsing = false;
+                 callback.onPulseFinished(); // requestState(DozeMachine.State.DOZE_PULSE_DONE)
+                 mCentralSurfaces.updateNotificationPanelTouchState();
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java b/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java
 index 0922292e6fe5894946d4d08bfc1bf1cdf5777b9a..96f384936ca76f5e2a2c8160565938f6061d45c9 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java

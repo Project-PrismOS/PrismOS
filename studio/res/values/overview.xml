@@ -9,4 +9,15 @@
     <string name="recents_swipe">Swipe the preview to try the spacing.</string>
     <string name="recents_preview">Preview next card</string>
     <string name="glass_shade">Notification shade</string>
+    <string name="charge_details">Charging information</string>
+    <string name="charge_help">Shows available battery readings while charging on the lock screen. Estimated power measures what reaches the battery. It can be lower than the charger rating.</string>
+    <string-array name="charge_readings">
+        <item>System</item><item>Temperature</item><item>Voltage and current</item>
+        <item>Temperature and estimated power</item>
+    </string-array>
+    <string name="edge_light">Edge lighting</string>
+    <string name="edge_help">Choose a color to preview. The edges glow when Android pulses the screen for a notification. Requires notification pulses and animations with Battery Saver off.</string>
+    <string-array name="edge_colors">
+        <item>Off</item><item>Wallpaper accent</item><item>Mint</item><item>Violet</item>
+    </string-array>
 </resources>

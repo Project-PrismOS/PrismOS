@@ -1,4 +1,6 @@
 import java.util.Arrays;
+import java.util.Locale;
+import org.prismos.glass.ChargeReading;
 import org.prismos.controls.Centre;
 import org.prismos.controls.Motion;
 import org.prismos.controls.Home;
@@ -8,6 +10,14 @@ import org.prismos.controls.Recents;
 
 public final class ControlsTest {
     public static void main(String[] args) {
+        assert ChargeReading.format(0, 324, 4120, 1800000, Locale.US).isEmpty();
+        assert ChargeReading.format(1, -42, 0, 0, Locale.FRANCE).equals("-4,2 °C");
+        assert ChargeReading.format(2, 324, 4120, 1800000, Locale.US).equals("4.12 V · 1.80 A");
+        assert ChargeReading.format(3, 324, 4120, 1800000, Locale.US).equals("32.4 °C · ≈7.4 W");
+        assert ChargeReading.format(3, 324, 4120, -900000, Locale.US).equals("32.4 °C");
+        assert ChargeReading.format(3, Integer.MIN_VALUE, 0, Integer.MIN_VALUE, Locale.US).isEmpty();
+        assert ChargeReading.format(2, 0, 4120, Integer.MIN_VALUE, Locale.US).equals("4.12 V");
+        assert ChargeReading.format(4, 324, 4120, 1800000, Locale.US).isEmpty();
         assert Centre.sliders(0, 500, 1f) == Centre.BRIGHTNESS_ONLY;
         assert Centre.sliders(1, 351, 1f) == Centre.ROWS;
         assert Centre.sliders(1, 352, 1f) == Centre.PAIRED;
