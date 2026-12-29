@@ -170,4 +170,5 @@
     <string name="game_none">No limit</string>
     <string name="backup">Backup and restore</string>
     <string name="backup_info">Manage your system backup provider and data</string>
+    <item type="id" name="studio_search" />
 </resources>

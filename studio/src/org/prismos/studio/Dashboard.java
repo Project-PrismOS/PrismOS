@@ -63,6 +63,7 @@ final class Dashboard {
         page = p;
         grid = p.column();
         EditText search = new EditText(p);
+        search.setId(R.id.studio_search);
         search.setHint(R.string.find);
         search.setSingleLine();
         search.setImeOptions(EditorInfo.IME_ACTION_DONE);
@@ -128,7 +129,7 @@ final class Dashboard {
         int count = 0;
         for (LinearLayout card : cards) {
             if (query.isEmpty() && card == cards.get(cards.size() - 1)) continue;
-            if (!((String) card.getTag()).contains(query)) continue;
+            if (!org.prismos.controls.Search.matches((String) card.getTag(), query)) continue;
             if (count % columns == 0) {
                 row = new LinearLayout(page);
                 row.setPadding(0, page.dp(12), 0, 0);

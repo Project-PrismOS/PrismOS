@@ -23,7 +23,27 @@ public final class StudioActivity extends Page {
         super.onCreate(saved);
         getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                 OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::up);
-        show(saved == null ? 0 : saved.getInt("screen"));
+        show(saved == null ? destination(getIntent()) : saved.getInt("screen"));
+    }
+
+    @Override protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        show(destination(intent));
+    }
+
+    private static int destination(android.content.Intent intent) {
+        if (intent == null || intent.getAction() == null) return 0;
+        return switch (intent.getAction()) {
+            case "org.prismos.studio.SHOW_HOME" -> 0;
+            case "org.prismos.studio.SHOW_GLASS" -> 1;
+            case "org.prismos.studio.SHOW_MOTION" -> 2;
+            case "org.prismos.studio.SHOW_CENTRE" -> 3;
+            case "org.prismos.studio.SHOW_RECENTS" -> 4;
+            case "org.prismos.studio.SHOW_DRAWER" -> 5;
+            case "org.prismos.studio.SHOW_LOCK" -> 6;
+            default -> 0;
+        };
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {

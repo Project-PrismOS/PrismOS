@@ -37,15 +37,29 @@ index 0000000000000000000000000000000000000000..b6272f68e8c3652dfe1ef8b1eb3b7688
 +    android:layout_marginVertical="8dp" />
 diff --git a/res/values/prism.xml b/res/values/prism.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..0f1ed197692bf19ac8a6a014acaf445cdd40b761
+index 0000000000000000000000000000000000000000..8091a3b409c45cf3b1b1dfaac8c012e764ddbd68
 --- /dev/null
 +++ b/res/values/prism.xml
-@@ -0,0 +1,6 @@
+@@ -0,0 +1,20 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="prism_studio_title" translatable="false">Prism Studio</string>
 +    <string name="prism_os_name" translatable="false">PrismOS</string>
 +    <string name="prism_credits_title">Credits</string>
++    <string name="prism_find_home">Prism Studio</string>
++    <string name="prism_find_home_terms">PrismOS, EdgeGo, File Dock, GameSpace, backup</string>
++    <string name="prism_find_glass">Prism Glass</string>
++    <string name="prism_find_glass_terms">blur, refraction, tint, dock</string>
++    <string name="prism_find_motion">Fluid motion</string>
++    <string name="prism_find_motion_terms">animations, spring, damping, duration</string>
++    <string name="prism_find_centre">Control Centre</string>
++    <string name="prism_find_centre_terms">Quick Settings, tiles, volume, status bar, network speed</string>
++    <string name="prism_find_recents">Recent apps</string>
++    <string name="prism_find_recents_terms">stacked, floating window, clear all</string>
++    <string name="prism_find_drawer">App drawer and folders</string>
++    <string name="prism_find_drawer_terms">widget stack, favorites, Super Icon, grouped, paged</string>
++    <string name="prism_find_lock">Lock screen clock</string>
++    <string name="prism_find_lock_terms">clock style, lock screen, bold round, slanted</string>
 +</resources>
 diff --git a/res/values/themes.xml b/res/values/themes.xml
 index 7422dbc2572ecef87893c5e51365c513813c2de1..e55527bda100cff7e385c5697831a73ded63d9ec 100644
@@ -168,6 +182,48 @@ index 16335e2de93ce94d723706576af5f47f7de5635a..67aca8f447044fa909e945f563e77eb1
          <com.android.settings.widget.HomepagePreference
              android:fragment="com.android.settings.applications.AppDashboardFragment"
              android:icon="@drawable/ic_homepage_apps"
+diff --git a/src/com/android/settings/search/SettingsSearchIndexablesProvider.java b/src/com/android/settings/search/SettingsSearchIndexablesProvider.java
+index 0e8da9568fd7f32fc264cc100dc0baf92452bd18..9dc7d6e92bb00ff95c343de3341d7e038b408d73 100644
+--- a/src/com/android/settings/search/SettingsSearchIndexablesProvider.java
++++ b/src/com/android/settings/search/SettingsSearchIndexablesProvider.java
+@@ -387,9 +387,37 @@ public class SettingsSearchIndexablesProvider extends PreferenceSearchIndexables
+             rawList.addAll(providerRaws);
+         }
+ 
++        addPrismResult(context, rawList, "HOME", R.string.prism_find_home,
++                R.string.prism_find_home_terms);
++        addPrismResult(context, rawList, "GLASS", R.string.prism_find_glass,
++                R.string.prism_find_glass_terms);
++        addPrismResult(context, rawList, "MOTION", R.string.prism_find_motion,
++                R.string.prism_find_motion_terms);
++        addPrismResult(context, rawList, "CENTRE", R.string.prism_find_centre,
++                R.string.prism_find_centre_terms);
++        addPrismResult(context, rawList, "RECENTS", R.string.prism_find_recents,
++                R.string.prism_find_recents_terms);
++        addPrismResult(context, rawList, "DRAWER", R.string.prism_find_drawer,
++                R.string.prism_find_drawer_terms);
++        addPrismResult(context, rawList, "LOCK", R.string.prism_find_lock,
++                R.string.prism_find_lock_terms);
+         return rawList;
+     }
+ 
++    private static void addPrismResult(Context context, List<SearchIndexableRaw> results,
++            String page, int title, int keywords) {
++        SearchIndexableRaw row = new SearchIndexableRaw(context);
++        row.key = "prism_studio_" + page;
++        row.title = context.getString(title);
++        row.screenTitle = context.getString(R.string.prism_studio_title);
++        row.keywords = context.getString(keywords);
++        row.iconResId = R.drawable.ic_prism_studio;
++        row.intentAction = "org.prismos.studio.SHOW_" + page;
++        row.intentTargetPackage = "org.prismos.studio";
++        row.intentTargetClass = "org.prismos.studio.StudioActivity";
++        results.add(row);
++    }
++
+     private List<SearchIndexableRaw> getDynamicSearchIndexableRawData(Context context,
+             SearchIndexableData bundle) {
+         final Indexable.SearchIndexProvider provider = bundle.getSearchIndexProvider();
 diff --git a/src/com/android/settings/widget/HomepagePreference.java b/src/com/android/settings/widget/HomepagePreference.java
 index 77101e537e74ddc013fc7b8bbc41b5d8b427819a..6bf34a38760076744a184ed8e635384f67cc39bc 100644
 --- a/src/com/android/settings/widget/HomepagePreference.java

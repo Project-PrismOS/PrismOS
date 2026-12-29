@@ -79,6 +79,9 @@ for key in ("Centre.LAYOUT", "Centre.SHAPE", "Centre.VOLUME"):
 for patch in (systemui, motion):
     require('"PrismControls"' in patch, "Missing shared controls dependency")
 routes = (root / "patches/settings.patch").read_text()
+indexed = set(re.findall(r'addPrismResult\(context, rawList, "([A-Z]+)"', routes))
+handled = set(re.findall(r'case "org.prismos.studio.SHOW_([A-Z]+)"', studio))
+require(indexed == handled and len(indexed) == 7, "Settings search destinations disagree")
 manifest = ET.parse(root / "studio/AndroidManifest.xml")
 android = "{http://schemas.android.com/apk/res/android}"
 activities = {tag.get(android + "name"): tag for tag in manifest.iter("activity")}
@@ -93,6 +96,8 @@ require(tile.get(android + "permission") == "android.permission.BIND_QUICK_SETTI
                 for tag in tile.iter("action")), "Missing or unprotected EdgeGo tile")
 for p in (root / "patches").glob("*.patch"):
     for path in re.findall(r"^\+\+\+ b/(.+)$", p.read_text(), re.M):
+        if p.name == "settings.patch" and path == "src/com/android/settings/search/SettingsSearchIndexablesProvider.java":
+            continue
         if p.name == "launcher.patch" and path == "AndroidManifest-common.xml":
             continue
         if p.name == "welcome.patch":

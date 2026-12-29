@@ -33,6 +33,9 @@ public final class ControlsTest {
                 new int[]{0, 30, 40, 45, 60, 90, 120});
         assert Arrays.equals(org.prismos.controls.GameRates.limits(Float.NaN, 0f, 144f),
                 new int[]{0, 36, 48, 72, 144});
+        assert org.prismos.controls.Search.matches("volume clock network speed", "speed  network");
+        assert !org.prismos.controls.Search.matches("glass on folders", "glass dock");
+        assert org.prismos.controls.Search.matches("app drawer", "");
         var files = Shelf.read("first\nsecond\nfirst\n\n");
         assert files.equals(Arrays.asList("first", "second"));
         assert !Shelf.add(files, "invalid\nuri");
