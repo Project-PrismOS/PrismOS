@@ -3,6 +3,14 @@ package org.prismos.controls;
 /** The preview and SystemUI share one ordering decision. Zero restores upstream behavior. */
 public final class Centre {
     private Centre() {}
+    public static final String SLIDERS = "prism_centre_sliders";
+    public static final int BRIGHTNESS_ONLY = 0, PAIRED = 1, ROWS = 2;
+
+    public static int sliders(int choice, int availableDp, float fontScale) {
+        if (choice == PAIRED && availableDp >= 352 && fontScale <= 1.15f) return PAIRED;
+        return choice == PAIRED || choice == ROWS ? ROWS : BRIGHTNESS_ONLY;
+    }
+
     public static final String GRID = "prism_centre_columns";
 
     public static int columns(int stock, int choice, int widthDp, float fontScale) {

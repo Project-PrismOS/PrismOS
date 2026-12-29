@@ -535,7 +535,7 @@ index 266cdcc6566bc8e5b2ee70b3a9939e66fc790e49..a5dd82765910335c0611ff9d21330140
      }
  
 diff --git a/quickstep/src/com/android/quickstep/views/RecentsView.java b/quickstep/src/com/android/quickstep/views/RecentsView.java
-index 4ca0a119f5eaade708989b74d4c0ed6b55594959..61a9f033d86cd41b9edf22372615b4c430b1a0f5 100644
+index 4ca0a119f5eaade708989b74d4c0ed6b55594959..02c0e3af9077abbad53fba7fc514c6353bb0a1fc 100644
 --- a/quickstep/src/com/android/quickstep/views/RecentsView.java
 +++ b/quickstep/src/com/android/quickstep/views/RecentsView.java
 @@ -115,6 +115,7 @@ import android.view.RemoteAnimationTarget;
@@ -546,17 +546,20 @@ index 4ca0a119f5eaade708989b74d4c0ed6b55594959..61a9f033d86cd41b9edf22372615b4c4
  import android.view.ViewTreeObserver.OnScrollChangedListener;
  import android.view.accessibility.AccessibilityEvent;
  import android.view.accessibility.AccessibilityNodeInfo;
-@@ -806,6 +807,46 @@ public abstract class RecentsView<
+@@ -806,6 +807,50 @@ public abstract class RecentsView<
      private TaskView mMovingTaskView;
  
      private OverviewActionsView mActionsView;
 +    private int mPrismStyle;
 +    private float mPrismStrength = 1f;
++    private int mPrismSize = 100;
 +    private boolean mPrismTransformed;
 +
 +    private void readPrismStyle() {
 +        mPrismStyle = Recents.style(android.provider.Settings.Secure.getInt(
 +                getContext().getContentResolver(), Recents.STYLE, Recents.STOCK));
++        mPrismSize = android.provider.Settings.Secure.getInt(
++                getContext().getContentResolver(), Recents.SIZE, 100);
 +        mPrismStrength = Recents.strength(android.provider.Settings.Secure.getInt(
 +                getContext().getContentResolver(), Recents.STRENGTH, 100));
 +        if (mActionsView != null) mActionsView.setPrismStacked(mPrismStyle == Recents.STACK);
@@ -569,8 +572,9 @@ index 4ca0a119f5eaade708989b74d4c0ed6b55594959..61a9f033d86cd41b9edf22372615b4c4
 +                && !mContainer.getDeviceProfile().getDeviceProperties().isLargeScreen()
 +                && mOrientationState.getOrientationHandler().isLayoutNaturalToLauncher()
 +                && !isSplitSelectionActive() && getHeight() > getWidth();
-+        float strength = enabled ? mPrismStrength * Math.max(0f, 1f - Math.max(mFullscreenProgress,
++        float progress = enabled ? Math.max(0f, 1f - Math.max(mFullscreenProgress,
 +                Math.max(mGridProgress, mTaskModalness))) : 0f;
++        float strength = progress * mPrismStrength;
 +        if (strength == 0 && !mPrismTransformed) return;
 +        mPrismTransformed = strength > 0;
 +        int live = mEnableDrawingLiveTile ? getRunningTaskIndex() : -1;
@@ -586,14 +590,14 @@ index 4ca0a119f5eaade708989b74d4c0ed6b55594959..61a9f033d86cd41b9edf22372615b4c4
 +            float page = direction * (getScrollForPage(i) - getScrollX()) / stride;
 +            task.setPrismTransform(direction * strength * stride * Recents.shift(mPrismStyle, page),
 +                    strength * task.getHeight() * Recents.drop(mPrismStyle, page),
-+                    1f - strength * Recents.shrink(mPrismStyle, page));
++                    Recents.scale(mPrismStyle, page, mPrismSize, mPrismStrength, progress));
 +        }
 +    }
 +
  
      @Nullable
      private DesktopRecentsTransitionController mDesktopRecentsTransitionController;
-@@ -1041,6 +1082,7 @@ public abstract class RecentsView<
+@@ -1041,6 +1086,7 @@ public abstract class RecentsView<
          // OverviewActionsView related.
          mIs3PLauncher = !mOverviewComponentObserver.isHomeAndOverviewSame();
          mActionsView = actionsView;
@@ -601,7 +605,7 @@ index 4ca0a119f5eaade708989b74d4c0ed6b55594959..61a9f033d86cd41b9edf22372615b4c4
          mActionsView.updateHiddenFlags(HIDDEN_NO_TASKS, !hasTaskViews());
          // Update flags for 1p/3p launchers
          mActionsView.updateFor3pLauncher(mIs3PLauncher);
-@@ -1523,6 +1565,8 @@ public abstract class RecentsView<
+@@ -1523,6 +1569,8 @@ public abstract class RecentsView<
              mHelper.startPreloading();
          }
          mOverviewStateEnabled = enabled;
@@ -610,7 +614,7 @@ index 4ca0a119f5eaade708989b74d4c0ed6b55594959..61a9f033d86cd41b9edf22372615b4c4
          updateTaskStackListenerState();
          mOrientationState.setRotationWatcherEnabled(enabled);
          if (!enabled) {
-@@ -2113,6 +2157,7 @@ public abstract class RecentsView<
+@@ -2113,6 +2161,7 @@ public abstract class RecentsView<
              taskView.setFullscreenProgress(mFullscreenProgress);
          }
          mClearAllButton.setFullscreenProgress(fullscreenProgress);
@@ -618,7 +622,7 @@ index 4ca0a119f5eaade708989b74d4c0ed6b55594959..61a9f033d86cd41b9edf22372615b4c4
  
          // Fade out the actions view quickly (0.1 range)
          mActionsView.getFullscreenAlpha().updateValue(
-@@ -2386,6 +2431,7 @@ public abstract class RecentsView<
+@@ -2386,6 +2435,7 @@ public abstract class RecentsView<
          }
          int scroll = getPagedOrientationHandler().getPrimaryScroll(this);
          mClearAllButton.onRecentsViewScroll(scroll, mOverviewGridEnabled);
@@ -626,7 +630,7 @@ index 4ca0a119f5eaade708989b74d4c0ed6b55594959..61a9f033d86cd41b9edf22372615b4c4
  
          // Clear all button alpha was set by the previous line.
          mActionsView.getIndexScrollAlpha().updateValue(1 - mClearAllButton.getScrollAlpha());
-@@ -3268,6 +3314,7 @@ public abstract class RecentsView<
+@@ -3268,6 +3318,7 @@ public abstract class RecentsView<
              taskView.setGridProgress(gridProgress);
          }
          mClearAllButton.setGridProgress(gridProgress);
@@ -634,7 +638,7 @@ index 4ca0a119f5eaade708989b74d4c0ed6b55594959..61a9f033d86cd41b9edf22372615b4c4
      }
  
      private void setTaskThumbnailSplashAlpha(float taskThumbnailSplashAlpha) {
-@@ -4906,6 +4953,7 @@ public abstract class RecentsView<
+@@ -4906,6 +4957,7 @@ public abstract class RecentsView<
  
      public void setEnableDrawingLiveTile(boolean enableDrawingLiveTile) {
          mEnableDrawingLiveTile = enableDrawingLiveTile;
@@ -642,7 +646,7 @@ index 4ca0a119f5eaade708989b74d4c0ed6b55594959..61a9f033d86cd41b9edf22372615b4c4
      }
  
      public boolean getEnableDrawingLiveTile() {
-@@ -5537,6 +5585,7 @@ public abstract class RecentsView<
+@@ -5537,6 +5589,7 @@ public abstract class RecentsView<
       */
      private void setTaskModalness(float modalness) {
          mTaskModalness = modalness;

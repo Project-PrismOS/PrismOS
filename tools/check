@@ -72,9 +72,10 @@ studio = (root / "studio/src/org/prismos/studio/StudioActivity.java").read_text(
 motion = (root / "patches/launcher.patch").read_text()
 keys = lambda s: set(re.findall(r'"(prism_motion_[a-z_]+)"', s))
 require(keys(studio) == keys(motion) and len(keys(studio)) == 6, "Launcher controls disagree")
-require("Recents.STYLE" in motion and "setPrismStacked" in motion, "Missing Recents integration")
+require(all(key in motion for key in ("Recents.STYLE", "Recents.SIZE", "Recents.STRENGTH"))
+        and "setPrismStacked" in motion, "Missing Recents integration")
 systemui = (root / "patches/systemui.patch").read_text()
-for key in ("Centre.GRID", "Centre.LAYOUT", "Centre.SHAPE", "Centre.VOLUME", "Centre.PLAYER", "Centre.ISLAND", "Centre.CLOCK"):
+for key in ("Centre.SLIDERS", "Centre.GRID", "Centre.LAYOUT", "Centre.SHAPE", "Centre.VOLUME", "Centre.PLAYER", "Centre.ISLAND", "Centre.CLOCK"):
     require(key in systemui, "Missing SystemUI setting " + key)
 for patch in (systemui, motion):
     require('"PrismControls"' in patch, "Missing shared controls dependency")

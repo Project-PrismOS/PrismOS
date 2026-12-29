@@ -8,6 +8,12 @@ import org.prismos.controls.Recents;
 
 public final class ControlsTest {
     public static void main(String[] args) {
+        assert Centre.sliders(0, 500, 1f) == Centre.BRIGHTNESS_ONLY;
+        assert Centre.sliders(1, 351, 1f) == Centre.ROWS;
+        assert Centre.sliders(1, 352, 1f) == Centre.PAIRED;
+        assert Centre.sliders(1, 410, 1.5f) == Centre.ROWS;
+        assert Centre.sliders(2, 600, 1f) == Centre.ROWS;
+        assert Centre.sliders(-1, 600, 1f) == Centre.BRIGHTNESS_ONLY;
         assert Centre.columns(4, 2, 411, 1f) == 6;
         assert Centre.columns(4, 2, 360, 1f) == 4;
         assert Centre.columns(4, 2, 411, 1.3f) == 4;
@@ -105,6 +111,15 @@ public final class ControlsTest {
                 assert Recents.drop(style, p) >= 0 && Recents.drop(style, p) < .1f;
             }
         }
+        for (int style = 0; style <= 3; style++) {
+            for (int size : new int[]{-1, 85, 95, 100, 300}) {
+                assert Recents.scale(style, -1, size, 1, 0) == 1;
+                float small = Recents.scale(style, -1, size, 1, 1);
+                assert small >= .71f && small <= Recents.scale(style, -1, size, 1, .5f);
+                if (style == Recents.STOCK) assert small == 1;
+            }
+        }
+        assert Recents.scale(Recents.STACK, 0, 85, 1, 1) == .85f;
         assert Recents.shift(Recents.STACK, -1) > .5f;
         assert Recents.style(-1) == Recents.STOCK && Recents.style(99) == Recents.STOCK;
         assert Arrays.equals(Centre.order(99), Centre.order(0));

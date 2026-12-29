@@ -5,7 +5,7 @@
 | V12 | Present in this branch | Still open |
 |---|---|---|
 | 1 Multitasking | Recents, Clear all exceptions, freeform launch sizes, EdgeGo task minimization, File Dock with multiple-file sharing, per-app media and game gain, Android clone profiles for five packages | Clone lifecycle, audio compatibility, concurrent playback and task restore tests |
-| 2 Premium UI | Glass preview, About phone and dock backgrounds, QS panel order, portrait grid columns, screenshot mute where allowed, tile corners, status clock, traffic meter, volume springs, three QS media layouts and Prism Island chip styles | Full shade layouts, notifications, expanded live activities and volume panel design |
+| 2 Premium UI | Glass preview, About phone and dock backgrounds, QS panel order, portrait grid columns, optional media-volume slider, screenshot mute where allowed, tile corners, status clock, traffic meter, volume springs, three QS media layouts and Prism Island chip styles | Full shade layouts, notifications, expanded live activities and volume panel design |
 | 3 Lock screen | Three presets and a four-axis editor for the built-in clock, thin and condensed always-on styles and wired charging ripples | Depth, parallax, additional clocks, widgets, AOD hardware tests, lighting and animations |
 | 4 Launcher | Motion, portrait Recents, folder grids, 2 × 2 and 3 × 3 home folders with app shortcuts, 2 × 2 Super Icons, alphabetical list, grouped and paged personal drawers, home widget stacks, drawer favorites, folder motion, folder glass, drag protection and one-app folders | Gesture tests, widget restore and rotation tests, visual review |
 | 5 Gaming | Stock LineageOS behavior | Custom gaming features dropped by request |
@@ -13,7 +13,7 @@
 | 7 Xiaomi apps | Deferred | Successful baseline boot, authorized packages and rights review first |
 | 8 Infinity X | Source manifest identified | Verify each of the 35 selections, including exclusions and preferred donors |
 | 9 PenguinOS | Framework branch identified | Verify the 16 selections, dependencies, licences and shader behavior |
-| 10 Shared features | Six panel orders and four Recents choices with adjustable effect strength | Named donor layouts, drawer styles and single-service ownership checks |
+| 10 Shared features | Six panel orders and four Recents choices, card size and effect strength with swipe preview | Named donor layouts, drawer styles and single-service ownership checks |
 | 11 Setup | Animated Hello and Prism OS introduction, direct completion on eligible personal Lineage builds | Device verification, Google-owned setup and managed flows |
 | 12 Phone and contacts | Upstream | Verify donor, calling UI, multi-SIM, IMS, emergency and routing tests |
 | 13 Miscellaneous | No changes to integrity checks | Verify project identity and review compatible utilities |
@@ -52,7 +52,7 @@ On a device, verify that service binding, unlock and user switching keep each pr
 
 ## Quickstep checks for maintainers
 
-In Prism Studio, open **Recent apps** and switch between Stock, Stacked, Compact and Lifted. Check effect strength at 40% and 100% and verify Reset. Stacked hides Screenshot and removes the leading gap before Split. Check that switching back restores both. Compact and Lifted are original variants. OxygenOS and Kami parity is still open.
+In Prism Studio, open **Recent apps** and switch between Stock, Stacked, Compact and Lifted. Swipe the sample horizontally, then scroll the settings vertically. Check card sizes at 85% and 100% and effect strength at 40% and 100%. Confirm Reset restores Stock. The live running surface keeps the system transform. Stacked hides Screenshot and removes the leading gap before Split. Check that switching back restores both. Compact and Lifted are original variants. OxygenOS and Kami parity is still open.
 
 Test portrait paging in both layout directions. Check the running task, dismiss, Clear all, split selection, rotation, tablet grid and app launch. The running surface keeps its own transform while live. Test **Fluid motion** with an icon, a widget and an app launched from a notification. Check the fallback close duration separately from spring returns and repeat with animations disabled.
 
@@ -79,6 +79,7 @@ Test portrait paging in both layout directions. Check the running task, dismiss,
 ## Device checks for the latest source
 
 * In **Settings → Apps → Cloned apps**, the initial allowlist includes WhatsApp, Telegram, Instagram, Facebook and Messenger. No third-party APKs are included. The platform controls profile creation and removal. Check clone badges, notifications, isolation, reboot and deleting a clone without losing the original. Verify behavior on a restricted user and with device policy.
+* In **Control Centre → Brightness and media volume**, compare brightness alone, side by side and separate rows. Test a narrow window and large text. Use hardware volume keys, change the audio route, check the fixed-volume fallback and close the shade during a drag. Verify brightness restrictions, TalkBack and user switching.
 * Try all six panel orders. Compare four and six Quick Settings columns in portrait, then check landscape, split panels, large text, a narrow display and Reset. Test **Screenshot sound** with system defaults, optional sound muted and a forced camera shutter policy. The forced sound takes priority.
 * In **Control Centre**, try weekday, date and device traffic. Check cutout clearance, notification icons, seconds, screen-off and changing the active user. The rate measures aggregate receive and transmit bytes, sampled every three seconds while the clock is visible. Verify **Prism Glass → Control Centre** with Battery Saver and high contrast.
 * In **Lock screen**, try Bold round, Light wide, Slanted and Custom with the default variable clock. Check both sizes, a non-default clock, AOD, a user switch and restoration of the original picker style. Try both ends of every slider and reset. On an always-on display test Thin and Condensed, including the transition to the lock screen and burn-in movement. Font support depends on the build.

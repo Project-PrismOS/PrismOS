@@ -1,6 +1,9 @@
 package org.prismos.studio;
 
+import android.animation.ValueAnimator;
 import android.graphics.Canvas;
+import android.view.MotionEvent;
+import android.view.ViewConfiguration;
 import android.graphics.Paint;
 import android.provider.Settings;
 import android.view.View;
@@ -13,14 +16,23 @@ final class RecentsPage extends View {
     private final Paint ink = new Paint(Paint.ANTI_ALIAS_FLAG);
     private int style;
     private float strength;
+    private int size;
+    private float pageOffset, downX, downY, start;
+    private boolean sliding;
+    private ValueAnimator snap;
+    private int slop;
     private LinearLayout adjustment;
 
     RecentsPage(StudioActivity host, Runnable reload) {
         super(host);
         this.host = host;
-        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        slop = ViewConfiguration.get(host).getScaledTouchSlop();
+        setContentDescription(host.getText(R.string.recents_preview));
+        setFocusable(true);
+        setOnClickListener(v -> settle(pageOffset >= .5f ? -1 : Math.round(pageOffset) + 1));
         LinearLayout sample = host.group();
         sample.addView(this, new LinearLayout.LayoutParams(-1, host.dp(192)));
+        sample.addView(host.label(host.getText(R.string.recents_swipe), 14, host.secondary));
         sample.addView(host.label(host.getText(R.string.recents_note), 14, host.secondary));
         sample.addView(host.label(host.getText(R.string.keep_hint), 14, host.secondary));
         host.choices(Recents.STYLE, R.string.card_style, R.array.recents_styles, reload, this::readStyle);
@@ -30,41 +42,120 @@ final class RecentsPage extends View {
                     strength = Recents.strength(percent);
                     invalidate();
                 });
+        host.slider(adjustment, R.string.recents_scale, Recents.SIZE, 100, 85, 100,
+                R.string.percent, percent -> {
+                    size = percent;
+                    invalidate();
+                });
         readStyle();
         var sizes = host.choices(Home.FLOAT, R.string.float_size, R.array.float_sizes, reload, () -> {});
         sizes.addView(host.label(host.getText(R.string.float_hint), 14, host.secondary));
         host.body.addView(host.action(R.string.reset, () -> {
             if (host.write(Recents.STYLE, Recents.STOCK) && host.write(Recents.STRENGTH, 100)
-                    && host.write(Home.FLOAT, 0)) reload.run();
+                    && host.write(Recents.SIZE, 100) && host.write(Home.FLOAT, 0)) reload.run();
         }));
     }
 
     private void readStyle() {
         strength = Recents.strength(Settings.Secure.getInt(host.getContentResolver(), Recents.STRENGTH, 100));
+        size = Settings.Secure.getInt(host.getContentResolver(), Recents.SIZE, 100);
         style = Recents.style(Settings.Secure.getInt(host.getContentResolver(), Recents.STYLE, 0));
         adjustment.setVisibility(style == Recents.STOCK ? GONE : VISIBLE);
         invalidate();
     }
 
+    private float factor() {
+        return Math.min(getWidth() / 256f, getHeight() / 192f);
+    }
+
+    private int direction() { return getLayoutDirection() == LAYOUT_DIRECTION_RTL ? 1 : -1; }
+
+    private void settle(int index) {
+        if (snap != null) snap.cancel();
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            pageOffset = index;
+            invalidate();
+            return;
+        }
+        snap = ValueAnimator.ofFloat(pageOffset, index);
+        snap.setDuration(220);
+        snap.setInterpolator(new android.view.animation.DecelerateInterpolator());
+        snap.addUpdateListener(frame -> {
+            pageOffset = (float) frame.getAnimatedValue();
+            invalidate();
+        });
+        snap.start();
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        if (snap != null) snap.cancel();
+        super.onDetachedFromWindow();
+    }
+
+    @Override public boolean onTouchEvent(MotionEvent event) {
+        float dx = event.getX() - downX, dy = event.getY() - downY;
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN -> {
+                if (snap != null) snap.cancel();
+                downX = event.getX();
+                downY = event.getY();
+                start = pageOffset;
+                sliding = false;
+            }
+            case MotionEvent.ACTION_MOVE -> {
+                if (!sliding && Math.abs(dx) > Math.max(slop, Math.abs(dy))) {
+                    sliding = true;
+                    getParent().requestDisallowInterceptTouchEvent(true);
+                }
+                if (sliding) {
+                    float offset = start - direction() * dx / Math.max(1f, 130 * factor());
+                    pageOffset = Math.max(-1f, Math.min(1f, offset));
+                    invalidate();
+                }
+            }
+            case MotionEvent.ACTION_UP -> {
+                if (!sliding && Math.hypot(dx, dy) <= slop) performClick();
+                else settle(Math.round(pageOffset));
+            }
+            case MotionEvent.ACTION_CANCEL -> settle(Math.round(pageOffset));
+        }
+        return true;
+    }
+
     @Override protected void onDraw(Canvas c) {
-        float factor = Math.min(getWidth() / 256f, getHeight() / 192f);
+        float factor = factor();
         c.translate(getWidth() / 2f, getHeight() / 2f);
         c.scale(factor, factor);
-        int direction = getLayoutDirection() == LAYOUT_DIRECTION_RTL ? 1 : -1;
-        for (int page = -2; page <= 1; page++) {
+        int front = Math.round(pageOffset);
+        for (int layer = -3; layer <= 3; layer++) {
+            int index = layer < front ? layer : layer == 3 ? front : 3 - (layer - front);
+            float page = index - pageOffset;
             c.save();
-            float scale = 1 - strength * Recents.shrink(style, page);
-            c.translate(direction * (page + strength * Recents.shift(style, page)) * 130,
+            float scale = Recents.scale(style, page, size, strength, 1f);
+            c.translate(direction() * (page + strength * Recents.shift(style, page)) * 130,
                     160 * strength * Recents.drop(style, page));
             c.scale(scale, scale);
             ink.setColor(host.surface);
             c.drawRoundRect(-60, -82, 60, 82, 18, 18, ink);
-            ink.setColor(page == 0 ? host.accent : host.paper);
+            ink.setColor(index == front ? host.accent : host.paper);
             c.drawRoundRect(-58, -80, 58, 80, 16, 16, ink);
-            ink.setColor(page == 0 ? host.surface : host.secondary);
+            ink.setColor(index == front ? host.surface : host.secondary);
             c.drawCircle(-35, -56, 9, ink);
             c.drawRoundRect(-17, -59, 28, -53, 3, 3, ink);
-            c.drawRoundRect(-44, -34, 44, 13, 6, 6, ink);
+            switch (Math.floorMod(index, 3)) {
+                case 0 -> c.drawRoundRect(-44, -34, 44, 13, 6, 6, ink);
+                case 1 -> {
+                    for (int y = -34; y <= 6; y += 19) {
+                        c.drawCircle(-38, y + 5, 5, ink);
+                        c.drawRoundRect(-25, y + 2, 40, y + 8, 3, 3, ink);
+                    }
+                }
+                case 2 -> {
+                    for (int x = -44; x < 44; x += 31) {
+                        c.drawRoundRect(x, -34, x + 26, 13, 5, 5, ink);
+                    }
+                }
+            }
             c.drawRoundRect(-44, 25, 21, 30, 2, 2, ink);
             c.restore();
         }

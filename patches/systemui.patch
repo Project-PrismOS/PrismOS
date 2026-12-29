@@ -27,10 +27,10 @@ index 9382f88c38efb5b8360e5622363814c33ac1d363..75338ef68b7359141001f3402eea788f
          "com.android.systemui.bundle.phone_api",
          "SystemUI-res",
 diff --git a/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt b/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt
-index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..94c3429b1743b722e684982ed25d2050e376b2b8 100644
+index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..0abdc1474aca67521193151385422444210b02af 100644
 --- a/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt
 +++ b/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt
-@@ -16,6 +16,10 @@
+@@ -16,8 +16,18 @@
  
  package com.android.systemui.qs.ui.composable
  
@@ -40,8 +40,16 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..94c3429b1743b722e684982ed25d2050
 +import org.prismos.controls.Centre
  import androidx.compose.foundation.layout.Arrangement.spacedBy
  import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.BoxWithConstraints
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.platform.LocalConfiguration
++import androidx.compose.ui.platform.LocalContext
  import androidx.compose.foundation.layout.Column
-@@ -56,6 +60,7 @@ fun ContentScope.QuickSettingsContent(
+ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.padding
+@@ -56,6 +66,7 @@ fun ContentScope.QuickSettingsContent(
      mediaSquishiness: () -> Float = { 1f },
  ) {
      QuickSettingsPanelLayout(
@@ -49,7 +57,51 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..94c3429b1743b722e684982ed25d2050
          brightness =
              @Composable {
                  if (viewModel.isBrightnessSliderVisible) {
-@@ -95,12 +100,18 @@ fun ContentScope.QuickSettingsContent(
+@@ -65,23 +76,27 @@ fun ContentScope.QuickSettingsContent(
+                             .filterNotNull()
+                             .collect { isBrightnessSliderInteractable = it >= .5f }
+                     }
++                    val controls = viewModel.prismSliders
++                    val enabled = isBrightnessSliderInteractable
+                     Element(modifier = Modifier, key = Elements.BrightnessSlider) {
+-                        BrightnessSliderContainer(
+-                            viewModel.brightnessSliderViewModel,
+-                            containerColors =
+-                                ContainerColors(
+-                                    Color.Transparent,
+-                                    ContainerColors.defaultContainerColor,
+-                                ),
+-                            modifier =
+-                                Modifier.padding(
+-                                        vertical =
+-                                            dimensionResource(id = R.dimen.qs_brightness_margin_top)
+-                                    )
+-                                    .thenIf(!isBrightnessSliderInteractable) {
+-                                        Modifier.gesturesDisabled()
+-                                    },
+-                        )
++                        PrismSliders(controls, enabled) {
++                            BrightnessSliderContainer(
++                                viewModel.brightnessSliderViewModel,
++                                containerColors =
++                                    ContainerColors(
++                                        Color.Transparent,
++                                        ContainerColors.defaultContainerColor,
++                                    ),
++                                modifier =
++                                    Modifier.padding(
++                                            vertical =
++                                                dimensionResource(id = R.dimen.qs_brightness_margin_top)
++                                        )
++                                        .thenIf(!isBrightnessSliderInteractable) {
++                                            Modifier.gesturesDisabled()
++                                        },
++                            )
++                        }
+                     }
+                 }
+             },
+@@ -95,12 +110,18 @@ fun ContentScope.QuickSettingsContent(
                  }
  
                  Box {
@@ -73,7 +125,7 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..94c3429b1743b722e684982ed25d2050
                  }
              },
          media =
-@@ -109,7 +120,11 @@ fun ContentScope.QuickSettingsContent(
+@@ -109,7 +130,11 @@ fun ContentScope.QuickSettingsContent(
                      Element(key = Media.Elements.MediaCarousel, modifier = Modifier) {
                          Media(
                              viewModelFactory = viewModel.mediaViewModelFactory,
@@ -86,15 +138,58 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..94c3429b1743b722e684982ed25d2050
                              behavior = QuickSettingsContainerViewModel.mediaUiBehavior,
                              onDismissed = viewModel::onMediaSwipeToDismiss,
                              mediaSquishiness = mediaSquishiness,
-@@ -133,6 +148,7 @@ fun ContentScope.QuickSettingsContent(
+@@ -131,8 +156,50 @@ fun ContentScope.QuickSettingsContent(
+     )
+ }
  
++@Composable
++private fun PrismSliders(choice: Int, interactive: Boolean, brightness: @Composable () -> Unit) {
++    val context = LocalContext.current
++    val audio = remember(context) { context.getSystemService(android.media.AudioManager::class.java) }
++    if (choice == Centre.BRIGHTNESS_ONLY || audio == null || audio.isVolumeFixed) {
++        brightness()
++        return
++    }
++    val fontScale = LocalConfiguration.current.fontScale
++    BoxWithConstraints(Modifier.fillMaxWidth()) {
++        when (Centre.sliders(choice, maxWidth.value.toInt(), fontScale)) {
++            Centre.PAIRED -> Row(
++                modifier = Modifier.fillMaxWidth(),
++                horizontalArrangement = spacedBy(12.dp),
++                verticalAlignment = Alignment.CenterVertically,
++            ) {
++                Box(Modifier.weight(1f)) { brightness() }
++                PrismMediaVolume(interactive, Modifier.weight(1f))
++            }
++            Centre.ROWS -> Column(verticalArrangement = spacedBy(6.dp)) {
++                brightness()
++                PrismMediaVolume(interactive, Modifier.fillMaxWidth())
++            }
++            else -> brightness()
++        }
++    }
++}
++
++@Composable
++private fun PrismMediaVolume(interactive: Boolean, modifier: Modifier) {
++    val label = androidx.compose.ui.res.stringResource(com.android.internal.R.string.volume_music)
++    androidx.compose.ui.viewinterop.AndroidView(
++        modifier = modifier.height(48.dp).thenIf(!interactive) { Modifier.gesturesDisabled() },
++        factory = { org.prismos.glass.MediaVolumeSlider(it) },
++        update = {
++            it.contentDescription = label
++            it.setInteractive(interactive)
++        },
++    )
++}
++
  @Composable
  private fun QuickSettingsPanelLayout(
 +    layout: Int,
      brightness: @Composable () -> Unit,
      tiles: @Composable () -> Unit,
      media: @Composable () -> Unit,
-@@ -145,14 +161,17 @@ private fun QuickSettingsPanelLayout(
+@@ -145,14 +212,17 @@ private fun QuickSettingsPanelLayout(
              horizontalAlignment = Alignment.CenterHorizontally,
              modifier = modifier,
          ) {
@@ -115,7 +210,7 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..94c3429b1743b722e684982ed25d2050
          }
      } else {
          Column(
-@@ -160,9 +179,47 @@ private fun QuickSettingsPanelLayout(
+@@ -160,9 +230,47 @@ private fun QuickSettingsPanelLayout(
              horizontalAlignment = Alignment.CenterHorizontally,
              modifier = modifier,
          ) {
@@ -132,9 +227,9 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..94c3429b1743b722e684982ed25d2050
 +                    }
 +                }
 +            }
-         }
-     }
- }
++        }
++    }
++}
 +
 +/** Keep the display context and replace only the material layer when the active user changes. */
 +private class PrismPanel(
@@ -144,8 +239,8 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..94c3429b1743b722e684982ed25d2050
 +    private val listener = object : com.android.systemui.settings.UserTracker.Callback {
 +        override fun onUserChanged(newUser: Int, userContext: android.content.Context) {
 +            if (isAttachedToWindow) bindMaterial(newUser)
-+        }
-+    }
+         }
+     }
 +
 +    override fun onAttachedToWindow() {
 +        super.onAttachedToWindow()
@@ -165,7 +260,7 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..94c3429b1743b722e684982ed25d2050
 +        org.prismos.glass.GlassBackground.install(layer, org.prismos.glass.GlassPolicy.PANEL)
 +        addView(layer, LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
 +    }
-+}
+ }
 diff --git a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/ClockRegistry.kt b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/ClockRegistry.kt
 index 4d7ac8988419bdb84666ea87aacb6b637f0ff6c6..31dec053a221f20f2f985a254958309ba2624124 100644
 --- a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/ClockRegistry.kt
@@ -516,7 +611,7 @@ index 2d6145d17d761cb163bc8ddf90ad6ab350da2a3e..8a7a8814bb12a7c5f9116144e8111c9f
 +
 +internal val LocalPrismTileShape = compositionLocalOf { 0 }
 diff --git a/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModel.kt b/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModel.kt
-index 1b1ead78500cc460c7858b8c5372de924c46b852..89475233be93a52adcff477e79c18cbbe869f900 100644
+index 1b1ead78500cc460c7858b8c5372de924c46b852..17845a28562377cd17c0237cf1bc5e8b8e5e9300 100644
 --- a/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModel.kt
 +++ b/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModel.kt
 @@ -16,6 +16,8 @@
@@ -528,7 +623,7 @@ index 1b1ead78500cc460c7858b8c5372de924c46b852..89475233be93a52adcff477e79c18cbb
  import android.view.Display
  import com.android.systemui.brightness.ui.viewmodel.BrightnessSliderViewModel
  import com.android.systemui.display.data.repository.DisplayTypeRepository
-@@ -50,9 +52,15 @@ constructor(
+@@ -50,9 +52,16 @@ constructor(
      private val mediaCarouselInteractor: MediaCarouselInteractor,
      val mediaViewModelFactory: MediaViewModel.Factory,
      mediaInRowInLandscapeViewModelFactory: MediaInRowInLandscapeViewModel.Factory,
@@ -537,6 +632,7 @@ index 1b1ead78500cc460c7858b8c5372de924c46b852..89475233be93a52adcff477e79c18cbb
      @ShadeDisplayAware shadeDisplayTypeRepository: DisplayTypeRepository,
  ) : HydratedActivatable() {
  
++    val prismSliders by prismSettings.intSetting(Centre.SLIDERS).hydratedStateOf(initialValue = 0)
 +    val prismLayout by prismSettings.intSetting(Centre.LAYOUT).hydratedStateOf(initialValue = 0)
 +    val prismPlayer by prismSettings.intSetting(Centre.PLAYER).hydratedStateOf(initialValue = 0)
 +    val prismShape by prismSettings.intSetting(Centre.SHAPE).hydratedStateOf(initialValue = 0)

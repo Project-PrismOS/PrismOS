@@ -6,6 +6,16 @@ public final class Recents {
     public static final String STYLE = "prism_recents_style";
     public static final String STRENGTH = "prism_recents_strength";
 
+    public static final String SIZE = "prism_recents_size";
+
+    /** Fade the extra scale out during transitions into fullscreen, grid or modal views. */
+    public static float scale(int style, float page, int size, float effect, float progress) {
+        if (style == STOCK) return 1f;
+        float base = Math.min(100, Math.max(85, size)) / 100f;
+        float target = base * (1f - effect * shrink(style, page));
+        return 1f - (1f - target) * Math.max(0f, Math.min(1f, progress));
+    }
+
     public static float strength(int percent) {
         return Math.max(40, Math.min(100, percent)) / 100f;
     }

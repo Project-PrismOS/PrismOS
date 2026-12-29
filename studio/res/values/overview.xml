@@ -1,0 +1,11 @@
+<resources>
+    <string name="qs_sliders">Brightness and media volume</string>
+    <string-array name="qs_slider_modes">
+        <item>Brightness only</item>
+        <item>Side by side when space allows</item>
+        <item>Separate rows</item>
+    </string-array>
+    <string name="recents_scale">Card size</string>
+    <string name="recents_swipe">Swipe the preview to try the spacing.</string>
+    <string name="recents_preview">Preview next card</string>
+</resources>
