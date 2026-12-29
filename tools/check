@@ -81,7 +81,7 @@ for patch in (systemui, motion):
 routes = (root / "patches/settings.patch").read_text()
 indexed = set(re.findall(r'addPrismResult\(context, rawList, "([A-Z]+)"', routes))
 handled = set(re.findall(r'case "org.prismos.studio.SHOW_([A-Z]+)"', studio))
-require(indexed == handled and len(indexed) == 7, "Settings search destinations disagree")
+require(indexed == handled and len(indexed) == 9, "Settings search destinations disagree")
 manifest = ET.parse(root / "studio/AndroidManifest.xml")
 android = "{http://schemas.android.com/apk/res/android}"
 activities = {tag.get(android + "name"): tag for tag in manifest.iter("activity")}

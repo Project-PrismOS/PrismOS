@@ -99,6 +99,25 @@ final class Dashboard {
         });
     }
 
+    private static int symbol(int title) {
+        if (title == R.string.centre) return R.drawable.studio_centre;
+        if (title == R.string.drawer) return R.drawable.studio_drawer;
+        if (title == R.string.edgego) return R.drawable.studio_edgego;
+        if (title == R.string.recents) return R.drawable.studio_recents;
+        if (title == R.string.motion) return R.drawable.studio_motion;
+        if (title == R.string.lock_screen) return R.drawable.studio_lock_screen;
+        if (title == R.string.wallpaper) return R.drawable.studio_wallpaper;
+        if (title == R.string.home) return R.drawable.studio_home;
+        if (title == R.string.app_volume) return R.drawable.studio_app_volume;
+        if (title == R.string.games) return R.drawable.studio_games;
+        if (title == R.string.backup) return R.drawable.studio_backup;
+        if (title == R.string.notify) return R.drawable.studio_notify;
+        if (title == R.string.display) return R.drawable.studio_display;
+        if (title == R.string.credits) return R.drawable.studio_credits;
+        if (title == R.string.glass) return R.drawable.studio_glass;
+        return 0;
+    }
+
     private void card(int title, int description, Runnable destination, int... terms) {
         StringBuilder lookup = new StringBuilder(page.getString(title)).append(' ')
                 .append(page.getString(description));
@@ -114,6 +133,16 @@ final class Dashboard {
         card.setPadding(padding, padding, padding, padding);
         card.setOnClickListener(v -> destination.run());
         card.setFocusable(true);
+        int icon = symbol(title);
+        if (icon != 0) {
+            ImageView mark = new ImageView(page);
+            mark.setImageResource(icon);
+            mark.setImageTintList(ColorStateList.valueOf(page.accent));
+            mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            var box = new LinearLayout.LayoutParams(page.dp(24), page.dp(24));
+            box.bottomMargin = page.dp(14);
+            card.addView(mark, box);
+        }
         card.addView(page.label(page.getText(title), 18, page.ink));
         TextView note = page.label(page.getText(description), 14, page.secondary);
         note.setPadding(0, page.dp(6), 0, 0);

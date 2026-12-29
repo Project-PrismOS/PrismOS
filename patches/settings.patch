@@ -50,29 +50,33 @@ index e3c45481d70667cb3618ca71d4fce9c4836a0f41..8b1dd83cb48fc92a4c421cfe49afad16
      <bool name="config_privatespace_account_login_enabled">false</bool>
 diff --git a/res/values/prism.xml b/res/values/prism.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..8091a3b409c45cf3b1b1dfaac8c012e764ddbd68
+index 0000000000000000000000000000000000000000..1e48f5737053ca5314b4de01c09a030ab2fd5e5e
 --- /dev/null
 +++ b/res/values/prism.xml
-@@ -0,0 +1,20 @@
+@@ -0,0 +1,24 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="prism_studio_title" translatable="false">Prism Studio</string>
 +    <string name="prism_os_name" translatable="false">PrismOS</string>
 +    <string name="prism_credits_title">Credits</string>
 +    <string name="prism_find_home">Prism Studio</string>
-+    <string name="prism_find_home_terms">PrismOS, EdgeGo, File Dock, GameSpace, backup</string>
++    <string name="prism_find_home_terms">PrismOS, EdgeGo, File Dock, minimized tasks, backup</string>
 +    <string name="prism_find_glass">Prism Glass</string>
 +    <string name="prism_find_glass_terms">blur, refraction, tint, dock</string>
 +    <string name="prism_find_motion">Fluid motion</string>
 +    <string name="prism_find_motion_terms">animations, spring, damping, duration</string>
 +    <string name="prism_find_centre">Control Centre</string>
-+    <string name="prism_find_centre_terms">Quick Settings, tiles, volume, status bar, network speed</string>
++    <string name="prism_find_centre_terms">Quick Settings, tiles, volume, status bar, network speed, game FPS, media player, Prism Island</string>
 +    <string name="prism_find_recents">Recent apps</string>
 +    <string name="prism_find_recents_terms">stacked, floating window, clear all</string>
 +    <string name="prism_find_drawer">App drawer and folders</string>
 +    <string name="prism_find_drawer_terms">widget stack, favorites, Super Icon, grouped, paged</string>
 +    <string name="prism_find_lock">Lock screen clock</string>
-+    <string name="prism_find_lock_terms">clock style, lock screen, bold round, slanted</string>
++    <string name="prism_find_lock_terms">clock style, lock screen, bold round, slanted, wired charging animation</string>
++    <string name="prism_find_audio">Per-app volume</string>
++    <string name="prism_find_audio_terms">media volume, game sound, app mixer</string>
++    <string name="prism_find_games">Prism GameSpace</string>
++    <string name="prism_find_games_terms">game mode, performance, frame limit, render resolution</string>
 +</resources>
 diff --git a/res/values/themes.xml b/res/values/themes.xml
 index 7422dbc2572ecef87893c5e51365c513813c2de1..e55527bda100cff7e385c5697831a73ded63d9ec 100644
@@ -226,10 +230,10 @@ index d134ceccd88d0a6f1c6d5acfd746f1b2d3c7a375..ce254567c24403dea77fa512554933b1
                  PROPERTY_CLONED_APPS_ENABLED, true)
                  && mContext.getResources().getBoolean(R.bool.config_cloned_apps_page_enabled)
 diff --git a/src/com/android/settings/search/SettingsSearchIndexablesProvider.java b/src/com/android/settings/search/SettingsSearchIndexablesProvider.java
-index 0e8da9568fd7f32fc264cc100dc0baf92452bd18..9dc7d6e92bb00ff95c343de3341d7e038b408d73 100644
+index 0e8da9568fd7f32fc264cc100dc0baf92452bd18..b1a2b3faa89552adeeecfae76c898c16c8fa4b57 100644
 --- a/src/com/android/settings/search/SettingsSearchIndexablesProvider.java
 +++ b/src/com/android/settings/search/SettingsSearchIndexablesProvider.java
-@@ -387,9 +387,37 @@ public class SettingsSearchIndexablesProvider extends PreferenceSearchIndexables
+@@ -387,9 +387,41 @@ public class SettingsSearchIndexablesProvider extends PreferenceSearchIndexables
              rawList.addAll(providerRaws);
          }
  
@@ -247,6 +251,10 @@ index 0e8da9568fd7f32fc264cc100dc0baf92452bd18..9dc7d6e92bb00ff95c343de3341d7e03
 +                R.string.prism_find_drawer_terms);
 +        addPrismResult(context, rawList, "LOCK", R.string.prism_find_lock,
 +                R.string.prism_find_lock_terms);
++        addPrismResult(context, rawList, "AUDIO", R.string.prism_find_audio,
++                R.string.prism_find_audio_terms);
++        addPrismResult(context, rawList, "GAMES", R.string.prism_find_games,
++                R.string.prism_find_games_terms);
          return rawList;
      }
  
