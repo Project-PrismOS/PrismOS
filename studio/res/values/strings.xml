@@ -120,7 +120,8 @@
         <item name="android:windowCloseOnTouchOutside">true</item>
     </style>
     <string name="edgego">EdgeGo</string>
-    <string name="edge_detail">Favorite apps and File Dock</string>
+    <string name="edge_detail">Minimized tasks, favorite apps and File Dock</string>
+    <string name="minimized">Minimized tasks</string>
     <string name="favorites">Favorite apps</string>
     <string name="file_dock">File Dock</string>
     <string name="pick_apps">Choose apps</string>

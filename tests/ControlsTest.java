@@ -36,6 +36,14 @@ public final class ControlsTest {
         assert org.prismos.controls.Search.matches("volume clock network speed", "speed  network");
         assert !org.prismos.controls.Search.matches("glass on folders", "glass dock");
         assert org.prismos.controls.Search.matches("app drawer", "");
+        var parked = Shelf.read("");
+        for (int i = 0; i < 20; i++) Shelf.park(parked, i, "pkg");
+        assert parked.size() == Shelf.LIMIT && parked.get(0).equals("19:pkg");
+        Shelf.park(parked, 10, "other");
+        Shelf.park(parked, -1, "pkg");
+        Shelf.park(parked, 42, "pkg\nother");
+        assert parked.get(0).equals("10:other") && !parked.contains("10:pkg");
+        assert Shelf.read(String.join("\n", parked)).equals(parked);
         var files = Shelf.read("first\nsecond\nfirst\n\n");
         assert files.equals(Arrays.asList("first", "second"));
         assert !Shelf.add(files, "invalid\nuri");

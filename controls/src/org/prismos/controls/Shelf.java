@@ -18,6 +18,13 @@ public final class Shelf {
         return new ArrayList<>(keys);
     }
 
+    public static void park(List<String> entries, int id, String pkg) {
+        if (id < 0 || pkg == null || pkg.isBlank() || pkg.contains(":") || pkg.contains("\n")) return;
+        entries.removeIf(key -> key.startsWith(id + ":"));
+        entries.add(0, id + ":" + pkg);
+        while (entries.size() > LIMIT) entries.remove(entries.size() - 1);
+    }
+
     public static boolean add(List<String> keys, String key) {
         if (key.isEmpty() || key.contains("\n")) return false;
         if (keys.contains(key)) return true;

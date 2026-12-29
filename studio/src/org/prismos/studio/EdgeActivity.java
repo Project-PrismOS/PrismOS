@@ -85,6 +85,9 @@ public final class EdgeActivity extends Page {
         int token = ++generation;
         body.removeAllViews();
         body.addView(action(R.string.close_edge, this::finish));
+        LinearLayout parked = section(R.string.minimized);
+        parked.setVisibility(View.GONE);
+        worker.execute(() -> loadTasks(parked, token));
         LinearLayout apps = section(R.string.favorites);
         apps.addView(action(R.string.pick_apps, this::chooseApps));
         List<String> saved = read(APPS);
@@ -149,6 +152,62 @@ public final class EdgeActivity extends Page {
             // A package may disappear while the panel is open.
         }
         return result;
+    }
+
+    private Bundle taskCall(String method, String key) {
+        try {
+            var home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                    .resolveActivity(getPackageManager());
+            if (home == null) return Bundle.EMPTY;
+            String authority = home.getPackageName() + ".prism.minimized";
+            var provider = getPackageManager().resolveContentProvider(authority, 0);
+            if (provider == null || !home.getPackageName().equals(provider.packageName)
+                    || (provider.applicationInfo.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) == 0) return Bundle.EMPTY;
+            Bundle reply = getContentResolver().call(authority, method, key, null);
+            return reply == null ? Bundle.EMPTY : reply;
+        } catch (IllegalArgumentException | SecurityException | IllegalStateException unavailable) {
+            return Bundle.EMPTY;
+        }
+    }
+
+    private void loadTasks(LinearLayout panel, int token) {
+        List<String> keys = taskCall("list", null).getStringArrayList("tasks");
+        if (keys == null) return;
+        for (String key : keys) {
+            int split = key.indexOf(':');
+            if (split < 1) continue;
+            var entries = available(key.substring(split + 1));
+            if (entries.isEmpty()) continue;
+            String name = entries.get(0).label;
+            runOnUiThread(() -> {
+                if (token != generation) return;
+                panel.setVisibility(View.VISIBLE);
+                TextView row = action(R.string.minimized, () -> changeTask("restore", key));
+                row.setText(name);
+                row.setOnLongClickListener(v -> {
+                    new AlertDialog.Builder(this).setTitle(name)
+                            .setPositiveButton(R.string.dock_remove, (d, i) -> changeTask("remove", key))
+                            .setNegativeButton(android.R.string.cancel, null).show();
+                    return true;
+                });
+                panel.addView(row);
+            });
+        }
+    }
+
+    private void changeTask(String action, String key) {
+        int token = ++generation;
+        worker.execute(() -> {
+            boolean done = taskCall(action, key).getBoolean("done");
+            runOnUiThread(() -> {
+                if (token != generation || isFinishing()) return;
+                if (done && action.equals("restore")) finish();
+                else {
+                    if (!done) notifyUser(R.string.app_missing);
+                    render();
+                }
+            });
+        });
     }
 
     private void chooseApps() {

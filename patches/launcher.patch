@@ -31,6 +31,21 @@ index 384a217f5ad28fa38d50179425bc9b2daba37f66..81c4264343f11ceb7eddee49e7fc3f1c
 +            android:exported="false" android:excludeFromRecents="true"/>
      </application>
  </manifest>
+diff --git a/quickstep/AndroidManifest.xml b/quickstep/AndroidManifest.xml
+index e8d372c65f275842115fbccf8c3037c88fe81ae3..89e84ea8d55f6875674b3f57f4ddd2daa9789213 100644
+--- a/quickstep/AndroidManifest.xml
++++ b/quickstep/AndroidManifest.xml
+@@ -202,6 +202,10 @@
+                 <action android:name="android.content.pm.action.CONFIRM_PIN_APPWIDGET" />
+             </intent-filter>
+         </activity>
++        <provider android:name="com.android.quickstep.PrismTasks"
++            android:authorities="${applicationId}.prism.minimized"
++            android:permission="android.permission.WRITE_SECURE_SETTINGS"
++            android:exported="true" />
+     </application>
+ 
+ </manifest>
 diff --git a/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java b/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java
 index 4fe7c2c5ada8bd65553ee31201476c2dbc1a10a2..e0437a17a4a92f1329bbddac31d4e7fa0e45792b 100644
 --- a/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java
@@ -141,11 +156,110 @@ index ea1949b625fc7b6cced814447539392d6fe378dc..33fbdc040a37027e35b9a4f0e7f2e491
              shortcuts.add(ADD_TO_HOME_SCREEN);
          }
          shortcuts.add(DONT_SUGGEST_APP);
+diff --git a/quickstep/src/com/android/quickstep/PrismTasks.java b/quickstep/src/com/android/quickstep/PrismTasks.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..91d001f127584068511072be66d81c4344447980
+--- /dev/null
++++ b/quickstep/src/com/android/quickstep/PrismTasks.java
+@@ -0,0 +1,93 @@
++package com.android.quickstep;
++
++import android.app.ActivityManager;
++import android.app.KeyguardManager;
++import android.content.ContentProvider;
++import android.content.ContentValues;
++import android.content.Context;
++import android.content.SharedPreferences;
++import android.database.Cursor;
++import android.net.Uri;
++import android.os.Bundle;
++import android.os.UserHandle;
++import android.provider.Settings;
++import android.view.Display;
++
++import com.android.systemui.shared.system.ActivityManagerWrapper;
++
++import java.util.ArrayList;
++import java.util.HashMap;
++import java.util.List;
++import java.util.Map;
++import org.prismos.controls.Shelf;
++
++/** Recents owns task IDs. Studio receives only personal entries explicitly put aside. */
++public final class PrismTasks extends ContentProvider {
++    private static SharedPreferences store(Context c) {
++        return c.getSharedPreferences("prism_minimized", Context.MODE_PRIVATE);
++    }
++
++    private static int boot(Context c) {
++        return Settings.Global.getInt(c.getContentResolver(), Settings.Global.BOOT_COUNT, -1);
++    }
++
++    private static List<String> saved(Context c) {
++        SharedPreferences prefs = store(c);
++        int current = boot(c);
++        if (current < 0 || prefs.getInt("boot", -1) != current) return new ArrayList<>();
++        return Shelf.read(prefs.getString("tasks", ""));
++    }
++
++    private static void write(Context c, List<String> keys) {
++        store(c).edit().putInt("boot", boot(c)).putString("tasks", String.join("\n", keys)).apply();
++    }
++
++    static synchronized void minimize(Context c, int id, String pkg) {
++        List<String> keys = saved(c);
++        Shelf.park(keys, id, pkg);
++        write(c, keys);
++    }
++
++    @Override public boolean onCreate() { return true; }
++
++    @Override public Bundle call(String method, String arg, Bundle extras) {
++        if (!"org.prismos.studio".equals(getCallingPackage())
++                || UserHandle.getCallingUserId() != UserHandle.myUserId()) throw new SecurityException();
++        Context c = getContext();
++        if (c == null || c.getSystemService(KeyguardManager.class).isDeviceLocked()) return Bundle.EMPTY;
++        c.enforceCallingPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS, "EdgeGo");
++        List<String> snapshot;
++        synchronized (PrismTasks.class) { snapshot = saved(c); }
++        if (snapshot.isEmpty()) return Bundle.EMPTY;
++        Map<String, Integer> live = new HashMap<>();
++        for (var task : c.getSystemService(ActivityManager.class).getRecentTasks(100, 0)) {
++            if (task.userId != UserHandle.myUserId() || task.displayId != Display.DEFAULT_DISPLAY
++                    || task.baseIntent == null || task.baseIntent.getComponent() == null) continue;
++            String pkg = task.baseIntent.getComponent().getPackageName();
++            live.put(task.taskId + ":" + pkg, task.taskId);
++        }
++        ArrayList<String> valid = new ArrayList<>(snapshot);
++        valid.retainAll(live.keySet());
++        Bundle result = new Bundle();
++        if (valid.contains(arg) && ("remove".equals(method) || "restore".equals(method))) {
++            boolean done = "remove".equals(method) || ActivityManagerWrapper.getInstance()
++                    .startActivityFromRecents(live.get(arg).intValue(), null);
++            if (done) valid.remove(arg);
++            result.putBoolean("done", done);
++        }
++        if (!snapshot.equals(valid)) {
++            synchronized (PrismTasks.class) {
++                if (saved(c).equals(snapshot)) write(c, valid);
++            }
++        }
++        result.putStringArrayList("tasks", valid);
++        return result;
++    }
++
++    @Override public Cursor query(Uri uri, String[] columns, String selection, String[] args,
++            String sort) { return null; }
++    @Override public String getType(Uri uri) { return null; }
++    @Override public Uri insert(Uri uri, ContentValues values) { throw new UnsupportedOperationException(); }
++    @Override public int update(Uri uri, ContentValues values, String where, String[] args) { return 0; }
++    @Override public int delete(Uri uri, String where, String[] args) { return 0; }
++}
 diff --git a/quickstep/src/com/android/quickstep/TaskOverlayFactory.java b/quickstep/src/com/android/quickstep/TaskOverlayFactory.java
-index c8aa5594707d1c0cea43e97910f26738e6e9ddc0..357947130712b87ddca26be669071b1d2603cb83 100644
+index c8aa5594707d1c0cea43e97910f26738e6e9ddc0..f8600490c75ef6cdbccae7f7a907c4f859586edf 100644
 --- a/quickstep/src/com/android/quickstep/TaskOverlayFactory.java
 +++ b/quickstep/src/com/android/quickstep/TaskOverlayFactory.java
-@@ -89,11 +89,43 @@ public class TaskOverlayFactory {
+@@ -89,11 +89,60 @@ public class TaskOverlayFactory {
                  }
                  shortcuts.addAll(menuShortcuts);
              }
@@ -158,6 +272,23 @@ index c8aa5594707d1c0cea43e97910f26738e6e9ddc0..357947130712b87ddca26be669071b1d
 +                if (floating != null) shortcuts.addAll(floating);
 +            }
 +            if (!(taskView instanceof DesktopTaskView)) {
++                var taskKey = taskContainer.getTask().key;
++                if (!(taskView instanceof GroupedTaskView) && taskKey.id >= 0
++                        && taskKey.userId == android.os.UserHandle.myUserId()
++                        && taskKey.displayId == android.view.Display.DEFAULT_DISPLAY
++                        && taskKey.getPackageName() != null) {
++                    shortcuts.add(new SystemShortcut<RecentsViewContainer>(
++                            R.drawable.ic_caption_desktop_button_foreground, R.string.prism_minimize,
++                            container, taskContainer.getItemInfo(), taskView, false) {
++                        @Override public void onClick(View v) {
++                            var recents = taskView.getRecentsView();
++                            if (recents == null) return;
++                            PrismTasks.minimize(v.getContext(), taskKey.id, taskKey.getPackageName());
++                            dismissTaskMenuView();
++                            recents.startHome();
++                        }
++                    });
++                }
 +                var prefs = taskView.getContext().getSharedPreferences("prism_keep", 0);
 +                String key = prismKeepKey(taskContainer);
 +                if (key != null) {
@@ -593,10 +724,10 @@ index 0000000000000000000000000000000000000000..97fa0fd276efe9cc31021388a8649174
 +    android:gravity="center" android:padding="16dp" android:text="@string/prism_stack_hint" />
 diff --git a/res/values/prism_home.xml b/res/values/prism_home.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..a83a51fa5e1fd7c311089f49d5537a6ab8239dde
+index 0000000000000000000000000000000000000000..12117957faf44ac8cb5fe87838abdb62e2e6eccf
 --- /dev/null
 +++ b/res/values/prism_home.xml
-@@ -0,0 +1,33 @@
+@@ -0,0 +1,34 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="prism_pin_app">Pin to top of drawer</string>
@@ -629,6 +760,7 @@ index 0000000000000000000000000000000000000000..a83a51fa5e1fd7c311089f49d5537a6a
 +    <string name="prism_raise">Move to first position</string>
 +    <string name="prism_rotate">Rotate every hour</string>
 +    <string name="prism_unavailable">This widget is unavailable.</string>
++    <string name="prism_minimize">Minimize to EdgeGo</string>
 +</resources>
 diff --git a/res/xml/prism_stack.xml b/res/xml/prism_stack.xml
 new file mode 100644
