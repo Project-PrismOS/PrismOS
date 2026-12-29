@@ -15,6 +15,15 @@ public final class ControlsTest {
         assert !EdgeSwipe.matches(1, true, 500, 1000, 175, 0, 2);
         assert !EdgeSwipe.matches(1, true, 300, 1000, 180, 0, 2);
         assert !EdgeSwipe.matches(1, true, 500, 1000, 180, 105, 2);
+        for (int columns = 1; columns <= 10; columns++) {
+            for (int size = 0; size < 250; size++) {
+                int pages = Home.pageCount(size, columns);
+                assert Home.page(-1, size, columns) == 0;
+                assert Home.page(999, size, columns) == pages - 1;
+                assert pages * columns * 4 >= size;
+                assert size == 0 || (pages - 1) * columns * 4 < size;
+            }
+        }
         var files = Shelf.read("first\nsecond\nfirst\n\n");
         assert files.equals(Arrays.asList("first", "second"));
         assert !Shelf.add(files, "invalid\nuri");

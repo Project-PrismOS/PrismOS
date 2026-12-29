@@ -34,7 +34,16 @@ public final class Home {
         return size > 0 && x >= 0 && y >= 0 && x <= columns - size && y <= rows - size;
     }
 
-    public static final int DRAWER_LIST = 3;
+    public static final int DRAWER_LIST = 3, GROUPED = 4, PAGED = 5;
+
+    /** Keep a page reachable after rotation or removal of the last app. */
+    public static int pageCount(int count, int columns) {
+        return 1 + Math.max(0, count - 1) / (4 * Math.max(1, columns));
+    }
+
+    public static int page(int requested, int count, int columns) {
+        return Math.max(0, Math.min(requested, pageCount(count, columns) - 1));
+    }
 
     public static int columns(int stock, int choice) {
         if (choice == DRAWER_LIST) return 1;

@@ -564,10 +564,10 @@ index f530ac84edafaa3e4bcf252b6f849ab82e1ffab3..06a2d244a62db20efd21d11454e085a6
                  splitSelectTranslationY +
 diff --git a/res/values/prism_home.xml b/res/values/prism_home.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..be303c1811980df524ed0eed7fa84dcdceac4e12
+index 0000000000000000000000000000000000000000..3d46c06ba104c489b761c55ed3de4521bacc40cc
 --- /dev/null
 +++ b/res/values/prism_home.xml
-@@ -0,0 +1,21 @@
+@@ -0,0 +1,25 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="prism_pin_app">Pin to top of drawer</string>
@@ -588,6 +588,10 @@ index 0000000000000000000000000000000000000000..be303c1811980df524ed0eed7fa84dcd
 +    <string name="prism_no_room">Make space to the right and below this item first.</string>
 +    <string name="prism_more">Open folder</string>
 +    <string name="prism_float">Floating window</string>
++    <string name="prism_previous">Previous</string>
++    <string name="prism_next">Next</string>
++    <string name="prism_page">%1$d / %2$d</string>
++    <string name="prism_favorites">Favorites</string>
 +</resources>
 diff --git a/src/com/android/launcher3/BubbleTextView.java b/src/com/android/launcher3/BubbleTextView.java
 index 0def97e9863834537f026be4eff8198c9056fba4..e5220f03523b0b23915174f6b329152128dda90e 100644
@@ -808,7 +812,7 @@ index 6e417053a9c5402339a5cb46abd93fae18fa7d3d..e6caa22a870858cc3dae0ee3220fd6af
          if (hotseat == null || !hotseat.isValidDropTarget(dragObject)) {
              return false;
 diff --git a/src/com/android/launcher3/allapps/ActivityAllAppsContainerView.java b/src/com/android/launcher3/allapps/ActivityAllAppsContainerView.java
-index b5d4b5de847f9ec13a5914d4aac7873c5d715ba2..0690546594a4237979faef499a7f21c711522e0b 100644
+index b5d4b5de847f9ec13a5914d4aac7873c5d715ba2..b71458ce5a3f1267900b8f79a9f1b6642a5a50d1 100644
 --- a/src/com/android/launcher3/allapps/ActivityAllAppsContainerView.java
 +++ b/src/com/android/launcher3/allapps/ActivityAllAppsContainerView.java
 @@ -332,6 +332,10 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
@@ -830,7 +834,7 @@ index b5d4b5de847f9ec13a5914d4aac7873c5d715ba2..0690546594a4237979faef499a7f21c7
          super.onDetachedFromWindow();
          mActivityContext.removeOnDeviceProfileChangeListener(this);
      }
-@@ -1021,12 +1026,35 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
+@@ -1021,12 +1026,36 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
          return mHasPrivateApps;
      }
  
@@ -850,6 +854,7 @@ index b5d4b5de847f9ec13a5914d4aac7873c5d715ba2..0690546594a4237979faef499a7f21c7
 +                    : org.prismos.controls.Home.columns(stock, choice);
 +            holder.mAdapter.setAppsPerRow(columns);
 +            holder.mAppsList.setNumAppsPerRowAllApps(columns);
++            holder.mAppsList.setPrismLayout(holder == mAH.get(MAIN) ? choice : 0);
 +            holder.mAdapter.setPrismList(holder != mAH.get(AdapterHolder.SEARCH)
 +                    && choice == org.prismos.controls.Home.DRAWER_LIST);
 +            if (holder.mRecyclerView != null && holder != mAH.get(AdapterHolder.SEARCH)) {
@@ -870,10 +875,86 @@ index b5d4b5de847f9ec13a5914d4aac7873c5d715ba2..0690546594a4237979faef499a7f21c7
                  // Remove all views and clear the pool, while keeping the data same. After this
                  // call, all the viewHolders will be recreated.
 diff --git a/src/com/android/launcher3/allapps/AlphabeticalAppsList.java b/src/com/android/launcher3/allapps/AlphabeticalAppsList.java
-index b0e467f94b91cb86ae5bd4b884d271fbfbcfa417..7b89b37eed0ad5d28e89bd772d4060aa1b834922 100644
+index b0e467f94b91cb86ae5bd4b884d271fbfbcfa417..3af142757beed51bb2762cc8c72ab860f087e581 100644
 --- a/src/com/android/launcher3/allapps/AlphabeticalAppsList.java
 +++ b/src/com/android/launcher3/allapps/AlphabeticalAppsList.java
-@@ -313,7 +313,27 @@ public class AlphabeticalAppsList implements AllAppsStore.OnUpdateListener {
+@@ -46,6 +46,7 @@ import com.android.launcher3.views.ActivityContext;
+ 
+ import java.io.PrintWriter;
+ import java.util.ArrayList;
++import org.prismos.controls.Home;
+ import java.util.List;
+ import java.util.Map;
+ import java.util.Objects;
+@@ -111,6 +112,67 @@ public class AlphabeticalAppsList implements AllAppsStore.OnUpdateListener {
+     private BaseAllAppsAdapter mAdapter;
+     private AppInfoComparator mAppNameComparator;
+     private int mNumAppsPerRowAllApps;
++    private int mPrismLayout, mPrismPage;
++
++    void setPrismLayout(int layout) {
++        if (layout != mPrismLayout) mPrismPage = 0;
++        mPrismLayout = layout;
++    }
++
++    void openPrismPage(int page) {
++        if (mPrismLayout != Home.PAGED || hasSearchResults()) return;
++        mPrismPage = page;
++        updateAdapterItems();
++    }
++
++    private int addPersonalApps(android.content.SharedPreferences pins, int position) {
++        ArrayList<AppInfo> ordered = new ArrayList<>();
++        ArrayList<AppInfo> rest = new ArrayList<>();
++        for (AppInfo app : mApps) {
++            if (android.os.Process.myUserHandle().equals(app.user) && app.componentName != null
++                    && pins.getBoolean(app.componentName.flattenToString(), false)) {
++                ordered.add(app);
++            } else {
++                rest.add(app);
++            }
++        }
++        int favorites = ordered.size();
++        ordered.addAll(rest);
++        int start = 0, end = ordered.size();
++        if (mPrismLayout == Home.PAGED) {
++            int columns = Math.max(1, mNumAppsPerRowAllApps);
++            int pages = Home.pageCount(end, columns);
++            mPrismPage = Home.page(mPrismPage, end, columns);
++            if (pages > 1) {
++                AdapterItem pager = new AdapterItem(BaseAllAppsAdapter.PRISM_SECTION);
++                pager.pages = pages;
++                pager.page = mPrismPage;
++                mAdapterItems.add(pager);
++                position++;
++                start = mPrismPage * 4 * columns;
++                end = Math.min(end, start + 4 * columns);
++            }
++        }
++        String previous = null;
++        for (int i = start; i < end; i++) {
++            AppInfo app = ordered.get(i);
++            String section = i < favorites ? "★" : app.sectionName;
++            if (!section.equals(previous) || i == favorites) {
++                mFastScrollerSections.add(new FastScrollSectionInfo(section, position));
++                if (mPrismLayout == Home.GROUPED) {
++                    AdapterItem label = new AdapterItem(BaseAllAppsAdapter.PRISM_SECTION);
++                    label.heading = i < favorites
++                            ? mActivityContext.asContext().getString(R.string.prism_favorites) : section;
++                    mAdapterItems.add(label);
++                    position++;
++                }
++                previous = section;
++            }
++            mAdapterItems.add(AdapterItem.asApp(app));
++            position++;
++        }
++        return position;
++    }
+     private int mNumAppRowsInAdapter;
+     private Predicate<ItemInfo> mItemFilter;
+     private final boolean mSortSections;
+@@ -313,7 +375,15 @@ public class AlphabeticalAppsList implements AllAppsStore.OnUpdateListener {
                                      R.string.work_profile_edu_section), 0));
                      Log.d(TAG, "Adding FastScrollSection for work edu card.");
                  }
@@ -881,32 +962,61 @@ index b0e467f94b91cb86ae5bd4b884d271fbfbcfa417..7b89b37eed0ad5d28e89bd772d4060aa
 +                // Partition only the visible personal list. Keep search and private space separate.
 +                android.content.SharedPreferences pins = mActivityContext.asContext()
 +                        .getSharedPreferences("prism_drawer_pins", android.content.Context.MODE_PRIVATE);
-+                if (mWorkProviderManager != null || pins.getAll().isEmpty()) {
++                if (mWorkProviderManager != null || (pins.getAll().isEmpty()
++                        && mPrismLayout != Home.GROUPED && mPrismLayout != Home.PAGED)) {
 +                    position = addAppsWithSections(mApps, position);
 +                } else {
-+                    ArrayList<AppInfo> others = new ArrayList<>();
-+                    int start = position;
-+                    for (AppInfo app : mApps) {
-+                        if (android.os.Process.myUserHandle().equals(app.user)
-+                                && app.componentName != null
-+                                && pins.getBoolean(app.componentName.flattenToString(), false)) {
-+                            mAdapterItems.add(AdapterItem.asApp(app));
-+                            position++;
-+                        } else {
-+                            others.add(app);
-+                        }
-+                    }
-+                    if (position > start) mFastScrollerSections.add(new FastScrollSectionInfo("★", start));
-+                    position = addAppsWithSections(others, position);
++                    position = addPersonalApps(pins, position);
 +                }
              }
              if (Flags.enablePrivateSpace()) {
                  position = addPrivateSpaceItems(position);
+@@ -339,7 +409,8 @@ public class AlphabeticalAppsList implements AllAppsStore.OnUpdateListener {
+             int rowIndex = -1;
+             for (AdapterItem item : mAdapterItems) {
+                 item.rowIndex = 0;
+-                if (BaseAllAppsAdapter.isDividerViewType(item.viewType)
++                if (item.viewType == BaseAllAppsAdapter.PRISM_SECTION
++                        || BaseAllAppsAdapter.isDividerViewType(item.viewType)
+                         || BaseAllAppsAdapter.isPrivateSpaceHeaderView(item.viewType)
+                         || BaseAllAppsAdapter.isPrivateSpaceSysAppsDividerView(item.viewType)) {
+                     numAppsInSection = 0;
 diff --git a/src/com/android/launcher3/allapps/BaseAllAppsAdapter.java b/src/com/android/launcher3/allapps/BaseAllAppsAdapter.java
-index d2e844951cfa92c207aef5388524c1396f019e58..dd2664a4ab139ff6d6677f90b493f3a45fed0935 100644
+index d2e844951cfa92c207aef5388524c1396f019e58..b8ca6d3b4c6e9382d16b1dcd6ea48f9d26aa59b1 100644
 --- a/src/com/android/launcher3/allapps/BaseAllAppsAdapter.java
 +++ b/src/com/android/launcher3/allapps/BaseAllAppsAdapter.java
-@@ -181,6 +181,13 @@ public abstract class BaseAllAppsAdapter
+@@ -68,7 +68,8 @@ public abstract class BaseAllAppsAdapter
+     public static final int VIEW_TYPE_PRIVATE_SPACE_SYS_APPS_DIVIDER = 1 << 7;
+     public static final int VIEW_TYPE_BOTTOM_VIEW_TO_SCROLL_TO = 1 << 8;
+     public static final int VIEW_TYPE_PRIVATE_SPACE_APP_ICON = 1 << 9;
+-    public static final int NEXT_ID = 10;
++    static final int PRISM_SECTION = 1 << 10;
++    public static final int NEXT_ID = 11;
+ 
+     // Common view type masks
+     public static final int VIEW_TYPE_MASK_DIVIDER = VIEW_TYPE_ALL_APPS_DIVIDER;
+@@ -108,6 +109,9 @@ public abstract class BaseAllAppsAdapter
+         public int rowAppIndex;
+         // The associated ItemInfoWithIcon for the item
+         public AppInfo itemInfo = null;
++        String heading;
++        int page;
++        int pages;
+         // Private App Decorator
+         public SectionDecorationInfo decorationInfo = null;
+         public AdapterItem(int viewType) {
+@@ -160,7 +164,9 @@ public abstract class BaseAllAppsAdapter
+          * as well. Returning true will prevent redrawing of thee item.
+          */
+         public boolean isContentSame(AdapterItem other) {
+-            return itemInfo == null && other.itemInfo == null;
++            return itemInfo == null && other.itemInfo == null
++                    && java.util.Objects.equals(heading, other.heading)
++                    && page == other.page && pages == other.pages;
+         }
+ 
+         @Nullable
+@@ -181,6 +187,13 @@ public abstract class BaseAllAppsAdapter
      protected final AlphabeticalAppsList mApps;
      // The text to show when there are no search results and no market search handler.
      protected int mAppsPerRow;
@@ -920,7 +1030,54 @@ index d2e844951cfa92c207aef5388524c1396f019e58..dd2664a4ab139ff6d6677f90b493f3a4
  
      protected final LayoutInflater mLayoutInflater;
      protected final OnClickListener mOnIconClickListener;
-@@ -282,6 +289,7 @@ public abstract class BaseAllAppsAdapter
+@@ -233,6 +246,8 @@ public abstract class BaseAllAppsAdapter
+     @Override
+     public ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
+         switch (viewType) {
++            case PRISM_SECTION:
++                return new ViewHolder(new android.widget.LinearLayout(parent.getContext()));
+             case VIEW_TYPE_ICON:
+                 return new ViewHolder(getIconOnCreateSetup(parent));
+             case VIEW_TYPE_PRIVATE_SPACE_APP_ICON:
+@@ -277,11 +292,45 @@ public abstract class BaseAllAppsAdapter
+     public void onBindViewHolder(ViewHolder holder, int position) {
+         holder.itemView.setVisibility(View.VISIBLE);
+         switch (holder.getItemViewType()) {
++            case PRISM_SECTION: {
++                AdapterItem section = mApps.getAdapterItems().get(position);
++                android.widget.LinearLayout bar = (android.widget.LinearLayout) holder.itemView;
++                bar.removeAllViews();
++                bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
++                int unit = Math.round(16 * bar.getResources().getDisplayMetrics().density);
++                bar.setPaddingRelative(unit, 0, unit, 0);
++                bar.setMinimumHeight(unit * 3);
++                android.widget.TextView title = new android.widget.TextView(bar.getContext());
++                title.setTextSize(18);
++                if (section.pages > 1) {
++                    android.widget.Button back = new android.widget.Button(bar.getContext());
++                    back.setText(R.string.prism_previous);
++                    back.setEnabled(section.page > 0);
++                    back.setOnClickListener(v -> mApps.openPrismPage(section.page - 1));
++                    bar.addView(back);
++                    title.setGravity(android.view.Gravity.CENTER);
++                    title.setText(bar.getResources().getString(R.string.prism_page,
++                            section.page + 1, section.pages));
++                    title.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
++                    bar.addView(title, new android.widget.LinearLayout.LayoutParams(0, -2, 1f));
++                    android.widget.Button next = new android.widget.Button(bar.getContext());
++                    next.setText(R.string.prism_next);
++                    next.setEnabled(section.page + 1 < section.pages);
++                    next.setOnClickListener(v -> mApps.openPrismPage(section.page + 1));
++                    bar.addView(next);
++                } else {
++                    title.setText(section.heading);
++                    title.setAccessibilityHeading(true);
++                    bar.addView(title);
++                }
++                break;
++            }
+             case VIEW_TYPE_PRIVATE_SPACE_APP_ICON:
+             case VIEW_TYPE_ICON: {
                  AdapterItem adapterItem = mApps.getAdapterItems().get(position);
                  BubbleTextView icon = (BubbleTextView) holder.itemView;
                  icon.reset();
