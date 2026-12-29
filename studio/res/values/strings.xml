@@ -185,4 +185,9 @@
     <string-array name="island_modes">
         <item>System</item><item>Rounded pill</item><item>Prism outline</item>
     </string-array>
+    <string name="charging">Wired charging animation</string>
+    <string name="charge_note">Custom ripples use wallpaper colors on devices with wired charging animations. Battery Saver and disabled animations suppress custom effects.</string>
+    <string-array name="charge_styles">
+        <item>System</item><item>Small pulse at charging port</item><item>Center wave</item><item>Off</item>
+    </string-array>
 </resources>

@@ -64,7 +64,9 @@ public final class StudioActivity extends Page {
         if (page == 6) {
             heading(R.string.lock_screen, this::up);
             choices("prism_lock_face", R.string.lock_clock, R.array.lock_styles, this::showLock, () -> {});
+            choices("prism_charge_ripple", R.string.charging, R.array.charge_styles, this::showLock, () -> {});
             LinearLayout note = group();
+            note.addView(label(getText(R.string.charge_note), 14, secondary));
             note.addView(label(getText(R.string.lock_note), 15, secondary));
             android.content.Intent settings = new android.content.Intent("android.settings.LOCK_SCREEN_SETTINGS")
                     .setPackage("com.android.settings");

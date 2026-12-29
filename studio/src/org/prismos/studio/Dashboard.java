@@ -37,7 +37,7 @@ final class Dashboard {
                 R.string.open_duration, R.string.damping, R.string.spring,
                 R.string.close_duration, R.string.easing, R.string.presets);
         d.card(R.string.lock_screen, R.string.lock_info, p::showLock,
-                R.string.lock_clock, R.string.lock_note);
+                R.string.lock_clock, R.string.lock_note, R.string.charging);
         d.link(R.string.wallpaper, R.string.wallpaper_info, Intent.ACTION_SET_WALLPAPER);
         var home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
                 .resolveActivity(p.getPackageManager());

@@ -268,6 +268,60 @@ index 44b9139d2e572c70001b7e0d1cfc5bb98e5cd0a6..dee02c79c1430dc2ee8b83a00f87be1c
          fun getDefaultAxes(settings: ClockSettings): List<ClockFontAxis> {
              return if (settings.clockId == FLEX_CLOCK_ID) {
                  FONT_AXES.merge(LEGACY_FLEX_SETTINGS)
+diff --git a/packages/SystemUI/src/com/android/systemui/charging/WiredChargingRippleController.kt b/packages/SystemUI/src/com/android/systemui/charging/WiredChargingRippleController.kt
+index f45f3e08372f54228c4853c2abed3b6633fa84d4..c7ec975799273ad6a89ffda1ad0656f05438db8b 100644
+--- a/packages/SystemUI/src/com/android/systemui/charging/WiredChargingRippleController.kt
++++ b/packages/SystemUI/src/com/android/systemui/charging/WiredChargingRippleController.kt
+@@ -171,13 +171,25 @@ constructor(
+             // the animation ends.)
+             return
+         }
++        val style = android.provider.Settings.Secure.getIntForUser(
++            context.contentResolver, "prism_charge_ripple", 0, android.os.UserHandle.USER_CURRENT
++        )
++        if (style == 3 || !android.animation.ValueAnimator.areAnimatorsEnabled()) return
++        if (style == 1 || style == 2) {
++            if (!rippleEnabled || batteryController.isPowerSave) return
++            val tint = if (style == 1) android.R.color.system_accent2_300
++                else android.R.color.system_accent3_300
++            rippleView.setColor(context.getColor(tint))
++        } else {
++            updateRippleColor()
++        }
+         windowLayoutParams.packageName = context.opPackageName
+         rippleView.addOnAttachStateChangeListener(
+             object : View.OnAttachStateChangeListener {
+                 override fun onViewDetachedFromWindow(view: View) {}
+ 
+                 override fun onViewAttachedToWindow(view: View) {
+-                    layoutRipple()
++                    layoutRipple(style)
+                     rippleView.startRipple(Runnable { windowManager.removeView(rippleView) })
+                     rippleView.removeOnAttachStateChangeListener(this)
+                 }
+@@ -187,12 +199,20 @@ constructor(
+         uiEventLogger.log(WiredChargingRippleEvent.CHARGING_RIPPLE_PLAYED)
+     }
+ 
+-    private fun layoutRipple() {
++    private fun layoutRipple(style: Int) {
+         val bounds = windowManager.currentWindowMetrics.bounds
+         val width = bounds.width()
+         val height = bounds.height()
+-        val maxDiameter = Integer.max(width, height) * 2f
++        val maxDiameter = when (style) {
++            1 -> Integer.min(width, height) * 1.25f
++            2 -> Integer.max(width, height) * 1.5f
++            else -> Integer.max(width, height) * 2f
++        }
+         rippleView.setMaxSize(maxDiameter, maxDiameter)
++        if (style == 2) {
++            rippleView.setCenter(width * .5f, height * .5f)
++            return
++        }
+         when (context.display?.rotation) {
+             Surface.ROTATION_0 -> {
+                 rippleView.setCenter(width * normalizedPortPosX, height * normalizedPortPosY)
 diff --git a/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/EdgeBackGestureHandler.java b/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/EdgeBackGestureHandler.java
 index 8a083c19ad3a1254111dc50e3b65085a85d55fcc..07b1ca6c27e4801d9a76655459bd8e0ae305e60e 100644
 --- a/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/EdgeBackGestureHandler.java
