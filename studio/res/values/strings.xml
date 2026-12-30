@@ -77,7 +77,7 @@
         <item>Media · Tiles · Brightness</item>
     </string-array>
     <string-array name="tile_shapes">
-        <item>Stock</item><item>Soft square</item><item>Rounded</item><item>Pill</item>
+        <item>Stock</item><item>Soft square</item><item>iOS rounded</item><item>Pill</item><item>Crisp square</item><item>Arch</item><item>Leaf</item>
     </string-array>
     <string-array name="volume_presets">
         <item>Stock</item><item>Quick</item><item>Spring</item>
@@ -212,4 +212,30 @@
     <string-array name="sound_modes">
         <item>System</item><item>Mute when allowed</item>
     </string-array>
+    <string name="clock_chip">Clock background chip</string>
+    <string-array name="clock_chips">
+        <item>Disabled</item><item>Solid accent</item><item>Outline</item><item>Gradient</item><item>Translucent glass</item>
+    </string-array>
+    <string name="qs_tile_anim">QS tile animation</string>
+    <string-array name="qs_tile_anims">
+        <item>Default</item><item>Bounce</item><item>Squish</item><item>Pulse</item>
+    </string-array>
+    <string name="qs_hide_label">Hide tile labels</string>
+    <string-array name="qs_hide_labels">
+        <item>Show labels</item><item>Icon only</item>
+    </string-array>
+    <string name="recents_screenshot">Screenshot button</string>
+    <string-array name="recents_screenshot_modes">
+        <item>Auto</item><item>Always show</item><item>Always hide</item>
+    </string-array>
+    <string name="recents_clear_all">Clear all button</string>
+    <string-array name="recents_clear_all_modes">
+        <item>Show</item><item>Hide</item>
+    </string-array>
+    <string name="recents_meminfo">Memory info pill</string>
+    <string-array name="recents_meminfo_modes">
+        <item>Off</item><item>Show live RAM</item>
+    </string-array>
+    <string name="monet_color">Monet Color</string>
+    <string name="theme_packs">Theme Packs</string>
 </resources>

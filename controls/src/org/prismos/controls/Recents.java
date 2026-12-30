@@ -6,6 +6,9 @@ public final class Recents {
     public static final String STYLE = "prism_recents_style";
     public static final String STRENGTH = "prism_recents_strength";
     public static final String SIZE = "prism_recents_size";
+    public static final String SCREENSHOT = "prism_recents_screenshot";
+    public static final String CLEAR_ALL = "prism_recents_clear_all";
+    public static final String MEMINFO = "prism_recents_meminfo";
 
     /** Fade the extra scale out during transitions into fullscreen, grid or modal views. */
     public static float scale(int style, float page, int size, float effect, float progress) {

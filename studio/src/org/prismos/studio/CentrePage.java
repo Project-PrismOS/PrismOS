@@ -28,6 +28,9 @@ final class CentrePage {
         choices(Centre.SLIDERS, R.string.qs_sliders, R.array.qs_slider_modes);
         choices(Centre.SLIDER_STYLE, R.string.slider_style, R.array.slider_styles);
         choices(Centre.SHAPE, R.string.tile_shape, R.array.tile_shapes);
+        choice(options, preview, Centre.CLOCK_CHIP, R.string.clock_chip, R.array.clock_chips);
+        choice(options, preview, Centre.QS_TILE_ANIM, R.string.qs_tile_anim, R.array.qs_tile_anims);
+        choice(options, preview, Centre.QS_HIDE_LABEL, R.string.qs_hide_label, R.array.qs_hide_labels);
         choices(Centre.VOLUME, R.string.volume_motion, R.array.volume_presets);
         choices(Centre.VOLUME_STYLE, R.string.volume_style, R.array.volume_styles);
         choices("prism_screenshot_mute", R.string.capture_sound, R.array.sound_modes);

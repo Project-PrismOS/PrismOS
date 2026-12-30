@@ -423,10 +423,10 @@ index 568663f443..e557f66bc6 100644
              this.targetRect = targetRect;
          }
 diff --git a/quickstep/src/com/android/quickstep/views/OverviewActionsView.java b/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
-index 2b068297a0..97e71deba3 100644
+index 2b068297a0..e88cf8eada 100644
 --- a/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
 +++ b/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
-@@ -145,6 +145,25 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+@@ -145,6 +145,27 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
      /** Container for the action buttons below a focused, non-split Overview tile. */
      protected LinearLayout mActionButtons;
      private Button mSplitButton;
@@ -435,14 +435,16 @@ index 2b068297a0..97e71deba3 100644
 +    private int mPrismScreenshotVisibility;
 +
 +    void setPrismStacked(boolean stacked) {
-+        if (mPrismStacked == stacked) return;
 +        View screenshot = findViewById(R.id.action_screenshot);
 +        if (screenshot == null || mSplitButton == null) return;
++        int pref = android.provider.Settings.Secure.getInt(
++                getContext().getContentResolver(), org.prismos.controls.Recents.SCREENSHOT, 0);
++        boolean hide = pref == 2 || (pref == 0 && stacked);
++        if (!mPrismStacked && stacked) mPrismScreenshotVisibility = screenshot.getVisibility();
 +        mPrismStacked = stacked;
-+        if (stacked) mPrismScreenshotVisibility = screenshot.getVisibility();
-+        screenshot.setVisibility(stacked ? GONE : mPrismScreenshotVisibility);
++        screenshot.setVisibility(hide ? GONE : (pref == 1 ? VISIBLE : mPrismScreenshotVisibility));
 +        if (mSplitButton.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams p) {
-+            int margin = stacked ? 0 : mPrismSplitMargin;
++            int margin = hide ? 0 : mPrismSplitMargin;
 +            if (p.getMarginStart() != margin) {
 +                p.setMarginStart(margin);
 +                mSplitButton.setLayoutParams(p);
@@ -452,7 +454,7 @@ index 2b068297a0..97e71deba3 100644
      /**
       * The "save app pair" button. Currently this is the only button that is not contained in
       * mActionButtons, since it is the sole button that appears for a grouped task.
-@@ -213,6 +232,9 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+@@ -213,6 +234,9 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
          screenshotButton.setOnClickListener(this);
          mSplitButton = findViewById(R.id.action_split);
          mSplitButton.setOnClickListener(this);
@@ -546,7 +548,7 @@ index 266cdcc656..a5dd827659 100644
      }
  
 diff --git a/quickstep/src/com/android/quickstep/views/RecentsView.java b/quickstep/src/com/android/quickstep/views/RecentsView.java
-index 4ca0a119f5..89160d218c 100644
+index 4ca0a119f5..4362e1a2e6 100644
 --- a/quickstep/src/com/android/quickstep/views/RecentsView.java
 +++ b/quickstep/src/com/android/quickstep/views/RecentsView.java
 @@ -115,6 +115,7 @@ import android.view.RemoteAnimationTarget;
@@ -557,7 +559,7 @@ index 4ca0a119f5..89160d218c 100644
  import android.view.ViewTreeObserver.OnScrollChangedListener;
  import android.view.accessibility.AccessibilityEvent;
  import android.view.accessibility.AccessibilityNodeInfo;
-@@ -806,6 +807,55 @@ public abstract class RecentsView<
+@@ -806,6 +807,109 @@ public abstract class RecentsView<
      private TaskView mMovingTaskView;
  
      private OverviewActionsView mActionsView;
@@ -566,14 +568,68 @@ index 4ca0a119f5..89160d218c 100644
 +    private int mPrismSize = 100;
 +    private boolean mPrismTransformed;
 +
++
++    private final android.graphics.Paint mPrismMemBg = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
++    private final android.graphics.Paint mPrismMemTxt = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
++    private long mPrismMemTs;
++    private String mPrismMemText = "";
++
++    private void drawPrismMemInfo(Canvas canvas) {
++        if (!mPrismMemInfo || !mOverviewStateEnabled || mFullscreenProgress > 0.15f) return;
++        long now = android.os.SystemClock.elapsedRealtime();
++        if (mPrismMemText.isEmpty() || now - mPrismMemTs > 2000) {
++            mPrismMemTs = now;
++            android.app.ActivityManager am = getContext().getSystemService(android.app.ActivityManager.class);
++            if (am == null) return;
++            android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
++            am.getMemoryInfo(mi);
++            float availGb = mi.availMem / (1024f * 1024f * 1024f);
++            float totalGb = mi.totalMem / (1024f * 1024f * 1024f);
++            mPrismMemText = String.format(java.util.Locale.getDefault(), "%.1f / %.1f GB free", availGb, totalGb);
++        }
++        float d = getResources().getDisplayMetrics().density;
++        mPrismMemTxt.setColor(0xFFF3E9D8);
++        mPrismMemTxt.setTextSize(12f * d);
++        mPrismMemTxt.setTextAlign(android.graphics.Paint.Align.CENTER);
++        mPrismMemTxt.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
++        float tw = mPrismMemTxt.measureText(mPrismMemText);
++        float pw = tw + 24f * d;
++        float ph = 28f * d;
++        float cx = getScrollX() + getWidth() * 0.5f;
++        float top = getScrollY() + mInsets.top + 14f * d;
++        mPrismMemBg.setColor(0xCC211C15);
++        canvas.drawRoundRect(cx - pw * 0.5f, top, cx + pw * 0.5f, top + ph, ph * 0.5f, ph * 0.5f, mPrismMemBg);
++        mPrismMemBg.setStyle(android.graphics.Paint.Style.STROKE);
++        mPrismMemBg.setStrokeWidth(Math.max(1f, d));
++        mPrismMemBg.setColor(0x44D4BC8B);
++        canvas.drawRoundRect(cx - pw * 0.5f, top, cx + pw * 0.5f, top + ph, ph * 0.5f, ph * 0.5f, mPrismMemBg);
++        mPrismMemBg.setStyle(android.graphics.Paint.Style.FILL);
++        float ty = top + ph * 0.5f - (mPrismMemTxt.descent() + mPrismMemTxt.ascent()) * 0.5f;
++        canvas.drawText(mPrismMemText, cx, ty, mPrismMemTxt);
++    }
++
++    private int mPrismClearAll;
++    private boolean mPrismMemInfo;
++
++    @Override
++    protected void dispatchDraw(Canvas canvas) {
++        super.dispatchDraw(canvas);
++        drawPrismMemInfo(canvas);
++    }
++
 +    private void readPrismStyle() {
++        android.content.ContentResolver cr = getContext().getContentResolver();
 +        mPrismStyle = Recents.style(android.provider.Settings.Secure.getInt(
-+                getContext().getContentResolver(), Recents.STYLE, Recents.STACK));
-+        mPrismSize = android.provider.Settings.Secure.getInt(
-+                getContext().getContentResolver(), Recents.SIZE, 100);
++                cr, Recents.STYLE, Recents.STACK));
++        mPrismSize = android.provider.Settings.Secure.getInt(cr, Recents.SIZE, 100);
 +        mPrismStrength = Recents.strength(android.provider.Settings.Secure.getInt(
-+                getContext().getContentResolver(), Recents.STRENGTH, 100));
++                cr, Recents.STRENGTH, 100));
++        mPrismClearAll = android.provider.Settings.Secure.getInt(cr, Recents.CLEAR_ALL, 0);
++        mPrismMemInfo = android.provider.Settings.Secure.getInt(cr, Recents.MEMINFO, 0) == 1;
 +        if (mActionsView != null) mActionsView.setPrismStacked(mPrismStyle == Recents.STACK);
++        if (mClearAllButton != null) {
++            mClearAllButton.setVisibility(mPrismClearAll == 1 ? GONE : VISIBLE);
++        }
 +    }
 +
 +    private void updatePrismCards() {
@@ -613,7 +669,7 @@ index 4ca0a119f5..89160d218c 100644
  
      @Nullable
      private DesktopRecentsTransitionController mDesktopRecentsTransitionController;
-@@ -1041,6 +1091,7 @@ public abstract class RecentsView<
+@@ -1041,6 +1145,7 @@ public abstract class RecentsView<
          // OverviewActionsView related.
          mIs3PLauncher = !mOverviewComponentObserver.isHomeAndOverviewSame();
          mActionsView = actionsView;
@@ -621,7 +677,7 @@ index 4ca0a119f5..89160d218c 100644
          mActionsView.updateHiddenFlags(HIDDEN_NO_TASKS, !hasTaskViews());
          // Update flags for 1p/3p launchers
          mActionsView.updateFor3pLauncher(mIs3PLauncher);
-@@ -1523,6 +1574,8 @@ public abstract class RecentsView<
+@@ -1523,6 +1628,8 @@ public abstract class RecentsView<
              mHelper.startPreloading();
          }
          mOverviewStateEnabled = enabled;
@@ -630,7 +686,7 @@ index 4ca0a119f5..89160d218c 100644
          updateTaskStackListenerState();
          mOrientationState.setRotationWatcherEnabled(enabled);
          if (!enabled) {
-@@ -2113,6 +2166,7 @@ public abstract class RecentsView<
+@@ -2113,6 +2220,7 @@ public abstract class RecentsView<
              taskView.setFullscreenProgress(mFullscreenProgress);
          }
          mClearAllButton.setFullscreenProgress(fullscreenProgress);
@@ -638,7 +694,7 @@ index 4ca0a119f5..89160d218c 100644
  
          // Fade out the actions view quickly (0.1 range)
          mActionsView.getFullscreenAlpha().updateValue(
-@@ -2386,6 +2440,7 @@ public abstract class RecentsView<
+@@ -2386,6 +2494,7 @@ public abstract class RecentsView<
          }
          int scroll = getPagedOrientationHandler().getPrimaryScroll(this);
          mClearAllButton.onRecentsViewScroll(scroll, mOverviewGridEnabled);
@@ -646,7 +702,7 @@ index 4ca0a119f5..89160d218c 100644
  
          // Clear all button alpha was set by the previous line.
          mActionsView.getIndexScrollAlpha().updateValue(1 - mClearAllButton.getScrollAlpha());
-@@ -3268,6 +3323,7 @@ public abstract class RecentsView<
+@@ -3268,6 +3377,7 @@ public abstract class RecentsView<
              taskView.setGridProgress(gridProgress);
          }
          mClearAllButton.setGridProgress(gridProgress);
@@ -654,7 +710,7 @@ index 4ca0a119f5..89160d218c 100644
      }
  
      private void setTaskThumbnailSplashAlpha(float taskThumbnailSplashAlpha) {
-@@ -4906,6 +4962,7 @@ public abstract class RecentsView<
+@@ -4906,6 +5016,7 @@ public abstract class RecentsView<
  
      public void setEnableDrawingLiveTile(boolean enableDrawingLiveTile) {
          mEnableDrawingLiveTile = enableDrawingLiveTile;
@@ -662,7 +718,7 @@ index 4ca0a119f5..89160d218c 100644
      }
  
      public boolean getEnableDrawingLiveTile() {
-@@ -5537,6 +5594,7 @@ public abstract class RecentsView<
+@@ -5537,6 +5648,7 @@ public abstract class RecentsView<
       */
      private void setTaskModalness(float modalness) {
          mTaskModalness = modalness;

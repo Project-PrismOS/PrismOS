@@ -23,6 +23,9 @@ public final class Centre {
     public static final String PLAYER = "prism_media_layout";
     public static final String ISLAND = "prism_activity_island";
     public static final String CLOCK = "prism_status_clock";
+    public static final String CLOCK_CHIP = "prism_status_clock_chip";
+    public static final String QS_TILE_ANIM = "prism_qs_tile_anim";
+    public static final String QS_HIDE_LABEL = "prism_qs_hide_label";
 
     /** Ignore unavailable, stale or reset device counters. Rates are decimal bytes/s. */
     public static long bytesPerSecond(long before, long now, long elapsedMs) {
@@ -80,6 +83,9 @@ public final class Centre {
             case 1: return 16;
             case 2: return 26;
             case 3: return 50;
+            case 4: return 8;
+            case 5: return 20;
+            case 6: return 28;
             default: return 0;
         }
     }

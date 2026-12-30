@@ -48,6 +48,9 @@ final class RecentsPage extends View {
                     invalidate();
                 });
         readStyle();
+        host.choices(Recents.SCREENSHOT, R.string.recents_screenshot, R.array.recents_screenshot_modes, reload, () -> {});
+        host.choices(Recents.CLEAR_ALL, R.string.recents_clear_all, R.array.recents_clear_all_modes, reload, () -> {});
+        host.choices(Recents.MEMINFO, R.string.recents_meminfo, R.array.recents_meminfo_modes, reload, () -> {});
         var sizes = host.choices(Home.FLOAT, R.string.float_size, R.array.float_sizes, reload, () -> {});
         sizes.addView(host.label(host.getText(R.string.float_hint), 14, host.secondary));
         host.body.addView(host.action(R.string.reset, () -> {

@@ -1,3 +1,147 @@
+diff --git a/core/java/com/android/internal/graphics/drawable/BackgroundBlurDrawable.java b/core/java/com/android/internal/graphics/drawable/BackgroundBlurDrawable.java
+index dd1797156f00..494cf70a5cfc 100644
+--- a/core/java/com/android/internal/graphics/drawable/BackgroundBlurDrawable.java
++++ b/core/java/com/android/internal/graphics/drawable/BackgroundBlurDrawable.java
+@@ -74,6 +74,10 @@ public final class BackgroundBlurDrawable extends Drawable {
+     private float mCornerRadiusBLY;
+     private float mCornerRadiusBRX;
+     private float mCornerRadiusBRY;
++    private float mLiquidRefraction;
++    private float mLiquidBevelWidth;
++    private float mLiquidChroma;
++    private float mLiquidEdgePower;
+     private int mAlpha = 255;
+ 
+     // Do not update from UiThread. This holds the latest position for this drawable. It is used
+@@ -161,6 +165,30 @@ public final class BackgroundBlurDrawable extends Drawable {
+     /**
+      * Blur radius in pixels.
+      */
++    public static boolean supportsLiquidGlass() {
++        return true;
++    }
++
++    /** Configure native SurfaceFlinger adaptive-lens Liquid Glass refraction. */
++    public void setLiquidGlass(float refractionPx, float bevelWidthPx, float chromatic,
++            float edgePower) {
++        final float refraction = Float.isFinite(refractionPx) ? Math.max(0f, refractionPx) : 0f;
++        final float bevel = Float.isFinite(bevelWidthPx) ? Math.max(0f, bevelWidthPx) : 0f;
++        final float chroma = Float.isFinite(chromatic) ? Math.max(0f, Math.min(1f, chromatic)) : 0f;
++        final float power = Float.isFinite(edgePower) ? Math.max(0f, edgePower) : 0f;
++        if (mLiquidRefraction != refraction
++                || mLiquidBevelWidth != bevel
++                || mLiquidChroma != chroma
++                || mLiquidEdgePower != power) {
++            mLiquidRefraction = refraction;
++            mLiquidBevelWidth = bevel;
++            mLiquidChroma = chroma;
++            mLiquidEdgePower = power;
++            invalidateSelf();
++            mAggregator.onBlurDrawableUpdated(this);
++        }
++    }
++
+     public void setBlurRadius(int blurRadius) {
+         if (mBlurRadius != blurRadius) {
+             mBlurRadius = blurRadius;
+@@ -313,8 +341,11 @@ public final class BackgroundBlurDrawable extends Drawable {
+          */
+         @UiThread
+         void onBlurDrawableUpdated(BackgroundBlurDrawable drawable) {
++            final boolean hasLiquidGlass =
++                    drawable.mLiquidRefraction > 0f && drawable.mLiquidBevelWidth > 0f;
+             final boolean shouldBeDrawn =
+-                    drawable.mAlpha > 0 && drawable.mBlurRadius > 0 && drawable.mVisible;
++                    drawable.mAlpha > 0 && (drawable.mBlurRadius > 0 || hasLiquidGlass)
++                            && drawable.mVisible;
+             final boolean isDrawn = mDrawables.contains(drawable);
+             if (shouldBeDrawn) {
+                 mHasUiUpdates = true;
+@@ -505,6 +536,10 @@ public final class BackgroundBlurDrawable extends Drawable {
+         public final float cornerRadiusBLY;
+         public final float cornerRadiusBRX;
+         public final float cornerRadiusBRY;
++        public final float refraction;
++        public final float bevelWidth;
++        public final float chromatic;
++        public final float edgePower;
+         public final float alpha;
+         public final Rect rect;
+ 
+@@ -519,6 +554,10 @@ public final class BackgroundBlurDrawable extends Drawable {
+             cornerRadiusBLY = drawable.mCornerRadiusBLY;
+             cornerRadiusBRX = drawable.mCornerRadiusBRX;
+             cornerRadiusBRY = drawable.mCornerRadiusBRY;
++            refraction = drawable.mLiquidRefraction;
++            bevelWidth = drawable.mLiquidBevelWidth;
++            chromatic = drawable.mLiquidChroma;
++            edgePower = drawable.mLiquidEdgePower;
+             rect = drawable.mRect;
+         }
+ 
+@@ -526,7 +565,7 @@ public final class BackgroundBlurDrawable extends Drawable {
+          * Serializes this class into a float array that's more JNI friendly.
+          */
+         float[] toFloatArray() {
+-            final float[] floatArray = new float[14];
++            final float[] floatArray = new float[18];
+             floatArray[0] = blurRadius;
+             floatArray[1] = alpha;
+             floatArray[2] = rect.left;
+@@ -541,6 +580,10 @@ public final class BackgroundBlurDrawable extends Drawable {
+             floatArray[11] = cornerRadiusBLY;
+             floatArray[12] = cornerRadiusBRX;
+             floatArray[13] = cornerRadiusBRY;
++            floatArray[14] = refraction;
++            floatArray[15] = bevelWidth;
++            floatArray[16] = chromatic;
++            floatArray[17] = edgePower;
+             return floatArray;
+         }
+ 
+diff --git a/core/jni/android_view_SurfaceControl.cpp b/core/jni/android_view_SurfaceControl.cpp
+index cf3c012bb1bf..4c7b31b42c2f 100644
+--- a/core/jni/android_view_SurfaceControl.cpp
++++ b/core/jni/android_view_SurfaceControl.cpp
+@@ -922,10 +922,12 @@ static void nativeSetBlurRegions(JNIEnv* env, jclass clazz, jlong transactionObj
+ 
+     std::vector<BlurRegion> blurRegionVector;
+     const int size = regionsLength;
+-    float region[14];
++    float region[18];
+     for (int i = 0; i < size; i++) {
+         jfloatArray regionArray = (jfloatArray)env->GetObjectArrayElement(regions, i);
+-        env->GetFloatArrayRegion(regionArray, 0, 14, region);
++        const jsize arrayLen = env->GetArrayLength(regionArray);
++        const jsize copyLen = arrayLen >= 18 ? 18 : 14;
++        env->GetFloatArrayRegion(regionArray, 0, copyLen, region);
+         float blurRadius = region[0];
+         float alpha = region[1];
+         float left = region[2];
+@@ -940,6 +942,10 @@ static void nativeSetBlurRegions(JNIEnv* env, jclass clazz, jlong transactionObj
+         float cornerRadiusBLY = region[11];
+         float cornerRadiusBRX = region[12];
+         float cornerRadiusBRY = region[13];
++        float refraction = copyLen >= 18 ? region[14] : 0.0f;
++        float bevelWidth = copyLen >= 18 ? region[15] : 0.0f;
++        float chromatic = copyLen >= 18 ? region[16] : 0.0f;
++        float edgePower = copyLen >= 18 ? region[17] : 0.0f;
+ 
+         blurRegionVector.push_back(BlurRegion{.blurRadius = static_cast<uint32_t>(blurRadius),
+                                               .cornerRadiusTLX = cornerRadiusTLX,
+@@ -954,7 +960,11 @@ static void nativeSetBlurRegions(JNIEnv* env, jclass clazz, jlong transactionObj
+                                               .left = static_cast<int>(left),
+                                               .top = static_cast<int>(top),
+                                               .right = static_cast<int>(right),
+-                                              .bottom = static_cast<int>(bottom)});
++                                              .bottom = static_cast<int>(bottom),
++                                              .refraction = refraction,
++                                              .bevelWidth = bevelWidth,
++                                              .chromatic = chromatic,
++                                              .edgePower = edgePower});
+     }
+ 
+     transaction->setBlurRegions(ctrl, blurRegionVector);
 diff --git a/core/res/res/values/cloneable_apps.xml b/core/res/res/values/cloneable_apps.xml
 index b852c3c2ccdb..33b7fd3a5aca 100644
 --- a/core/res/res/values/cloneable_apps.xml
@@ -1023,10 +1167,10 @@ index 8a083c19ad3a..9ae42e35d755 100644
                  displayBackGestureHandler.onMotionEvent(ev);
                  dispatchToBackAnimation(ev);
 diff --git a/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt b/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt
-index 7e5adc5b30bf..24a0c796626a 100644
+index 7e5adc5b30bf..23db059db79a 100644
 --- a/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt
 +++ b/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt
-@@ -50,6 +50,17 @@ import androidx.compose.foundation.layout.padding
+@@ -50,6 +50,19 @@ import androidx.compose.foundation.layout.padding
  import androidx.compose.foundation.layout.requiredHeightIn
  import androidx.compose.foundation.layout.systemBars
  import androidx.compose.foundation.layout.windowInsetsBottomHeight
@@ -1040,11 +1184,13 @@ index 7e5adc5b30bf..24a0c796626a 100644
 +import androidx.compose.runtime.key
 +import androidx.compose.ui.draw.clip
 +import com.android.systemui.qs.panels.ui.compose.infinitegrid.LocalPrismTileShape
++import com.android.systemui.qs.panels.ui.compose.infinitegrid.LocalPrismTileAnim
++import com.android.systemui.qs.panels.ui.compose.infinitegrid.LocalPrismHideLabel
 +import org.prismos.controls.Centre
  import androidx.compose.foundation.verticalScroll
  import androidx.compose.material3.MaterialTheme
  import androidx.compose.runtime.Composable
-@@ -730,12 +741,26 @@ constructor(
+@@ -730,12 +743,30 @@ constructor(
                              }
                          }
                          .let { state -> { state.value } }
@@ -1065,7 +1211,11 @@ index 7e5adc5b30bf..24a0c796626a 100644
 +                                    factory = { ctx -> PrismFragmentPanel(ctx, viewModel.containerViewModel.prismUsers) },
 +                                )
 +                            }
-+                            CompositionLocalProvider(LocalPrismTileShape provides prismTileShape) {
++                            CompositionLocalProvider(
++                                        LocalPrismTileShape provides prismTileShape,
++                                        LocalPrismTileAnim provides viewModel.containerViewModel.prismTileAnim,
++                                        LocalPrismHideLabel provides viewModel.containerViewModel.prismHideLabel,
++                                    ) {
 +                                QuickQuickSettings(
 +                                    viewModel = viewModel.quickQuickSettingsViewModel,
 +                                    listening = isListening,
@@ -1075,7 +1225,7 @@ index 7e5adc5b30bf..24a0c796626a 100644
                      }
                  val Media =
                      @Composable {
-@@ -841,14 +866,18 @@ constructor(
+@@ -841,14 +872,18 @@ constructor(
                                  .sysuiResTag(ResIdTags.qsScroll)
                      ) {
                          val containerViewModel = viewModel.containerViewModel
@@ -1099,7 +1249,7 @@ index 7e5adc5b30bf..24a0c796626a 100644
                          // When always compose is false, this will always be true, and
                          // we'll be listening whenever this is composed. When always
                          // compose is true, we look a the second condition and we'll
-@@ -864,31 +893,66 @@ constructor(
+@@ -864,31 +899,70 @@ constructor(
                                      }
                                  }
                                  .let { state -> { state.value } }
@@ -1145,7 +1295,11 @@ index 7e5adc5b30bf..24a0c796626a 100644
 -                                        modifier = Modifier.fillMaxWidth(),
 -                                        listening = isListening,
 -                                    )
-+                                    CompositionLocalProvider(LocalPrismTileShape provides prismTileShape) {
++                                    CompositionLocalProvider(
++                                        LocalPrismTileShape provides prismTileShape,
++                                        LocalPrismTileAnim provides viewModel.containerViewModel.prismTileAnim,
++                                        LocalPrismHideLabel provides viewModel.containerViewModel.prismHideLabel,
++                                    ) {
 +                                        TileGrid(
 +                                            viewModel = containerViewModel.tileGridViewModel,
 +                                            modifier = Modifier.fillMaxWidth(),
@@ -1183,7 +1337,7 @@ index 7e5adc5b30bf..24a0c796626a 100644
                                  }
                              }
                          Box(
-@@ -901,17 +965,32 @@ constructor(
+@@ -901,17 +975,32 @@ constructor(
                                          end = qsHorizontalMargin(),
                                      )
                          ) {
@@ -1227,7 +1381,7 @@ index 7e5adc5b30bf..24a0c796626a 100644
                          }
                      }
                  }
-@@ -932,22 +1011,16 @@ constructor(
+@@ -932,22 +1021,16 @@ constructor(
      private fun BrightnessSlider(
          viewModel: QSFragmentComposeViewModel,
          layoutState: SceneTransitionLayoutState,
@@ -1258,7 +1412,7 @@ index 7e5adc5b30bf..24a0c796626a 100644
          ) {
              AlwaysDarkMode {
                  BrightnessSliderContainer(
-@@ -958,7 +1031,8 @@ constructor(
+@@ -958,7 +1041,8 @@ constructor(
                              Color.Transparent,
                              ContainerColors.defaultContainerColor,
                          ),
@@ -1268,7 +1422,7 @@ index 7e5adc5b30bf..24a0c796626a 100644
                  )
              }
          }
-@@ -1512,6 +1586,192 @@ fun QuickSettingsLayout(
+@@ -1512,6 +1596,192 @@ fun QuickSettingsLayout(
      }
  }
  
@@ -1501,7 +1655,7 @@ index c68e02c5b59d..b9e94d5ad2e2 100644
              }
              .stateIn(scope, SharingStarted.WhileSubscribed(), repo.defaultColumns)
 diff --git a/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt b/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt
-index 2d6145d17d76..5911ecd87ca8 100644
+index 2d6145d17d76..10afb8a50ee1 100644
 --- a/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt
 +++ b/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt
 @@ -18,6 +18,9 @@
@@ -1514,7 +1668,69 @@ index 2d6145d17d76..5911ecd87ca8 100644
  import android.content.Context
  import android.content.res.Resources
  import android.os.Trace
-@@ -540,7 +543,7 @@ private object TileDefaults {
+@@ -25,7 +28,12 @@ import android.service.quicksettings.Tile.STATE_ACTIVE
+ import android.service.quicksettings.Tile.STATE_INACTIVE
+ import androidx.annotation.VisibleForTesting
+ import androidx.compose.animation.animateColorAsState
++import androidx.compose.animation.core.Spring
+ import androidx.compose.animation.core.animateDpAsState
++import androidx.compose.animation.core.animateFloatAsState
++import androidx.compose.animation.core.spring
++import androidx.compose.foundation.interaction.collectIsPressedAsState
++import androidx.compose.ui.graphics.graphicsLayer
+ import androidx.compose.foundation.ExperimentalFoundationApi
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.clickable
+@@ -233,6 +241,29 @@ fun ContentScope.Tile(
+                         )
+                         .sysuiResTag("tile_expandable")
+                         .fillMaxWidth()
++                        .let { base ->
++                            val animMode = LocalPrismTileAnim.current
++                            if (animMode == 0) base else {
++                                val pressed by interactionSource.collectIsPressedAsState()
++                                val targetScale = if (!pressed) 1f else when (animMode) {
++                                    1 -> 0.92f // Bounce
++                                    2 -> 0.86f // Squish
++                                    else -> 1.05f // Pulse
++                                }
++                                val scale by animateFloatAsState(
++                                    targetValue = targetScale,
++                                    animationSpec = spring(
++                                        dampingRatio = if (animMode == 1) Spring.DampingRatioMediumBouncy else Spring.DampingRatioLowBouncy,
++                                        stiffness = if (animMode == 3) Spring.StiffnessMedium else Spring.StiffnessLow,
++                                    ),
++                                    label = "PrismTileScale",
++                                )
++                                base.graphicsLayer {
++                                    scaleX = scale
++                                    scaleY = if (animMode == 2 && pressed) scale * 0.94f else scale
++                                }
++                            }
++                        }
+                         .bounceable(
+                             currentBounceableInfo.bounceable,
+                             currentBounceableInfo.previousTile,
+@@ -266,7 +297,8 @@ fun ContentScope.Tile(
+ 
+                 // Bounce the tile's container if it is toggleable and is not a large
+                 // dual target tile. These don't toggle on main click.
+-                val bounceContainer = uiState.isToggleable && (iconOnly || !isDualTarget)
++                val effectiveIconOnly = iconOnly || LocalPrismHideLabel.current == 1
++        val bounceContainer = uiState.isToggleable && (effectiveIconOnly || !isDualTarget)
+                 TileContainer(
+                     interactionSource = interactionSource.takeIf { bounceContainer },
+                     onClick = onClick@{
+@@ -309,7 +341,7 @@ fun ContentScope.Tile(
+                     modifier = contentRevealModifier,
+                 ) {
+                     val iconProvider: Context.() -> Icon = { getTileIcon(icon = icon) }
+-                    if (iconOnly) {
++                    if (effectiveIconOnly) {
+                         SmallTileContent(
+                             iconProvider = iconProvider,
+                             color = colors.icon,
+@@ -540,7 +572,7 @@ private object TileDefaults {
      @ReadOnlyComposable
      fun activeDualTargetTileColors(): TileColors =
          TileColors(
@@ -1523,7 +1739,7 @@ index 2d6145d17d76..5911ecd87ca8 100644
              iconBackground = MaterialTheme.colorScheme.primary,
              label = MaterialTheme.colorScheme.onSurface,
              secondaryLabel = MaterialTheme.colorScheme.onSurface,
-@@ -551,8 +554,8 @@ private object TileDefaults {
+@@ -551,8 +583,8 @@ private object TileDefaults {
      @ReadOnlyComposable
      fun inactiveDualTargetTileColors(): TileColors =
          TileColors(
@@ -1534,7 +1750,7 @@ index 2d6145d17d76..5911ecd87ca8 100644
              label = MaterialTheme.colorScheme.onSurface,
              secondaryLabel = MaterialTheme.colorScheme.onSurface,
              icon = MaterialTheme.colorScheme.onSurface,
-@@ -562,7 +565,7 @@ private object TileDefaults {
+@@ -562,7 +594,7 @@ private object TileDefaults {
      @ReadOnlyComposable
      fun inactiveTileColors(): TileColors =
          TileColors(
@@ -1543,7 +1759,7 @@ index 2d6145d17d76..5911ecd87ca8 100644
              iconBackground = Color.Transparent,
              label = MaterialTheme.colorScheme.onSurface,
              secondaryLabel = MaterialTheme.colorScheme.onSurface,
-@@ -618,6 +621,8 @@ private object TileDefaults {
+@@ -618,6 +650,8 @@ private object TileDefaults {
  
      @Composable
      fun tileRadius(uiState: TileUiState): Dp {
@@ -1552,14 +1768,30 @@ index 2d6145d17d76..5911ecd87ca8 100644
          return when (uiState.visualState) {
              STATE_ACTIVE -> ActiveTileCornerRadius
              STATE_INACTIVE -> InactiveTileCornerRadius
-@@ -664,3 +669,5 @@ private fun resources(): Resources {
+@@ -635,6 +669,13 @@ private object TileDefaults {
+ 
+     @Composable
+     fun animateTileShapeAsState(uiState: TileUiState): State<RoundedCornerShape> {
++        val mode = LocalPrismTileShape.current
++        if (mode == 5) { // Arch
++            return remember { mutableStateOf(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp)) }
++        }
++        if (mode == 6) { // Leaf
++            return remember { mutableStateOf(RoundedCornerShape(topStart = 28.dp, topEnd = 6.dp, bottomStart = 6.dp, bottomEnd = 28.dp)) }
++        }
+         return animateShapeAsState(targetValue = tileRadius(uiState), label = "QSTileCornerRadius")
+     }
+ 
+@@ -664,3 +705,7 @@ private fun resources(): Resources {
      LocalConfiguration.current
      return LocalResources.current
  }
 +
 +internal val LocalPrismTileShape = compositionLocalOf { 0 }
++internal val LocalPrismTileAnim = compositionLocalOf { 1 }
++internal val LocalPrismHideLabel = compositionLocalOf { 0 }
 diff --git a/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModel.kt b/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModel.kt
-index 1b1ead78500c..bc1e5e98c277 100644
+index 1b1ead78500c..d0a889d04a77 100644
 --- a/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModel.kt
 +++ b/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModel.kt
 @@ -16,6 +16,8 @@
@@ -1571,7 +1803,7 @@ index 1b1ead78500c..bc1e5e98c277 100644
  import android.view.Display
  import com.android.systemui.brightness.ui.viewmodel.BrightnessSliderViewModel
  import com.android.systemui.display.data.repository.DisplayTypeRepository
-@@ -50,9 +52,18 @@ constructor(
+@@ -50,9 +52,20 @@ constructor(
      private val mediaCarouselInteractor: MediaCarouselInteractor,
      val mediaViewModelFactory: MediaViewModel.Factory,
      mediaInRowInLandscapeViewModelFactory: MediaInRowInLandscapeViewModel.Factory,
@@ -1586,6 +1818,8 @@ index 1b1ead78500c..bc1e5e98c277 100644
 +    val prismLayout by prismSettings.intSetting(Centre.LAYOUT).hydratedStateOf(initialValue = 0)
 +    val prismPlayer by prismSettings.intSetting(Centre.PLAYER).hydratedStateOf(initialValue = 0)
 +    val prismShape by prismSettings.intSetting(Centre.SHAPE, 2).hydratedStateOf(initialValue = 2)
++    val prismTileAnim by prismSettings.intSetting(Centre.QS_TILE_ANIM, 1).hydratedStateOf(initialValue = 1)
++    val prismHideLabel by prismSettings.intSetting(Centre.QS_HIDE_LABEL, 0).hydratedStateOf(initialValue = 0)
 +
      val isBrightnessSliderVisible by
          shadeDisplayTypeRepository.displayType
@@ -2551,7 +2785,7 @@ index cd137c0b5f5b..b87aeb05f33d 100644
                          interactionJankMonitor.begin(
                              notifShadeWindowControllerLazy.get().windowRootView,
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java b/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java
-index 0922292e6fe5..96f384936ca7 100644
+index 0922292e6fe5..02d646238c3d 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java
 @@ -59,6 +59,7 @@ import com.android.systemui.tuner.TunerService;
@@ -2578,18 +2812,21 @@ index 0922292e6fe5..96f384936ca7 100644
                          updateClock(true);
                      });
                  }
-@@ -212,6 +215,10 @@ public class Clock extends TextView implements
+@@ -212,6 +215,13 @@ public class Clock extends TextView implements
                      false, mContentObserver);
              mUserTracker.addCallback(mUserChangedCallback, mContext.getMainExecutor());
              mCurrentUserId = mUserTracker.getUserId();
 +            mContext.getContentResolver().registerContentObserver(
 +                    android.provider.Settings.Secure.getUriFor(Centre.CLOCK),
 +                    false, mContentObserver, UserHandle.USER_ALL);
++            mContext.getContentResolver().registerContentObserver(
++                    android.provider.Settings.Secure.getUriFor(Centre.CLOCK_CHIP),
++                    false, mContentObserver, UserHandle.USER_ALL);
 +            readPrismClock();
          }
  
          // The time zone may have changed while the receiver wasn't registered, so update the Time
-@@ -238,6 +245,7 @@ public class Clock extends TextView implements
+@@ -238,6 +248,7 @@ public class Clock extends TextView implements
          if (mAttached) {
              mBroadcastDispatcher.unregisterReceiver(mIntentReceiver);
              mAttached = false;
@@ -2597,11 +2834,13 @@ index 0922292e6fe5..96f384936ca7 100644
              mContext.getContentResolver().unregisterContentObserver(mContentObserver);
              Dependency.get(TunerService.class).removeTunable(this);
              mUserTracker.removeCallback(mUserChangedCallback);
-@@ -280,17 +288,82 @@ public class Clock extends TextView implements
+@@ -280,17 +291,136 @@ public class Clock extends TextView implements
          }
      };
  
 +    private int mPrismClock;
++    private int mPrismClockChip;
++    private int mPrismBasePadL = -1, mPrismBasePadR = -1, mPrismBasePadT = -1, mPrismBasePadB = -1;
 +    private int mPrismGeneration;
 +    private long mPrismBytes = -1, mPrismTime;
 +    private String mPrismRate = "";
@@ -2610,10 +2849,62 @@ index 0922292e6fe5..96f384936ca7 100644
 +    private void readPrismClock() {
 +        mPrismClock = android.provider.Settings.Secure.getIntForUser(
 +                getContext().getContentResolver(), Centre.CLOCK, 0, mCurrentUserId);
++        mPrismClockChip = android.provider.Settings.Secure.getIntForUser(
++                getContext().getContentResolver(), Centre.CLOCK_CHIP, 0, mCurrentUserId);
++        applyPrismClockChip();
 +        stopPrismTraffic();
 +        if (mAttached && isShown() && getWindowVisibility() == VISIBLE) {
 +            if (mPrismClock == 3) post(mPrismSample);
 +        }
++    }
++
++    private void applyPrismClockChip() {
++        if (mPrismBasePadL < 0) {
++            mPrismBasePadL = getPaddingLeft();
++            mPrismBasePadT = getPaddingTop();
++            mPrismBasePadR = getPaddingRight();
++            mPrismBasePadB = getPaddingBottom();
++        }
++        if (mPrismClockChip <= 0) {
++            setBackground(null);
++            setPadding(mPrismBasePadL, mPrismBasePadT, mPrismBasePadR, mPrismBasePadB);
++            setTextColor(mNonAdaptedColor);
++            return;
++        }
++        float d = getResources().getDisplayMetrics().density;
++        int accent = getContext().getColor(android.R.color.system_accent1_200);
++        int accentDeep = getContext().getColor(android.R.color.system_accent1_500);
++        android.graphics.drawable.GradientDrawable bg;
++        switch (mPrismClockChip) {
++            case 1 -> { // Solid accent pill
++                bg = new android.graphics.drawable.GradientDrawable();
++                bg.setColor(accent);
++                setTextColor(0xFF1A150E);
++            }
++            case 2 -> { // Crisp accent outline pill
++                bg = new android.graphics.drawable.GradientDrawable();
++                bg.setColor(0x24000000);
++                bg.setStroke(Math.max(1, Math.round(1.2f * d)), accent);
++                setTextColor(mNonAdaptedColor);
++            }
++            case 3 -> { // Warm gradient pill
++                bg = new android.graphics.drawable.GradientDrawable(
++                        android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
++                        new int[]{accent, accentDeep});
++                setTextColor(0xFF1A150E);
++            }
++            default -> { // Translucent glass pill (4)
++                bg = new android.graphics.drawable.GradientDrawable();
++                bg.setColor((accent & 0x00FFFFFF) | 0x44000000);
++                bg.setStroke(Math.max(1, Math.round(0.8f * d)), (accent & 0x00FFFFFF) | 0x66000000);
++                setTextColor(mNonAdaptedColor);
++            }
++        }
++        bg.setCornerRadius(100f * d);
++        setBackground(bg);
++        int hp = Math.round(8f * d);
++        int vp = Math.round(2f * d);
++        setPadding(hp, vp, hp, vp);
 +    }
 +
 +    @Override public void onVisibilityAggregated(boolean visible) {
@@ -2681,6 +2972,19 @@ index 0922292e6fe5..96f384936ca7 100644
      }
  
      final void updateClock() {
+@@ -308,7 +438,11 @@ public class Clock extends TextView implements
+     @Override
+     public void onDarkChanged(ArrayList<Rect> areas, float darkIntensity, int tint) {
+         mNonAdaptedColor = DarkIconDispatcher.getTint(areas, this, tint);
+-        setTextColor(mNonAdaptedColor);
++        if (mPrismClockChip == 1 || mPrismClockChip == 3) {
++            setTextColor(0xFF1A150E);
++        } else {
++            setTextColor(mNonAdaptedColor);
++        }
+     }
+ 
+     // Update text color based when shade scrim changes color.
 diff --git a/packages/SystemUI/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinder.kt b/packages/SystemUI/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinder.kt
 index 3b5a8e93db81..412ba4c53ab8 100644
 --- a/packages/SystemUI/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinder.kt

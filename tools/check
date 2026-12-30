@@ -164,6 +164,10 @@ for p in (root / "patches").glob("*.patch"):
             continue
         if p.name == "launcher.patch" and path == "AndroidManifest-common.xml":
             continue
+        if p.name == "native.patch":
+            require(path.startswith(("libs/ui/", "libs/gui/", "libs/renderengine/")) and ".." not in Path(path).parts,
+                    "Unexpected native patch target " + path)
+            continue
         if p.name == "gamespace.patch":
             require(path.startswith("app/src/main/") and ".." not in Path(path).parts,
                     "Unexpected GameSpace target " + path)
@@ -176,7 +180,7 @@ for p in (root / "patches").glob("*.patch"):
                 "app/src/main/java/org/lineageos/setupwizard/SetupWizardApp.kt",
             ), "Unexpected wizard patch")
             continue
-        require((path.startswith(("packages/SystemUI/", "packages/SettingsProvider/", "res/", "quickstep/", "src/com/android/launcher3/")) or path in ("Android.bp", "src/com/android/settings/widget/HomepagePreference.java")) and ".." not in Path(path).parts,
+        require((path.startswith(("packages/SystemUI/", "packages/SettingsProvider/", "core/jni/", "core/java/com/android/internal/graphics/", "res/", "quickstep/", "src/com/android/launcher3/")) or path in ("Android.bp", "src/com/android/settings/widget/HomepagePreference.java")) and ".." not in Path(path).parts,
                 "Unexpected patch target " + path)
 print(f"Checked {len(projects)} project paths, Settings routes and motion keys")
 download = root / "artwork/downloads/bootanimation.zip"
