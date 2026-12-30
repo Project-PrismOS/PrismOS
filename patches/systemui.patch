@@ -758,7 +758,7 @@ index 000000000000..f06bca8a7f2e
 +    <string name="prism_island_next">Next</string>
 +</resources>
 diff --git a/packages/SystemUI/src/com/android/systemui/brightness/ui/compose/BrightnessSlider.kt b/packages/SystemUI/src/com/android/systemui/brightness/ui/compose/BrightnessSlider.kt
-index 9f143740c78a..5907ec0494ed 100644
+index 9f143740c78a..315bfd645eab 100644
 --- a/packages/SystemUI/src/com/android/systemui/brightness/ui/compose/BrightnessSlider.kt
 +++ b/packages/SystemUI/src/com/android/systemui/brightness/ui/compose/BrightnessSlider.kt
 @@ -37,7 +37,12 @@ import androidx.compose.foundation.layout.Box
@@ -893,9 +893,9 @@ index 9f143740c78a..5907ec0494ed 100644
 +                },
 +                thumb = { Spacer(Modifier.size(1.dp)) },
 +                track = { state ->
-+                    PrismLevelTrack(state, true, 58.dp, canChange, false) {
++                    PrismLevelTrack(state, true, 64.dp, canChange, false) {
 +                        Icon(painter = painter, contentDescription = null,
-+                            tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
++                            tint = androidx.compose.material3.LocalContentColor.current, modifier = Modifier.size(24.dp))
 +                    }
 +                },
 +            )
@@ -1173,7 +1173,7 @@ index 8a083c19ad3a..9ae42e35d755 100644
                  displayBackGestureHandler.onMotionEvent(ev);
                  dispatchToBackAnimation(ev);
 diff --git a/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt b/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt
-index 7e5adc5b30bf..23db059db79a 100644
+index 7e5adc5b30bf..db635ec14781 100644
 --- a/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt
 +++ b/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt
 @@ -50,6 +50,19 @@ import androidx.compose.foundation.layout.padding
@@ -1435,10 +1435,10 @@ index 7e5adc5b30bf..23db059db79a 100644
 +
 +@Composable
 +private fun Modifier.prismFragmentCard(): Modifier {
-+    val shape = RoundedCornerShape(26.dp)
++    val shape = RoundedCornerShape(28.dp)
 +    return clip(shape)
-+        .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.42f), shape)
-+        .border(1.dp, Color.White.copy(alpha = 0.22f), shape)
++        .background(Color.White.copy(alpha = 0.06f), shape)
++        .border(1.dp, Color.White.copy(alpha = 0.30f), shape)
 +}
 +
 +@Composable
@@ -1478,7 +1478,7 @@ index 7e5adc5b30bf..23db059db79a 100644
 +                    )
 +                }
 +                Box(
-+                    Modifier.width(58.dp).fillMaxHeight().prismFragmentCard()
++                    Modifier.width(64.dp).fillMaxHeight().clip(RoundedCornerShape(50))
 +                ) {
 +                    AndroidView(
 +                        modifier = Modifier.matchParentSize(),
@@ -1487,7 +1487,7 @@ index 7e5adc5b30bf..23db059db79a 100644
 +                    brightness(true)
 +                }
 +                Box(
-+                    Modifier.width(58.dp).fillMaxHeight().prismFragmentCard()
++                    Modifier.width(64.dp).fillMaxHeight().clip(RoundedCornerShape(50))
 +                ) {
 +                    AndroidView(
 +                        modifier = Modifier.matchParentSize(),
@@ -1661,7 +1661,7 @@ index c68e02c5b59d..b9e94d5ad2e2 100644
              }
              .stateIn(scope, SharingStarted.WhileSubscribed(), repo.defaultColumns)
 diff --git a/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt b/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt
-index 2d6145d17d76..4ae31e5abe0c 100644
+index 2d6145d17d76..3af76bf6c3a1 100644
 --- a/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt
 +++ b/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt
 @@ -18,6 +18,9 @@
@@ -1792,7 +1792,24 @@ index 2d6145d17d76..4ae31e5abe0c 100644
                          SmallTileContent(
                              iconProvider = iconProvider,
                              color = colors.icon,
-@@ -540,7 +577,7 @@ private object TileDefaults {
+@@ -527,7 +564,15 @@ private object TileDefaults {
+     @Composable
+     @ReadOnlyComposable
+     fun activeTileColors(): TileColors =
+-        TileColors(
++        if (LocalPrismTileShape.current == 3) {
++            TileColors(
++                background = Color(0xF5FFFFFF),
++                iconBackground = Color(0xF5FFFFFF),
++                label = Color(0xFF141820),
++                secondaryLabel = Color(0xBB141820),
++                icon = Color(0xFF2F6BFF),
++            )
++        } else TileColors(
+             background = MaterialTheme.colorScheme.primary,
+             iconBackground = MaterialTheme.colorScheme.primary,
+             label = MaterialTheme.colorScheme.onPrimary,
+@@ -540,7 +585,7 @@ private object TileDefaults {
      @ReadOnlyComposable
      fun activeDualTargetTileColors(): TileColors =
          TileColors(
@@ -1801,7 +1818,7 @@ index 2d6145d17d76..4ae31e5abe0c 100644
              iconBackground = MaterialTheme.colorScheme.primary,
              label = MaterialTheme.colorScheme.onSurface,
              secondaryLabel = MaterialTheme.colorScheme.onSurface,
-@@ -551,8 +588,8 @@ private object TileDefaults {
+@@ -551,8 +596,8 @@ private object TileDefaults {
      @ReadOnlyComposable
      fun inactiveDualTargetTileColors(): TileColors =
          TileColors(
@@ -1812,16 +1829,26 @@ index 2d6145d17d76..4ae31e5abe0c 100644
              label = MaterialTheme.colorScheme.onSurface,
              secondaryLabel = MaterialTheme.colorScheme.onSurface,
              icon = MaterialTheme.colorScheme.onSurface,
-@@ -562,7 +599,7 @@ private object TileDefaults {
+@@ -561,8 +606,16 @@ private object TileDefaults {
+     @Composable
      @ReadOnlyComposable
      fun inactiveTileColors(): TileColors =
-         TileColors(
+-        TileColors(
 -            background = LocalAndroidColorScheme.current.surfaceEffect1,
++        if (LocalPrismTileShape.current == 3) {
++            TileColors(
++                background = Color(0x2EFFFFFF),
++                iconBackground = Color.Transparent,
++                label = Color(0xF2FFFFFF),
++                secondaryLabel = Color(0xB8FFFFFF),
++                icon = Color(0xF2FFFFFF),
++            )
++        } else TileColors(
 +            background = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.13f),
              iconBackground = Color.Transparent,
              label = MaterialTheme.colorScheme.onSurface,
              secondaryLabel = MaterialTheme.colorScheme.onSurface,
-@@ -618,6 +655,8 @@ private object TileDefaults {
+@@ -618,6 +671,8 @@ private object TileDefaults {
  
      @Composable
      fun tileRadius(uiState: TileUiState): Dp {
@@ -1830,7 +1857,7 @@ index 2d6145d17d76..4ae31e5abe0c 100644
          return when (uiState.visualState) {
              STATE_ACTIVE -> ActiveTileCornerRadius
              STATE_INACTIVE -> InactiveTileCornerRadius
-@@ -635,6 +674,13 @@ private object TileDefaults {
+@@ -635,6 +690,13 @@ private object TileDefaults {
  
      @Composable
      fun animateTileShapeAsState(uiState: TileUiState): State<RoundedCornerShape> {
@@ -1844,7 +1871,7 @@ index 2d6145d17d76..4ae31e5abe0c 100644
          return animateShapeAsState(targetValue = tileRadius(uiState), label = "QSTileCornerRadius")
      }
  
-@@ -664,3 +710,7 @@ private fun resources(): Resources {
+@@ -664,3 +726,7 @@ private fun resources(): Resources {
      LocalConfiguration.current
      return LocalResources.current
  }
@@ -3048,7 +3075,7 @@ index 0922292e6fe5..02d646238c3d 100644
  
      // Update text color based when shade scrim changes color.
 diff --git a/packages/SystemUI/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinder.kt b/packages/SystemUI/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinder.kt
-index 3b5a8e93db81..412ba4c53ab8 100644
+index 3b5a8e93db81..3fddc10572f2 100644
 --- a/packages/SystemUI/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinder.kt
 +++ b/packages/SystemUI/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinder.kt
 @@ -21,6 +21,10 @@ import androidx.compose.foundation.gestures.Orientation
@@ -3121,7 +3148,7 @@ index 3b5a8e93db81..412ba4c53ab8 100644
 +            if (Centre.filledVolume(style)) {
 +                PrismLevelTrack(sliderState, isVolumeDialogVertical, trackWidth,
 +                    !sliderStateModel.isDisabled, style == 4) {
-+                    Icon(icon = sliderStateModel.icon, tint = MaterialTheme.colorScheme.onSurface,
++                    Icon(icon = sliderStateModel.icon, tint = androidx.compose.material3.LocalContentColor.current,
 +                        modifier = Modifier.size(dimensions.iconSize))
 +                }
 +            } else SliderTrack(
@@ -3152,7 +3179,7 @@ index 3b5a8e93db81..412ba4c53ab8 100644
          },
          accessibilityParams = AccessibilityParams(contentDescription = sliderStateModel.label),
 diff --git a/packages/SystemUI/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinder.kt b/packages/SystemUI/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinder.kt
-index afc71ab220a0..027c7c545559 100644
+index afc71ab220a0..4fad507cca74 100644
 --- a/packages/SystemUI/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinder.kt
 +++ b/packages/SystemUI/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinder.kt
 @@ -16,6 +16,8 @@
@@ -3173,7 +3200,7 @@ index afc71ab220a0..027c7c545559 100644
      @VolumeDialog private val viewBinders: List<@JvmSuppressWildcards ViewBinder>,
  ) {
  
-@@ -110,10 +114,49 @@ constructor(
+@@ -110,10 +114,48 @@ constructor(
          )
      }
  
@@ -3184,7 +3211,7 @@ index afc71ab220a0..027c7c545559 100644
 +
 +            private fun release() {
 +                layer?.let {
-+                    if (host.foreground === it) host.foreground = null
++                    if (host.background === it) host.background = null
 +                    it.releaseVolume()
 +                }
 +                layer = null
@@ -3193,10 +3220,9 @@ index afc71ab220a0..027c7c545559 100644
 +            override fun onUserChanged(newUser: Int, userContext: Context) {
 +                if (!host.isAttachedToWindow) return
 +                release()
-+                if (host.foreground != null) return
 +                val user = host.context.createContextAsUser(android.os.UserHandle.of(newUser), 0)
 +                layer = org.prismos.glass.GlassBackground.volume(host, user)
-+                host.foreground = layer
++                host.background = layer
 +            }
 +
 +            override fun onViewAttachedToWindow(v: View) {
@@ -3218,12 +3244,12 @@ index afc71ab220a0..027c7c545559 100644
          val root: ViewGroup = dialog.requireViewById(R.id.volume_dialog)
          val mainSliderContainer: View? = root.findViewById(R.id.volume_dialog_main_slider_container)
 +        root.findViewById<View>(R.id.volume_dialog_background)?.let { background ->
-+            if (background.foreground == null) bindPrismVolume(background)
++            bindPrismVolume(background)
 +        }
          root.accessibilityDelegate = Accessibility(viewModel)
          root.setOnHoverListener { _, event ->
              viewModel.onHover(
-@@ -201,10 +244,11 @@ constructor(
+@@ -201,10 +243,11 @@ constructor(
  
          view.applyAnimationProgress(FRACTION_HIDE, isLeft)
          val animationValueHolder = FloatValueHolder(FRACTION_HIDE)
@@ -3236,7 +3262,7 @@ index afc71ab220a0..027c7c545559 100644
                          .setStiffness(SPRING_STIFFNESS)
                          .setDampingRatio(SPRING_DAMPING_RATIO)
                  )
-@@ -212,6 +256,15 @@ constructor(
+@@ -212,6 +255,15 @@ constructor(
                  .addUpdateListener { _, value, _ -> view.applyAnimationProgress(value, isLeft) }
          var junkListener: DynamicAnimation.OnAnimationUpdateListener? = null
  
@@ -3254,26 +3280,28 @@ index afc71ab220a0..027c7c545559 100644
              .onEach {
 diff --git a/packages/SystemUI/src/com/android/systemui/volume/ui/compose/slider/PrismLevelTrack.kt b/packages/SystemUI/src/com/android/systemui/volume/ui/compose/slider/PrismLevelTrack.kt
 new file mode 100644
-index 000000000000..c991fc2d80d9
+index 000000000000..18b8a2f85606
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/volume/ui/compose/slider/PrismLevelTrack.kt
-@@ -0,0 +1,66 @@
+@@ -0,0 +1,81 @@
 +package com.android.systemui.volume.ui.compose.slider
 +
 +import androidx.compose.foundation.background
++import androidx.compose.foundation.border
 +import androidx.compose.foundation.layout.Box
 +import androidx.compose.foundation.layout.fillMaxHeight
 +import androidx.compose.foundation.layout.fillMaxWidth
 +import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.padding
 +import androidx.compose.foundation.layout.size
 +import androidx.compose.foundation.layout.width
-+import androidx.compose.foundation.shape.CircleShape
 +import androidx.compose.foundation.shape.RoundedCornerShape
 +import androidx.compose.material3.ExperimentalMaterial3Api
 +import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-+import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.LocalContentColor
 +import androidx.compose.material3.SliderState
 +import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
 +import androidx.compose.ui.Alignment
 +import androidx.compose.ui.Modifier
 +import androidx.compose.ui.draw.alpha
@@ -3282,11 +3310,16 @@ index 000000000000..c991fc2d80d9
 +import androidx.compose.ui.geometry.Offset
 +import androidx.compose.ui.geometry.Size
 +import androidx.compose.ui.graphics.Brush
++import androidx.compose.ui.graphics.Color
 +import androidx.compose.ui.unit.Dp
 +import androidx.compose.ui.unit.LayoutDirection
 +import androidx.compose.ui.unit.dp
 +
-+/** Render the level in the slider's own track. The host retains semantics, haptics and input. */
++/**
++ * Crystal-clear iOS / ColorOS 17 liquid-glass level capsule:
++ * No opaque circle behind the icon — crisp icon sits directly inside the glass bar
++ * and shifts contrast cleanly over the bright white active fill.
++ */
 +@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 +@Composable
 +fun PrismLevelTrack(
@@ -3297,30 +3330,38 @@ index 000000000000..c991fc2d80d9
 +    tinted: Boolean,
 +    icon: @Composable () -> Unit,
 +) {
-+    val colors = MaterialTheme.colorScheme
++    val shape = RoundedCornerShape(50)
 +    val bounds = if (vertical) Modifier.fillMaxHeight().width(thickness)
 +        else Modifier.fillMaxWidth().height(thickness)
-+    val brush = Brush.linearGradient(listOf(colors.primary, colors.tertiary))
++    val amount = state.coercedValueAsFraction.coerceIn(0f, 1f)
++    val covered = amount > 0.22f
++    val fillBrush = Brush.verticalGradient(listOf(Color(0xFAFFFFFF), Color(0xECFFFFFF)))
++    val activeFill = Color(0xF5FFFFFF)
++    val iconColor = if (tinted && covered) Color(0xFF2F6BFF)
++        else if (covered) Color(0xCC16181E)
++        else Color(0xEEFFFFFF)
 +    Box(
-+        bounds.alpha(if (enabled) 1f else .45f)
-+            .clip(RoundedCornerShape(50))
-+            .background(colors.onSurface.copy(alpha = .14f))
++        bounds.alpha(if (enabled) 1f else 0.45f)
++            .clip(shape)
++            .background(Color(0x28FFFFFF))
++            .border(1.dp, Color(0x55FFFFFF), shape)
 +            .drawBehind {
-+                val amount = state.coercedValueAsFraction.coerceIn(0f, 1f)
 +                val w = if (vertical) size.width else size.width * amount
 +                val h = if (vertical) size.height * amount else size.height
 +                val left = if (!vertical && layoutDirection == LayoutDirection.Rtl) size.width - w else 0f
 +                val start = Offset(left, size.height - h)
-+                if (tinted) drawRect(brush, start, Size(w, h))
-+                else drawRect(colors.primary, start, Size(w, h))
++                if (vertical) drawRect(fillBrush, start, Size(w, h))
++                else drawRect(activeFill, start, Size(w, h))
 +            },
 +        contentAlignment = if (vertical) Alignment.BottomCenter else Alignment.CenterStart,
 +    ) {
-+        Box(Modifier.size(thickness), contentAlignment = Alignment.Center) {
-+            Box(
-+                Modifier.size(thickness - 6.dp).background(colors.surface, CircleShape),
-+                contentAlignment = Alignment.Center,
-+            ) { icon() }
++        Box(
++            Modifier.size(thickness).padding(if (vertical) 0.dp else 2.dp),
++            contentAlignment = Alignment.Center,
++        ) {
++            CompositionLocalProvider(LocalContentColor provides iconColor) {
++                icon()
++            }
 +        }
 +    }
 +}

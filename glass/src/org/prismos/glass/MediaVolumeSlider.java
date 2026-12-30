@@ -169,12 +169,10 @@ public final class MediaVolumeSlider extends SeekBar {
         float radius = h / 2f;
         if ((!vertical && w < h) || w <= 0 || h <= 0) return;
         float fraction = (getProgress() - getMin()) / (float) Math.max(1, getMax() - getMin());
-        boolean dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                == Configuration.UI_MODE_NIGHT_YES;
-        int fill = getContext().getColor(dark ? android.R.color.system_accent1_200
-                : android.R.color.system_accent1_700);
-        int track = getContext().getColor(dark ? android.R.color.system_neutral2_800
-                : android.R.color.system_neutral2_100);
+        boolean covered = fraction > 0.20f;
+        int fill = 0xF5FFFFFF;
+        int track = 0x28FFFFFF;
+        int rim = 0x55FFFFFF;
         c.save();
         paint.setStyle(Paint.Style.FILL);
         if (vertical) {
@@ -186,11 +184,13 @@ public final class MediaVolumeSlider extends SeekBar {
             c.drawRect(0, 0, w, h, paint);
             paint.setColor(fill);
             c.drawRect(0, h * (1 - fraction), w, h, paint);
-            paint.setColor(getContext().getColor(dark ? android.R.color.system_neutral1_900
-                    : android.R.color.system_neutral1_0));
-            c.drawCircle(radius, h - radius, radius * .9f, paint);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(Math.max(1f, getResources().getDisplayMetrics().density));
+            paint.setColor(rim);
+            c.drawRoundRect(0.5f, 0.5f, w - 0.5f, h - 0.5f, radius, radius, paint);
+            paint.setStyle(Paint.Style.FILL);
             c.translate(radius, h - radius);
-            paint.setColor(dark ? 0xffffffff : 0xff1a1b20);
+            paint.setColor(covered ? 0xFF2F6BFF : 0xEEFFFFFF);
         } else {
             if (getLayoutDirection() == View.LAYOUT_DIRECTION_RTL) c.scale(-1, 1, w / 2f, radius);
             paint.setColor(track);
@@ -198,8 +198,13 @@ public final class MediaVolumeSlider extends SeekBar {
             float edge = h + (w - h) * fraction;
             paint.setColor(fill);
             c.drawRoundRect(0, 0, edge, h, radius, radius, paint);
-            paint.setColor(dark ? 0xff162027 : 0xffffffff);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(Math.max(1f, getResources().getDisplayMetrics().density));
+            paint.setColor(rim);
+            c.drawRoundRect(0.5f, 0.5f, w - 0.5f, h - 0.5f, radius, radius, paint);
+            paint.setStyle(Paint.Style.FILL);
             c.translate(radius, radius);
+            paint.setColor(covered ? 0xFF2F6BFF : 0xEEFFFFFF);
         }
         float scale = (vertical ? w : h) / 48f;
         c.scale(scale, scale);

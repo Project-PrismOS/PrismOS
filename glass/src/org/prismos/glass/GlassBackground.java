@@ -338,20 +338,18 @@ public final class GlassBackground extends Drawable implements View.OnAttachStat
             float maxPx = dp * Math.max(30f, cap * 1.15f);
             currentBlurPx = lowRam ? 0 : Math.round(maxPx * strength * (0.35f + 0.65f * (blurPref / 100f)));
 
-            // Warm neutral-tinted translucent glass base (matches Liquid Glass palette)
-            int baseColor = c.getColor(isDark
-                    ? android.R.color.system_neutral1_900
-                    : android.R.color.system_neutral1_50);
-            int baseAlpha = Math.round((isDark ? 112 : 144) * (0.45f + 0.55f * (tintPref / 100f)) * strength);
-            baseAlpha = Math.max(40, Math.min(205, baseAlpha));
+            // Crystal-clear Liquid Glass tint so SurfaceFlinger refraction shines right through
+            int baseColor = isDark ? 0xFF14161A : 0xFFF7F8FA;
+            int baseAlpha = Math.round((isDark ? 34 : 54) * (0.45f + 0.55f * (tintPref / 100f)) * strength);
+            baseAlpha = Math.max(12, Math.min(82, baseAlpha));
             currentTintColor = Color.argb(baseAlpha, Color.red(baseColor),
                     Color.green(baseColor), Color.blue(baseColor));
 
-            // Lunaris-AOSP native SurfaceFlinger adaptive lens parameters
-            float bevelDp = Math.max(6f, Math.min(28f, 10f + 18f * (bendPref / 100f)));
+            // Lunaris-AOSP native SurfaceFlinger adaptive lens parameters (crisp visible edge bend!)
+            float bevelDp = Math.max(10f, Math.min(30f, 14f + 16f * (bendPref / 100f)));
             currentBevelPx = bevelDp * dp;
-            currentRefractionPx = lowRam ? 0f : (currentBevelPx * (0.45f + 0.90f * (bendPref / 100f)) * strength * 0.65f);
-            currentChroma = Math.max(0.12f, Math.min(0.85f, (0.20f + 0.60f * (edgePref / 100f)) * strength));
+            currentRefractionPx = lowRam ? 0f : (currentBevelPx * (0.65f + 0.95f * (bendPref / 100f)) * strength * 0.85f);
+            currentChroma = Math.max(0.22f, Math.min(0.95f, (0.35f + 0.60f * (edgePref / 100f)) * strength));
             currentEdgePow = 2.25f;
             currentLightStrength = Math.max(0.28f, Math.min(1.0f, (0.38f + 0.62f * (edgePref / 100f)) * strength));
             currentRimAlpha = Math.max(0.18f, Math.min(0.68f, currentLightStrength * (isDark ? 0.56f : 0.68f)));

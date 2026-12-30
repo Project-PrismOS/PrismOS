@@ -116,42 +116,7 @@ public final class PrismSettingsBanner extends LinearLayout {
         badgeLp.setMarginStart(dp(10));
         hero.addView(badge, badgeLp);
 
-        row.addView(hero, new LayoutParams(0, dp(116), 1f));
-        row.addView(new View(c), new LayoutParams(dp(10), 1));
-
-        LinearLayout side = new LinearLayout(c);
-        side.setOrientation(VERTICAL);
-        side.setGravity(Gravity.CENTER);
-        GradientDrawable sideBg = new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                dark
-                        ? new int[]{0xFF3A3126, 0xFF262018}
-                        : new int[]{0xFFE8DAC0, 0xFFD9C6A5});
-        sideBg.setCornerRadius(dp(28));
-        sideBg.setStroke(Math.max(1, dp(1)), dark ? 0x44D4BC8B : 0x337D633A);
-        side.setBackground(new RippleDrawable(
-                ColorStateList.valueOf((accent & 0x00FFFFFF) | 0x33000000), sideBg, null));
-        side.setClickable(true);
-        side.setFocusable(true);
-        side.setContentDescription("About phone");
-        side.setOnClickListener(v -> {
-            try {
-                c.startActivity(new Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            } catch (ActivityNotFoundException | SecurityException ignored) {}
-        });
-
-        String ver = Build.VERSION.RELEASE == null ? "17" : Build.VERSION.RELEASE;
-        TextView verPill = text(c, ver, 18, dark ? 0xFFF3E4C4 : 0xFF2D2212, true);
-        verPill.setGravity(Gravity.CENTER);
-        side.addView(verPill);
-
-        TextView devLbl = text(c, "OS", 10, dark ? 0xFFD4BC8B : 0xFF6B532F, true);
-        devLbl.setLetterSpacing(0.14f);
-        devLbl.setPadding(0, dp(3), 0, 0);
-        side.addView(devLbl);
-
-        row.addView(side, new LayoutParams(dp(64), dp(116)));
+        row.addView(hero, new LayoutParams(-1, dp(116)));
         addView(row, new LayoutParams(-1, -2));
     }
 

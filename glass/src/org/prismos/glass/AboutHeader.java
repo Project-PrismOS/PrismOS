@@ -129,17 +129,17 @@ public final class AboutHeader extends LinearLayout {
         pills.addView(makePill(c, prismVer, dark ? 0x663A3227 : 0x44C8B48E, ink, false));
         hero.addView(pills);
 
-        // 2-Column Badges: [Yash / MAINTAINER]  [Project-PrismOS / DEVELOPER]
+        // 2-Column Badges: [Yash / FOUNDER]  [<ro.prism.maintainer> / MAINTAINER]
         LinearLayout creditsRow = new LinearLayout(c);
         creditsRow.setOrientation(HORIZONTAL);
         LayoutParams crLp = new LayoutParams(-1, -2);
         crLp.topMargin = dp(18);
-        String maintainer = readOptionalString(c, "prism_maintainer");
-        if (maintainer.isEmpty()) maintainer = getSysProp("ro.prism.maintainer", "Yash");
-        creditsRow.addView(makeBadgeCard(c, maintainer, "MAINTAINER"),
+        String maintainer = getSysProp("ro.prism.maintainer", readOptionalString(c, "prism_maintainer"));
+        if (maintainer.isEmpty()) maintainer = "Set ro.prism.maintainer";
+        creditsRow.addView(makeBadgeCard(c, "Yash", "FOUNDER"),
                 new LayoutParams(0, -2, 1f));
         creditsRow.addView(spacer(c, dp(10)));
-        creditsRow.addView(makeBadgeCard(c, "Project-PrismOS", "DEVELOPER"),
+        creditsRow.addView(makeBadgeCard(c, maintainer, "MAINTAINER"),
                 new LayoutParams(0, -2, 1f));
         hero.addView(creditsRow, crLp);
 
