@@ -1,5 +1,5 @@
 diff --git a/app/src/main/Android.bp b/app/src/main/Android.bp
-index 8efe3772ba9a66d2ba51a3b7bb004bfbfcfc1ffa..115e3f21c29a3c9a66209caeed824d10e987a0a9 100644
+index 8efe377..115e3f2 100644
 --- a/app/src/main/Android.bp
 +++ b/app/src/main/Android.bp
 @@ -11,6 +11,7 @@ android_app {
@@ -27,7 +27,7 @@ index 8efe3772ba9a66d2ba51a3b7bb004bfbfcfc1ffa..115e3f21c29a3c9a66209caeed824d10
      ],
  
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index a4553546fa8f69091f86a54b2d6360069b3105b8..5a98b2ceb1a1eda2c1c55dba64269456ccf69c25 100644
+index a455354..5a98b2c 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
 @@ -19,14 +19,13 @@
@@ -60,7 +60,7 @@ index a4553546fa8f69091f86a54b2d6360069b3105b8..5a98b2ceb1a1eda2c1c55dba64269456
              android:permission="android.permission.BIND_INCALL_SERVICE"
 diff --git a/app/src/main/java/com/crdroid/gamespace/GameLibrary.java b/app/src/main/java/com/crdroid/gamespace/GameLibrary.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..76464f7afd3337b9479269252e387c5080191ee5
+index 0000000..76464f7
 --- /dev/null
 +++ b/app/src/main/java/com/crdroid/gamespace/GameLibrary.java
 @@ -0,0 +1,49 @@
@@ -115,7 +115,7 @@ index 0000000000000000000000000000000000000000..76464f7afd3337b9479269252e387c50
 +}
 diff --git a/app/src/main/java/com/crdroid/gamespace/GameMonitor.java b/app/src/main/java/com/crdroid/gamespace/GameMonitor.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..56e30dfc232fff983f1675ad2a2ac28af8ee9e6a
+index 0000000..56e30df
 --- /dev/null
 +++ b/app/src/main/java/com/crdroid/gamespace/GameMonitor.java
 @@ -0,0 +1,192 @@
@@ -313,7 +313,7 @@ index 0000000000000000000000000000000000000000..56e30dfc232fff983f1675ad2a2ac28a
 +}
 diff --git a/app/src/main/kotlin/com/android/crdroid/utils/IconTinterUtils.kt b/app/src/main/kotlin/com/android/crdroid/utils/IconTinterUtils.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..19a2956b2f38bab75b677395714fe9211c081985
+index 0000000..19a2956
 --- /dev/null
 +++ b/app/src/main/kotlin/com/android/crdroid/utils/IconTinterUtils.kt
 @@ -0,0 +1,35 @@
@@ -353,7 +353,7 @@ index 0000000000000000000000000000000000000000..19a2956b2f38bab75b677395714fe921
 +    }
 +}
 diff --git a/app/src/main/kotlin/com/crdroid/gamespace/GameSpace.kt b/app/src/main/kotlin/com/crdroid/gamespace/GameSpace.kt
-index 582146455c8321da6dda14efd4803759aefd3788..e1368e48fffac8a8ea05b589281de3c2d6587a0f 100644
+index 5821464..e1368e4 100644
 --- a/app/src/main/kotlin/com/crdroid/gamespace/GameSpace.kt
 +++ b/app/src/main/kotlin/com/crdroid/gamespace/GameSpace.kt
 @@ -30,5 +30,6 @@ class GameSpace : Hilt_GameSpace() {
@@ -364,7 +364,7 @@ index 582146455c8321da6dda14efd4803759aefd3788..e1368e48fffac8a8ea05b589281de3c2
      }
  }
 diff --git a/app/src/main/kotlin/com/crdroid/gamespace/data/GameSession.kt b/app/src/main/kotlin/com/crdroid/gamespace/data/GameSession.kt
-index 79be563b29160deeb2b6e409b0a59d568fb19bb2..c116c6b5e9d3b41798f30705795dbcdcf1a8421a 100644
+index 79be563..c116c6b 100644
 --- a/app/src/main/kotlin/com/crdroid/gamespace/data/GameSession.kt
 +++ b/app/src/main/kotlin/com/crdroid/gamespace/data/GameSession.kt
 @@ -59,9 +59,7 @@ class GameSession @Inject constructor(
@@ -400,7 +400,7 @@ index 79be563b29160deeb2b6e409b0a59d568fb19bb2..c116c6b5e9d3b41798f30705795dbcdc
          orig.highTouchPollingRate?.let { systemSettings.highTouchPollingRate = it }
          orig.fastChargeMode?.let { systemSettings.fastChargeMode = it }
 diff --git a/app/src/main/kotlin/com/crdroid/gamespace/data/SystemSettings.kt b/app/src/main/kotlin/com/crdroid/gamespace/data/SystemSettings.kt
-index 67460aa098e2ab13b2c66fff95464ce89abc99c5..a6a55cab9aa5b263a37e5862205c78143c32345c 100644
+index 67460aa..a6a55ca 100644
 --- a/app/src/main/kotlin/com/crdroid/gamespace/data/SystemSettings.kt
 +++ b/app/src/main/kotlin/com/crdroid/gamespace/data/SystemSettings.kt
 @@ -54,7 +54,7 @@ class SystemSettings @Inject constructor(
@@ -525,7 +525,7 @@ index 67460aa098e2ab13b2c66fff95464ce89abc99c5..a6a55cab9aa5b263a37e5862205c7814
          }
  
 diff --git a/app/src/main/kotlin/com/crdroid/gamespace/data/UserGame.kt b/app/src/main/kotlin/com/crdroid/gamespace/data/UserGame.kt
-index 2ab502c5983dfdd34958f22297a0cfc329254c4c..5194912b1c760aef80e0216853960eeb1f1526ac 100644
+index 2ab502c..5194912 100644
 --- a/app/src/main/kotlin/com/crdroid/gamespace/data/UserGame.kt
 +++ b/app/src/main/kotlin/com/crdroid/gamespace/data/UserGame.kt
 @@ -24,7 +24,7 @@ data class UserGame(val packageName: String, val mode: Int = GameManager.GAME_MO
@@ -538,7 +538,7 @@ index 2ab502c5983dfdd34958f22297a0cfc329254c4c..5194912b1c760aef80e0216853960eeb
      }
  }
 diff --git a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GameBarView.kt b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GameBarView.kt
-index 6cd940c46719faa8dedf9bb67a45173a455a63bb..2c83f75e3284e1dcc6aefc60130b0cff17b7e980 100644
+index 6cd940c..2c83f75 100644
 --- a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GameBarView.kt
 +++ b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GameBarView.kt
 @@ -87,13 +87,11 @@ private const val DRAG_THRESHOLD_DP = 12
@@ -598,7 +598,7 @@ index 6cd940c46719faa8dedf9bb67a45173a455a63bb..2c83f75e3284e1dcc6aefc60130b0cff
              PillButton(
                  icon = R.drawable.ic_sports_esports,
 diff --git a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GameSideBar.kt b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GameSideBar.kt
-index d588ae17971bbd5783ccb240aec8bbd15ffe6c7c..533d3056fd6245221820d9ea2c57be5c2b54847e 100644
+index d588ae1..533d305 100644
 --- a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GameSideBar.kt
 +++ b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GameSideBar.kt
 @@ -25,8 +25,6 @@ import android.graphics.PixelFormat
@@ -672,7 +672,7 @@ index d588ae17971bbd5783ccb240aec8bbd15ffe6c7c..533d3056fd6245221820d9ea2c57be5c
      }
  
 diff --git a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/SessionService.kt b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/SessionService.kt
-index 658068b5405d319714bb35fee792e22bb72a763a..13d1cbee3e271bb406fb8bd15be8c4ae9c5091bd 100644
+index 658068b..13d1cbe 100644
 --- a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/SessionService.kt
 +++ b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/SessionService.kt
 @@ -64,9 +64,6 @@ class SessionService : Hilt_SessionService() {
@@ -702,7 +702,7 @@ index 658068b5405d319714bb35fee792e22bb72a763a..13d1cbee3e271bb406fb8bd15be8c4ae
  
      private fun applyAutoDnd() {
 diff --git a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/SystemToggles.kt b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/SystemToggles.kt
-index 1907db5419af7fdfc86e500cbd8857b56a84c064..81422bb950d5d68589a388183de493010926b3af 100644
+index 1907db5..81422bb 100644
 --- a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/SystemToggles.kt
 +++ b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/SystemToggles.kt
 @@ -83,8 +83,6 @@ object Feature {
@@ -831,7 +831,7 @@ index 1907db5419af7fdfc86e500cbd8857b56a84c064..81422bb950d5d68589a388183de49301
          const val CHANGE_DELAY_MS = 150L
      }
 diff --git a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/TileRepository.kt b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/TileRepository.kt
-index b01f1e22bed8dc7353d4d7bd5d2ddac451bf57f3..faeed57244f0075f7a418ce9c232ff002516fd84 100644
+index b01f1e2..faeed57 100644
 --- a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/TileRepository.kt
 +++ b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/TileRepository.kt
 @@ -184,7 +184,6 @@ class TileRepository @Inject constructor(
@@ -862,7 +862,7 @@ index b01f1e22bed8dc7353d4d7bd5d2ddac451bf57f3..faeed57244f0075f7a418ce9c232ff00
              id = Feature.SCREENSHOT,
              label = context.getString(R.string.tile_screenshot),
 diff --git a/app/src/main/kotlin/com/crdroid/gamespace/settings/SettingsScreen.kt b/app/src/main/kotlin/com/crdroid/gamespace/settings/SettingsScreen.kt
-index beece796810cb436eefdd15260ab993e4df3846c..8abf43c961ef7b55832bb6c30ae4a955b902cf63 100644
+index beece79..8abf43c 100644
 --- a/app/src/main/kotlin/com/crdroid/gamespace/settings/SettingsScreen.kt
 +++ b/app/src/main/kotlin/com/crdroid/gamespace/settings/SettingsScreen.kt
 @@ -109,7 +109,6 @@ private fun InGameSettings(viewModel: SettingsViewModel, prefs: SharedPreference
@@ -926,7 +926,7 @@ index beece796810cb436eefdd15260ab993e4df3846c..8abf43c961ef7b55832bb6c30ae4a955
              SliderPreference(
                  title = stringResource(R.string.icon_idle_opacity_title),
 diff --git a/app/src/main/kotlin/com/crdroid/gamespace/ui/viewmodel/SettingsViewModel.kt b/app/src/main/kotlin/com/crdroid/gamespace/ui/viewmodel/SettingsViewModel.kt
-index 99ffaf1d123031fed4fbc3f8a33979db29440c1c..1c00f2a6d6579fe9c849890e80eb25be854e45e6 100644
+index 99ffaf1..1c00f2a 100644
 --- a/app/src/main/kotlin/com/crdroid/gamespace/ui/viewmodel/SettingsViewModel.kt
 +++ b/app/src/main/kotlin/com/crdroid/gamespace/ui/viewmodel/SettingsViewModel.kt
 @@ -10,7 +10,6 @@ import android.content.Intent
@@ -966,7 +966,7 @@ index 99ffaf1d123031fed4fbc3f8a33979db29440c1c..1c00f2a6d6579fe9c849890e80eb25be
      }
  
 diff --git a/app/src/main/privapp_whitelist_com.crdroid.gamespace.xml b/app/src/main/privapp_whitelist_com.crdroid.gamespace.xml
-index 08d5d0801c920163d5d4aff5eda622ad9818db92..b17f91b1c73b2d439e71bc8f11500374e7cf07ab 100644
+index 08d5d08..b17f91b 100644
 --- a/app/src/main/privapp_whitelist_com.crdroid.gamespace.xml
 +++ b/app/src/main/privapp_whitelist_com.crdroid.gamespace.xml
 @@ -16,7 +16,7 @@
@@ -978,3 +978,15 @@ index 08d5d0801c920163d5d4aff5eda622ad9818db92..b17f91b1c73b2d439e71bc8f11500374
          <permission name="android.permission.INTERACT_ACROSS_USERS" />
          <permission name="android.permission.MANAGE_GAME_MODE" />
          <permission name="android.permission.QUERY_ALL_PACKAGES" />
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index d676060..169d0c2 100644
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -241,4 +241,6 @@
+ 
+     <string name="double_tap_sleep_disabled_title">Disable double tap to sleep</string>
+     <string name="double_tap_sleep_disabled_summary">Ignore double taps on the status bar while gaming</string>
+- </resources>
++     <string name="generic_search">Search</string>
++    <string name="generic_back">Back</string>
++</resources>

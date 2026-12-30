@@ -7,7 +7,7 @@ public final class Centre {
     public static final int BRIGHTNESS_ONLY = 0, PAIRED = 1, ROWS = 2;
 
     public static int sliders(int choice, int availableDp, float fontScale) {
-        if (choice == PAIRED && availableDp >= 352 && fontScale <= 1.15f) return PAIRED;
+        if (choice == PAIRED && availableDp >= 300 && fontScale <= 1.25f) return PAIRED;
         return choice == PAIRED || choice == ROWS ? ROWS : BRIGHTNESS_ONLY;
     }
 
@@ -15,7 +15,7 @@ public final class Centre {
 
     public static int columns(int stock, int choice, int widthDp, float fontScale) {
         int count = choice == 1 ? 4 : choice == 2 ? 6 : 0;
-        if (count == 0 || widthDp < count * 56 + 32 || fontScale > 1.15f) return stock;
+        if (count == 0 || widthDp < 300 || fontScale > 1.30f) return stock;
         return count;
     }
 
@@ -77,8 +77,8 @@ public final class Centre {
     public static boolean mediaFirst(int style) { return style == 2 || style == 4 || style == 5 || style == CONTROL_CENTRE; }
     public static int cornerDp(int shape) {
         switch (shape) {
-            case 1: return 12;
-            case 2: return 22;
+            case 1: return 16;
+            case 2: return 26;
             case 3: return 50;
             default: return 0;
         }

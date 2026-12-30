@@ -1,5 +1,5 @@
 diff --git a/Android.bp b/Android.bp
-index 7f51f2e7c61c50de0e0e486d14aa00da40cb67a2..b011469e79683cad2342b89eb0a99aac62eb9415 100644
+index 7f51f2e7c61..b011469e796 100644
 --- a/Android.bp
 +++ b/Android.bp
 @@ -68,6 +68,7 @@ android_library {
@@ -12,19 +12,19 @@ index 7f51f2e7c61c50de0e0e486d14aa00da40cb67a2..b011469e79683cad2342b89eb0a99aac
          "androidx.lifecycle_lifecycle-livedata-ktx",
 diff --git a/res/drawable-night/prism_homepage_icon_bg.xml b/res/drawable-night/prism_homepage_icon_bg.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..c304d6f3f91564024771452987995d4e1fdcabdf
+index 00000000000..c0a6e85cf78
 --- /dev/null
 +++ b/res/drawable-night/prism_homepage_icon_bg.xml
 @@ -0,0 +1,6 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<shape xmlns:android="http://schemas.android.com/apk/res/android"
-+    android:shape="rectangle">
-+    <solid android:color="@android:color/system_accent2_800" />
-+    <corners android:radius="13dp" />
++    android:shape="oval">
++    <solid android:color="#2E261B" />
++    <stroke android:width="1dp" android:color="#33D4BC8B" />
 +</shape>
 diff --git a/res/drawable/ic_prism_studio.xml b/res/drawable/ic_prism_studio.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..a49e46dc3f666260c27b5dfdb6383db3e0e78ba5
+index 00000000000..a49e46dc3f6
 --- /dev/null
 +++ b/res/drawable/ic_prism_studio.xml
 @@ -0,0 +1,7 @@
@@ -37,19 +37,19 @@ index 0000000000000000000000000000000000000000..a49e46dc3f666260c27b5dfdb6383db3
 +</vector>
 diff --git a/res/drawable/prism_homepage_icon_bg.xml b/res/drawable/prism_homepage_icon_bg.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..e9ff1590ac250ca5e674ad8c5a2dedf44005cb63
+index 00000000000..048102b6204
 --- /dev/null
 +++ b/res/drawable/prism_homepage_icon_bg.xml
 @@ -0,0 +1,6 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<shape xmlns:android="http://schemas.android.com/apk/res/android"
-+    android:shape="rectangle">
-+    <solid android:color="@android:color/system_accent2_100" />
-+    <corners android:radius="13dp" />
++    android:shape="oval">
++    <solid android:color="#EDE0C7" />
++    <stroke android:width="1dp" android:color="#337D633A" />
 +</shape>
 diff --git a/res/layout/prism_about_header.xml b/res/layout/prism_about_header.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..b6272f68e8c3652dfe1ef8b1eb3b76889bda77af
+index 00000000000..b6272f68e8c
 --- /dev/null
 +++ b/res/layout/prism_about_header.xml
 @@ -0,0 +1,6 @@
@@ -59,8 +59,31 @@ index 0000000000000000000000000000000000000000..b6272f68e8c3652dfe1ef8b1eb3b7688
 +    android:layout_height="wrap_content"
 +    android:layout_marginHorizontal="16dp"
 +    android:layout_marginVertical="8dp" />
+diff --git a/res/layout/prism_settings_banner.xml b/res/layout/prism_settings_banner.xml
+new file mode 100644
+index 00000000000..2cae0e78b16
+--- /dev/null
++++ b/res/layout/prism_settings_banner.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<org.prismos.glass.PrismSettingsBanner xmlns:android="http://schemas.android.com/apk/res/android"
++    android:layout_width="match_parent"
++    android:layout_height="wrap_content" />
+diff --git a/res/values/cm_strings.xml b/res/values/cm_strings.xml
+index 8b8d9ffa110..0184109c68a 100644
+--- a/res/values/cm_strings.xml
++++ b/res/values/cm_strings.xml
+@@ -38,7 +38,7 @@
+     <string name="berry_black_theme_summary">Pure black background for dark theme</string>
+ 
+     <!-- Device Info screen. LineageOS legal. -->
+-    <string name="lineagelicense_title">LineageOS legal</string>
++    <string name="lineagelicense_title">PrismOS legal</string>
+ 
+     <!-- [CHAR LIMIT=NONE] Device Info screen. Countdown for user taps to enable development settings -->
+     <string name="show_dev_countdown_cm">{count, plural,
 diff --git a/res/values/config.xml b/res/values/config.xml
-index e3c45481d70667cb3618ca71d4fce9c4836a0f41..8b1dd83cb48fc92a4c421cfe49afad1662504d5c 100644
+index e3c45481d70..8b1dd83cb48 100644
 --- a/res/values/config.xml
 +++ b/res/values/config.xml
 @@ -838,7 +838,7 @@
@@ -74,7 +97,7 @@ index e3c45481d70667cb3618ca71d4fce9c4836a0f41..8b1dd83cb48fc92a4c421cfe49afad16
      <bool name="config_privatespace_account_login_enabled">false</bool>
 diff --git a/res/values/prism.xml b/res/values/prism.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..012352f4af5c0b795cd6195b63268c46229f3ae3
+index 00000000000..012352f4af5
 --- /dev/null
 +++ b/res/values/prism.xml
 @@ -0,0 +1,26 @@
@@ -105,7 +128,7 @@ index 0000000000000000000000000000000000000000..012352f4af5c0b795cd6195b63268c46
 +    <string name="prism_find_edge_terms">File Dock, share files, sidebar, minimized tasks, favorite apps</string>
 +</resources>
 diff --git a/res/values/themes.xml b/res/values/themes.xml
-index 7422dbc2572ecef87893c5e51365c513813c2de1..e55527bda100cff7e385c5697831a73ded63d9ec 100644
+index 7422dbc2572..e55527bda10 100644
 --- a/res/values/themes.xml
 +++ b/res/values/themes.xml
 @@ -32,7 +32,10 @@
@@ -130,7 +153,7 @@ index 7422dbc2572ecef87893c5e51365c513813c2de1..e55527bda100cff7e385c5697831a73d
  
          <!-- action bar, needed for search bar icon tinting -->
 diff --git a/res/xml/my_device_info.xml b/res/xml/my_device_info.xml
-index 9148a9d23f13a53ef0f5cbabd0a5ffa366eff4d5..a23c0663585175d9a0fc089a63d32b0624a20dac 100644
+index 9148a9d23f1..a23c0663585 100644
 --- a/res/xml/my_device_info.xml
 +++ b/res/xml/my_device_info.xml
 @@ -21,6 +21,12 @@
@@ -163,10 +186,25 @@ index 9148a9d23f13a53ef0f5cbabd0a5ffa366eff4d5..a23c0663585175d9a0fc089a63d32b06
  
      <PreferenceCategory
 diff --git a/res/xml/top_level_settings.xml b/res/xml/top_level_settings.xml
-index 93f4c9fa963499f92b3a0f984459394b50bfc081..f6a46e01854e742b0a52257aa6a99508560903ac 100644
+index 93f4c9fa963..cf70bbc3c22 100644
 --- a/res/xml/top_level_settings.xml
 +++ b/res/xml/top_level_settings.xml
-@@ -55,6 +55,16 @@
+@@ -20,6 +20,14 @@
+     xmlns:settings="http://schemas.android.com/apk/res-auto"
+     android:key="top_level_settings">
+ 
++    <com.android.settingslib.widget.LayoutPreference
++        android:key="prism_settings_banner"
++        android:order="-200"
++        android:layout="@layout/prism_settings_banner"
++        android:selectable="false"/>
++
++
++
+     <PreferenceCategory
+         android:order="-140"
+         android:key="top_level_account_category"
+@@ -55,6 +63,16 @@
          android:order="-120"
          android:key="top_level_personalize_category"
          android:layout="@layout/settingslib_expressive_untitled_preference_category">
@@ -184,10 +222,25 @@ index 93f4c9fa963499f92b3a0f984459394b50bfc081..f6a46e01854e742b0a52257aa6a99508
              android:fragment="com.android.settings.applications.AppDashboardFragment"
              android:icon="@drawable/ic_apps_filled"
 diff --git a/res/xml/top_level_settings_expressive.xml b/res/xml/top_level_settings_expressive.xml
-index 818c59b66f29643e2a4f642dd7985d412d193935..0e9d541075eb3749fd02056acf805bbb8b5d8102 100644
+index 818c59b66f2..4eb9ce3aec6 100644
 --- a/res/xml/top_level_settings_expressive.xml
 +++ b/res/xml/top_level_settings_expressive.xml
-@@ -47,6 +47,16 @@
+@@ -20,6 +20,14 @@
+     xmlns:settings="http://schemas.android.com/apk/res-auto"
+     android:key="top_level_settings">
+ 
++    <com.android.settingslib.widget.LayoutPreference
++        android:key="prism_settings_banner"
++        android:order="-200"
++        android:layout="@layout/prism_settings_banner"
++        android:selectable="false"/>
++
++
++
+     <com.android.settingslib.widget.UntitledPreferenceCategory
+         android:order="-130"
+         android:key="top_level_connectivity_category">
+@@ -47,6 +55,16 @@
      <com.android.settingslib.widget.UntitledPreferenceCategory
          android:order="-120"
          android:key="top_level_personalize_category">
@@ -205,7 +258,7 @@ index 818c59b66f29643e2a4f642dd7985d412d193935..0e9d541075eb3749fd02056acf805bbb
              android:fragment="com.android.settings.applications.AppDashboardFragment"
              android:icon="@drawable/ic_homepage_apps"
 diff --git a/res/xml/top_level_settings_expressive_desktop.xml b/res/xml/top_level_settings_expressive_desktop.xml
-index 16335e2de93ce94d723706576af5f47f7de5635a..67aca8f447044fa909e945f563e77eb1e8f991b5 100644
+index 16335e2de93..67aca8f4470 100644
 --- a/res/xml/top_level_settings_expressive_desktop.xml
 +++ b/res/xml/top_level_settings_expressive_desktop.xml
 @@ -65,6 +65,16 @@
@@ -226,7 +279,7 @@ index 16335e2de93ce94d723706576af5f47f7de5635a..67aca8f447044fa909e945f563e77eb1
              android:fragment="com.android.settings.applications.AppDashboardFragment"
              android:icon="@drawable/ic_homepage_apps"
 diff --git a/src/com/android/settings/applications/ClonedAppsPreferenceController.java b/src/com/android/settings/applications/ClonedAppsPreferenceController.java
-index d134ceccd88d0a6f1c6d5acfd746f1b2d3c7a375..ce254567c24403dea77fa512554933b12b282e00 100644
+index d134ceccd88..ce254567c24 100644
 --- a/src/com/android/settings/applications/ClonedAppsPreferenceController.java
 +++ b/src/com/android/settings/applications/ClonedAppsPreferenceController.java
 @@ -22,6 +22,7 @@ import android.content.Context;
@@ -256,7 +309,7 @@ index d134ceccd88d0a6f1c6d5acfd746f1b2d3c7a375..ce254567c24403dea77fa512554933b1
                  PROPERTY_CLONED_APPS_ENABLED, true)
                  && mContext.getResources().getBoolean(R.bool.config_cloned_apps_page_enabled)
 diff --git a/src/com/android/settings/search/SettingsSearchIndexablesProvider.java b/src/com/android/settings/search/SettingsSearchIndexablesProvider.java
-index 0e8da9568fd7f32fc264cc100dc0baf92452bd18..7d03c4a8c6c1a803a040e5ebd892d7f8e6d98628 100644
+index 0e8da9568fd..7d03c4a8c6c 100644
 --- a/src/com/android/settings/search/SettingsSearchIndexablesProvider.java
 +++ b/src/com/android/settings/search/SettingsSearchIndexablesProvider.java
 @@ -387,9 +387,43 @@ public class SettingsSearchIndexablesProvider extends PreferenceSearchIndexables
@@ -304,7 +357,7 @@ index 0e8da9568fd7f32fc264cc100dc0baf92452bd18..7d03c4a8c6c1a803a040e5ebd892d7f8
              SearchIndexableData bundle) {
          final Indexable.SearchIndexProvider provider = bundle.getSearchIndexProvider();
 diff --git a/src/com/android/settings/widget/HomepagePreference.java b/src/com/android/settings/widget/HomepagePreference.java
-index 77101e537e74ddc013fc7b8bbc41b5d8b427819a..5427c502ce6c657008834b56d9e9927e6403cf38 100644
+index 77101e537e7..5427c502ce6 100644
 --- a/src/com/android/settings/widget/HomepagePreference.java
 +++ b/src/com/android/settings/widget/HomepagePreference.java
 @@ -57,6 +57,41 @@ public class HomepagePreference extends Preference implements

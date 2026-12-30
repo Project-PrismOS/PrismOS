@@ -1,5 +1,5 @@
 diff --git a/app/Android.bp b/app/Android.bp
-index 636155a336b05f2131f84df9b39d5e74afd067d8..fa0c1fbc48c5dc20697e8ecfd8c80274e6acf4f8 100644
+index 636155a..fa0c1fb 100644
 --- a/app/Android.bp
 +++ b/app/Android.bp
 @@ -23,6 +23,7 @@ android_app {
@@ -10,11 +10,59 @@ index 636155a336b05f2131f84df9b39d5e74afd067d8..fa0c1fbc48c5dc20697e8ecfd8c80274
          "androidx.activity_activity",
          "androidx.leanback_leanback",
          "SettingsLib",
+diff --git a/app/src/main/java/org/lineageos/setupwizard/SetupWizardActivity.kt b/app/src/main/java/org/lineageos/setupwizard/SetupWizardActivity.kt
+index 20d7796..4caac7f 100644
+--- a/app/src/main/java/org/lineageos/setupwizard/SetupWizardActivity.kt
++++ b/app/src/main/java/org/lineageos/setupwizard/SetupWizardActivity.kt
+@@ -25,6 +25,26 @@ class SetupWizardActivity : AppCompatActivity() {
+             finish()
+             return
+         }
++        if (SetupWizardUtils.hasGMS(this) && SetupWizardUtils.isOwner() && !SetupWizardUtils.isManagedProfile(this)) {
++            val welcomeDone = android.provider.Settings.Global.getInt(
++                contentResolver, "prism_welcome_done", 0) != 0
++            if (!welcomeDone) {
++                startActivity(Intent(this, WelcomeActivity::class.java).apply {
++                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
++                })
++                finish()
++                return
++            }
++            SetupWizardUtils.disableHome(this)
++            val gmsIntent = Intent(Intent.ACTION_MAIN).apply {
++                addCategory(Intent.CATEGORY_HOME)
++                setPackage("com.google.android.setupwizard")
++                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
++            }
++            runCatching { startActivity(gmsIntent) }
++            finish()
++            return
++        }
+         SetupWizardUtils.enableComponent(this, WizardManager::class.java)
+         SetupWizardUtils.enableGesturalNavigation(this)
+         val scriptUri =
+diff --git a/app/src/main/java/org/lineageos/setupwizard/SetupWizardApp.kt b/app/src/main/java/org/lineageos/setupwizard/SetupWizardApp.kt
+index 95056e1..7094678 100644
+--- a/app/src/main/java/org/lineageos/setupwizard/SetupWizardApp.kt
++++ b/app/src/main/java/org/lineageos/setupwizard/SetupWizardApp.kt
+@@ -58,7 +58,11 @@ class SetupWizardApp : Application() {
+         statusBarManager = SetupWizardUtils.disableStatusBar(this)
+         handler.postDelayed(radioTimeoutRunnable, RADIO_READY_TIMEOUT.toLong())
+         if (SetupWizardUtils.hasGMS(this)) {
+-            SetupWizardUtils.disableHome(this)
++            val provisioned = Settings.Global.getInt(contentResolver, Settings.Global.DEVICE_PROVISIONED, 0) != 0
++            val welcomeDone = Settings.Global.getInt(contentResolver, "prism_welcome_done", 0) != 0
++            if (provisioned || welcomeDone || !SetupWizardUtils.isOwner() || SetupWizardUtils.isManagedProfile(this)) {
++                SetupWizardUtils.disableHome(this)
++            }
+             if (SetupWizardUtils.isOwner()) {
+                 Settings.Global.putInt(contentResolver, Settings.Global.ASSISTED_GPS_ENABLED, 1)
+             }
 diff --git a/app/src/main/java/org/lineageos/setupwizard/WelcomeActivity.kt b/app/src/main/java/org/lineageos/setupwizard/WelcomeActivity.kt
-index f695e0ad11c32ea3d6da9868a56bab0a945d2948..844df1f837d09b1f2af211dc2bb6595146bc2925 100644
+index f695e0a..2ea3c03 100644
 --- a/app/src/main/java/org/lineageos/setupwizard/WelcomeActivity.kt
 +++ b/app/src/main/java/org/lineageos/setupwizard/WelcomeActivity.kt
-@@ -27,6 +27,24 @@ import org.lineageos.setupwizard.system.DeviceInfoActivity
+@@ -27,6 +27,42 @@ import org.lineageos.setupwizard.system.DeviceInfoActivity
  import org.lineageos.setupwizard.util.SetupWizardUtils
  
  class WelcomeActivity : SubBaseActivity() {
@@ -27,11 +75,29 @@ index f695e0ad11c32ea3d6da9868a56bab0a945d2948..844df1f837d09b1f2af211dc2bb65951
 +
 +    private fun completeIntroduction() {
 +        // Leave Google-owned, managed and protected setup in the platform wizard.
++        if (SetupWizardUtils.hasGMS(this)) {
++            android.provider.Settings.Global.putInt(contentResolver, "prism_welcome_done", 1)
++            SetupWizardUtils.disableHome(this)
++            val gmsIntent = Intent(Intent.ACTION_MAIN).apply {
++                addCategory(Intent.CATEGORY_HOME)
++                setPackage("com.google.android.setupwizard")
++                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
++            }
++            val launched = runCatching {
++                startActivity(gmsIntent)
++                true
++            }.getOrDefault(false)
++            if (launched) {
++                finish()
++                return
++            }
++            onNextPressed()
++            return
++        }
 +        val personal = runCatching {
 +            val policy = getSystemService(android.app.admin.DevicePolicyManager::class.java)
 +            val block = getSystemService(android.service.persistentdata.PersistentDataBlockManager::class.java)
-+            !SetupWizardUtils.hasGMS(this) && policy?.isDeviceManaged == false &&
-+                block?.isFactoryResetProtectionActive != true
++            policy?.isDeviceManaged == false && block?.isFactoryResetProtectionActive != true
 +        }.getOrDefault(false)
 +        if (personal) SetupWizardUtils.finishSetupWizard(this) else onNextPressed()
 +    }
@@ -39,7 +105,7 @@ index f695e0ad11c32ea3d6da9868a56bab0a945d2948..844df1f837d09b1f2af211dc2bb65951
  
      private val isSkipAvailable: Boolean
          get() = Build.TYPE == "eng"
-@@ -43,10 +61,27 @@ class WelcomeActivity : SubBaseActivity() {
+@@ -43,10 +79,27 @@ class WelcomeActivity : SubBaseActivity() {
          onBackPressedDispatcher.addCallback(
              this,
              object : OnBackPressedCallback(true) {

@@ -8,7 +8,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
-import android.graphics.Typeface;
+import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.BatteryManager;
@@ -27,11 +27,15 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import java.io.IOException;
+import java.lang.reflect.Method;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Additional About phone header. Android owns the original device, build and security rows below. */
+/**
+ * Modern PrismOS About Phone hero card (warm frosted glass, version pills,
+ * maintainer & project badges, device outline, and 2x3 live spec grid).
+ */
 public final class AboutHeader extends LinearLayout {
     private static final String ACTION_SYSTEM_UPDATE = Settings.ACTION_SYSTEM_UPDATE_SETTINGS;
     private static final ExecutorService IO = Executors.newSingleThreadExecutor(r -> {
@@ -40,134 +44,228 @@ public final class AboutHeader extends LinearLayout {
         return t;
     });
 
+    // Warm gold/sand Monet-friendly palette matching default theme
+    private static final int WARM_BG = 0xFF1A1712;
+    private static final int WARM_CARD = 0xFF231F19;
+    private static final int WARM_STROKE = 0x2EFFFFFF;
+    private static final int WARM_GOLD = 0xFFD4BC8B;
+
+    private final boolean dark;
     private final int cardBg;
+    private final int subCardBg;
     private final int ink;
     private final int secondary;
     private final int accent;
     private final int track;
-    private final boolean compact;
-    private final TextView storageSummary;
-    private final ProgressBar storageBar;
-    private final LinearLayout storageCard;
-    private final LinearLayout specGrid;
-    private final TextView versionView;
-    private boolean animated;
+    private final LinearLayout specContainer;
     private int generation;
 
     public AboutHeader(Context c, AttributeSet attrs) {
         super(c, attrs);
         Configuration cfg = c.getResources().getConfiguration();
-        boolean dark = (cfg.uiMode & Configuration.UI_MODE_NIGHT_MASK)
+        dark = (cfg.uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
-        cardBg = c.getColor(dark ? android.R.color.system_neutral1_800 : android.R.color.system_neutral1_0);
-        ink = c.getColor(dark ? android.R.color.system_neutral1_50 : android.R.color.system_neutral1_900);
-        secondary = c.getColor(dark ? android.R.color.system_neutral2_200 : android.R.color.system_neutral2_700);
-        accent = c.getColor(dark ? android.R.color.system_accent1_200 : android.R.color.system_accent1_700);
-        track = (secondary & 0x00FFFFFF) | 0x26000000;
-        compact = cfg.screenWidthDp < 360 || cfg.fontScale >= 1.3f;
+        cardBg = dark ? WARM_BG : c.getColor(android.R.color.system_neutral1_50);
+        subCardBg = dark ? WARM_CARD : c.getColor(android.R.color.system_neutral1_0);
+        ink = dark ? 0xFFF7F2E9 : c.getColor(android.R.color.system_neutral1_900);
+        secondary = dark ? 0xFFC2B7A3 : c.getColor(android.R.color.system_neutral2_700);
+        accent = dark ? WARM_GOLD : c.getColor(android.R.color.system_accent1_700);
+        track = (accent & 0x00FFFFFF) | 0x2E000000;
 
         setOrientation(VERTICAL);
-        setPadding(0, dp(4), 0, dp(8));
+        setPadding(0, dp(4), 0, dp(10));
 
+        // ================= HERO CARD (PrismOS Logo + Name + Pills + Maintainer/Project) =================
         LinearLayout hero = new LinearLayout(c);
-        hero.setOrientation(HORIZONTAL);
-        hero.setGravity(Gravity.CENTER_VERTICAL);
-        hero.setPadding(dp(18), dp(20), dp(18), dp(20));
+        hero.setOrientation(VERTICAL);
+        hero.setGravity(Gravity.CENTER_HORIZONTAL);
+        hero.setPadding(dp(18), dp(24), dp(18), dp(18));
+        GradientDrawable heroBg = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                dark
+                        ? new int[]{0xFF2B241A, 0xFF1F1B15, 0xFF473724}
+                        : new int[]{0xFFF4EDE0, 0xFFEDE3D1, 0xFFDDCBA9});
+        heroBg.setCornerRadius(dp(28));
+        heroBg.setStroke(Math.max(1, dp(1)), dark ? WARM_STROKE : 0x22000000);
+        hero.setBackground(heroBg);
 
+        // PrismOS Mark Logo
         PrismMark mark = new PrismMark(c, null);
         mark.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        LayoutParams markLp = new LayoutParams(dp(64), dp(64));
-        markLp.setMarginEnd(dp(14));
+        LayoutParams markLp = new LayoutParams(dp(58), dp(58));
+        markLp.bottomMargin = dp(10);
         hero.addView(mark, markLp);
 
-        LinearLayout titles = new LinearLayout(c);
-        titles.setOrientation(VERTICAL);
-        TextView name = text(c, c.getString(R.string.prism_about_name), 22, ink, true);
-        name.setAccessibilityHeading(true);
-        titles.addView(name);
+        // Title: PrismOS
+        String osName = readOptionalString(c, "prism_about_name");
+        if (osName.isEmpty()) osName = "PrismOS";
+        TextView title = text(c, osName, 27, ink, true);
+        title.setGravity(Gravity.CENTER);
+        title.setAccessibilityHeading(true);
+        hero.addView(title);
 
-        String version = readOptionalString(c, "prism_os_version");
-        String subtitle = version.isEmpty() ? Build.MODEL : version + " · " + Build.MODEL;
-        versionView = text(c, subtitle, 14, secondary, false);
-        versionView.setPadding(0, dp(2), 0, 0);
-        titles.addView(versionView);
-        hero.addView(titles, new LayoutParams(0, -2, 1f));
+        // Subtitle: LIQUID EDITION
+        TextView edition = text(c, "LIQUID EDITION", 10, accent, true);
+        edition.setGravity(Gravity.CENTER);
+        edition.setLetterSpacing(0.28f);
+        edition.setPadding(0, dp(4), 0, dp(14));
+        hero.addView(edition);
 
+        // 3 Pills Row: [17.0] [UNOFFICIAL] [v1.0]
+        LinearLayout pills = new LinearLayout(c);
+        pills.setOrientation(HORIZONTAL);
+        pills.setGravity(Gravity.CENTER);
+        String releaseVer = Build.VERSION.RELEASE == null ? "17" : Build.VERSION.RELEASE;
+        if (!releaseVer.contains(".")) releaseVer = releaseVer + ".0";
+        String buildType = getSysProp("ro.prism.releasetype",
+                getSysProp("ro.lineage.releasetype", "UNOFFICIAL")).toUpperCase(Locale.ROOT);
+        String prismVer = readOptionalString(c, "prism_os_version");
+        if (prismVer.isEmpty()) prismVer = "v1.0";
+
+        pills.addView(makePill(c, releaseVer, accent, dark ? 0xFF1A150E : 0xFFFFFFFF, true));
+        pills.addView(spacer(c, dp(8)));
+        pills.addView(makePill(c, buildType, dark ? 0xFF14120F : 0xFFE5DEC9, ink, true));
+        pills.addView(spacer(c, dp(8)));
+        pills.addView(makePill(c, prismVer, dark ? 0x663A3227 : 0x44C8B48E, ink, false));
+        hero.addView(pills);
+
+        // 2-Column Badges: [Yash / MAINTAINER]  [Project-PrismOS / DEVELOPER]
+        LinearLayout creditsRow = new LinearLayout(c);
+        creditsRow.setOrientation(HORIZONTAL);
+        LayoutParams crLp = new LayoutParams(-1, -2);
+        crLp.topMargin = dp(18);
+        String maintainer = readOptionalString(c, "prism_maintainer");
+        if (maintainer.isEmpty()) maintainer = getSysProp("ro.prism.maintainer", "Yash");
+        creditsRow.addView(makeBadgeCard(c, maintainer, "MAINTAINER"),
+                new LayoutParams(0, -2, 1f));
+        creditsRow.addView(spacer(c, dp(10)));
+        creditsRow.addView(makeBadgeCard(c, "Project-PrismOS", "DEVELOPER"),
+                new LayoutParams(0, -2, 1f));
+        hero.addView(creditsRow, crLp);
+
+        // Optional Update button
         Intent updateIntent = resolveUpdater(c);
         if (updateIntent != null) {
             TextView update = text(c, c.getString(R.string.prism_about_update), 13, accent, true);
-            update.setPadding(dp(12), dp(8), dp(12), dp(8));
-            update.setMinHeight(dp(48));
             update.setGravity(Gravity.CENTER);
-            GradientDrawable pill = new GradientDrawable();
-            pill.setColor((accent & 0x00FFFFFF) | 0x1F000000);
-            pill.setCornerRadius(dp(20));
+            update.setPadding(dp(16), dp(9), dp(16), dp(9));
+            GradientDrawable uBg = new GradientDrawable();
+            uBg.setColor((accent & 0x00FFFFFF) | 0x1F000000);
+            uBg.setCornerRadius(dp(20));
+            uBg.setStroke(Math.max(1, dp(1)), (accent & 0x00FFFFFF) | 0x44000000);
             update.setBackground(new RippleDrawable(
-                    ColorStateList.valueOf((accent & 0x00FFFFFF) | 0x2E000000), pill, null));
+                    ColorStateList.valueOf((accent & 0x00FFFFFF) | 0x33000000), uBg, null));
             update.setOnClickListener(v -> {
-                try {
-                    c.startActivity(updateIntent);
-                } catch (ActivityNotFoundException | SecurityException ignored) {
-                    v.setVisibility(View.GONE);
-                }
+                try { c.startActivity(updateIntent); }
+                catch (ActivityNotFoundException | SecurityException ignored) { v.setVisibility(View.GONE); }
             });
-            LayoutParams upLp = new LayoutParams(-2, -2);
-            if (compact || cfg.screenWidthDp < 440 || cfg.fontScale > 1.05f) {
-                upLp.topMargin = dp(8);
-                titles.addView(update, upLp);
-            } else {
-                upLp.setMarginStart(dp(10));
-                hero.addView(update, upLp);
-            }
+            LayoutParams uLp = new LayoutParams(-2, -2);
+            uLp.topMargin = dp(14);
+            hero.addView(update, uLp);
         }
-
-        GlassBackground.install(hero, GlassPolicy.SETTINGS);
         addView(hero, new LayoutParams(-1, -2));
 
-        storageCard = card(c);
-        LinearLayout storageRow = new LinearLayout(c);
-        storageRow.setOrientation(compact ? VERTICAL : HORIZONTAL);
-        storageRow.setGravity(Gravity.CENTER_VERTICAL);
-        storageRow.addView(text(c, c.getString(R.string.prism_about_storage), 14, ink, true),
-                compact ? new LayoutParams(-1, -2) : new LayoutParams(0, -2, 1f));
-        storageSummary = text(c, "", 13, secondary, false);
-        storageRow.addView(storageSummary);
-        storageCard.addView(storageRow);
+        // ================= DEVICE CARD (Redmi 15C 5G + Outline + 2x3 Specs Grid) =================
+        LinearLayout devCard = new LinearLayout(c);
+        devCard.setOrientation(VERTICAL);
+        devCard.setPadding(dp(16), dp(18), dp(16), dp(16));
+        GradientDrawable devBg = new GradientDrawable();
+        devBg.setColor(cardBg);
+        devBg.setCornerRadius(dp(28));
+        devBg.setStroke(Math.max(1, dp(1)), dark ? 0x1CFFFFFF : 0x18000000);
+        devCard.setBackground(devBg);
 
-        storageBar = new ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
-        storageBar.setMax(1000);
-        storageBar.setProgressTintList(ColorStateList.valueOf(accent));
-        storageBar.setProgressBackgroundTintList(ColorStateList.valueOf(track));
-        LayoutParams barLp = new LayoutParams(-1, dp(6));
-        barLp.topMargin = dp(10);
-        storageCard.addView(storageBar, barLp);
-        storageCard.setVisibility(View.GONE);
-        LayoutParams storageLp = new LayoutParams(-1, -2);
-        storageLp.topMargin = dp(12);
-        addView(storageCard, storageLp);
+        LinearLayout devHeader = new LinearLayout(c);
+        devHeader.setOrientation(HORIZONTAL);
+        devHeader.setGravity(Gravity.CENTER_VERTICAL);
 
-        specGrid = new LinearLayout(c);
-        specGrid.setOrientation(VERTICAL);
-        specGrid.setVisibility(View.GONE);
-        LayoutParams gridLp = new LayoutParams(-1, -2);
-        gridLp.topMargin = dp(12);
-        addView(specGrid, gridLp);
+        LinearLayout devTexts = new LinearLayout(c);
+        devTexts.setOrientation(VERTICAL);
+        devTexts.addView(text(c, friendlyDeviceName(), 20, ink, true));
+        TextView subView = text(c, Build.DEVICE + " · " + Build.MODEL, 13, secondary, false);
+        subView.setPadding(0, dp(2), 0, 0);
+        devTexts.addView(subView);
+        devHeader.addView(devTexts, new LayoutParams(0, -2, 1f));
+
+        devHeader.addView(new PhoneOutline(c, accent, secondary), new LayoutParams(dp(44), dp(58)));
+        devCard.addView(devHeader);
+
+        specContainer = new LinearLayout(c);
+        specContainer.setOrientation(VERTICAL);
+        LayoutParams scLp = new LayoutParams(-1, -2);
+        scLp.topMargin = dp(14);
+        devCard.addView(specContainer, scLp);
+
+        LayoutParams devLp = new LayoutParams(-1, -2);
+        devLp.topMargin = dp(12);
+        addView(devCard, devLp);
+    }
+
+    private static String getSysProp(String key, String fallback) {
+        try {
+            Class<?> sp = Class.forName("android.os.SystemProperties");
+            Method get = sp.getMethod("get", String.class, String.class);
+            String v = (String) get.invoke(null, key, fallback);
+            return (v == null || v.trim().isEmpty()) ? fallback : v.trim();
+        } catch (Throwable ignored) {
+            return fallback;
+        }
+    }
+
+    private String friendlyDeviceName() {
+        String dev = Build.DEVICE == null ? "" : Build.DEVICE.toLowerCase(Locale.ROOT);
+        if (dev.equals("tornado")) return "Redmi 15C 5G";
+        if (dev.equals("air")) return "Redmi 13C 5G";
+        return Build.MODEL == null ? "PrismOS Device" : Build.MODEL;
+    }
+
+    private View makePill(Context c, String label, int bgColor, int fgColor, boolean bold) {
+        TextView tv = text(c, label, 12, fgColor, bold);
+        tv.setPadding(dp(14), dp(6), dp(14), dp(6));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(bgColor);
+        bg.setCornerRadius(dp(999));
+        bg.setStroke(Math.max(1, dp(1)), dark ? 0x22FFFFFF : 0x16000000);
+        tv.setBackground(bg);
+        return tv;
+    }
+
+    private View makeBadgeCard(Context c, String topText, String bottomLabel) {
+        LinearLayout box = new LinearLayout(c);
+        box.setOrientation(VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(dp(12), dp(12), dp(12), dp(12));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(dark ? 0x80261F17 : 0x99FFFFFF);
+        bg.setCornerRadius(dp(18));
+        bg.setStroke(Math.max(1, dp(1)), dark ? 0x28FFFFFF : 0x1A000000);
+        box.setBackground(bg);
+
+        TextView t = text(c, topText, 14, ink, true);
+        t.setSingleLine(true);
+        t.setGravity(Gravity.CENTER);
+        TextView b = text(c, bottomLabel, 10, accent, true);
+        b.setLetterSpacing(0.12f);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(0, dp(3), 0, 0);
+        box.addView(t);
+        box.addView(b);
+        return box;
+    }
+
+    private View spacer(Context c, int widthPx) {
+        View v = new View(c);
+        v.setLayoutParams(new LayoutParams(widthPx, 1));
+        return v;
     }
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        if (!animated && animationsEnabled(getContext())) {
-            animated = true;
-            versionView.setAlpha(0f);
-            versionView.animate().alpha(1f).setDuration(220).start();
-        }
         loadSpecs();
     }
 
     @Override protected void onDetachedFromWindow() {
         generation++;
-        versionView.animate().cancel();
-        versionView.setAlpha(1f);
         super.onDetachedFromWindow();
     }
 
@@ -178,100 +276,230 @@ public final class AboutHeader extends LinearLayout {
         Display display = getDisplay();
         IO.execute(() -> {
             long[] storage = readStorage(app);
+            long[] mem = readMemPair(app);
             String soc = readSoc();
-            String ram = optional(() -> readRam(app));
-            String battery = optional(() -> readBattery(app));
-            String screen = optional(() -> readDisplay(viewCtx, display));
+            String screen = readDisplay(display);
+            String camera = readCameraInfo();
+            String battery = readBattery(app);
             viewCtx.getMainExecutor().execute(() -> {
                 if (request != generation || !isAttachedToWindow()) return;
-                storageCard.setVisibility(storage == null ? View.GONE : View.VISIBLE);
-                if (storage != null) {
-                    long total = storage[0];
-                    long used = storage[1];
-                    storageSummary.setText(viewCtx.getString(R.string.prism_about_usage,
-                            Formatter.formatFileSize(viewCtx, used), Formatter.formatFileSize(viewCtx, total)));
-                    storageBar.setProgress((int) Math.min(1000, Math.round(used * 1000.0 / total)));
-                }
-                bindSpecs(viewCtx, soc, ram, battery, screen);
+                buildSpecGrid(viewCtx, mem, storage, soc, screen, camera, battery);
             });
         });
     }
 
-    private void bindSpecs(Context c, String soc, String ram, String battery, String display) {
-        specGrid.removeAllViews();
-        String[][] entries = {
-            {c.getString(R.string.prism_about_soc), soc},
-            {c.getString(R.string.prism_about_ram), ram},
-            {c.getString(R.string.prism_about_battery), battery},
-            {c.getString(R.string.prism_about_display), display},
-        };
-        java.util.List<String[]> visible = new java.util.ArrayList<>(4);
-        for (String[] entry : entries) {
-            if (entry[1] != null && !entry[1].isEmpty()) visible.add(entry);
-        }
-        if (visible.isEmpty()) {
-            specGrid.setVisibility(View.GONE);
-            return;
-        }
-        int step = compact ? 1 : 2;
-        for (int i = 0; i < visible.size(); i += step) {
-            LinearLayout row = new LinearLayout(c);
-            row.setOrientation(HORIZONTAL);
-            if (i > 0) {
-                LayoutParams rowLp = new LayoutParams(-1, -2);
-                rowLp.topMargin = dp(12);
-                specGrid.addView(row, rowLp);
-            } else {
-                specGrid.addView(row, new LayoutParams(-1, -2));
-            }
-            for (int j = 0; j < step && i + j < visible.size(); j++) {
-                String[] item = visible.get(i + j);
-                LinearLayout tile = card(c);
-                tile.addView(text(c, item[0], 13, secondary, false));
-                TextView value = text(c, item[1], 15, ink, true);
-                value.setPadding(0, dp(4), 0, 0);
-                tile.addView(value);
-                LayoutParams lp = new LayoutParams(0, -1, 1f);
-                if (j > 0) lp.setMarginStart(dp(12));
-                row.addView(tile, lp);
-            }
-            if (!compact && i + 1 >= visible.size()) {
-                View spacer = new View(c);
-                LayoutParams lp = new LayoutParams(0, 0, 1f);
-                lp.setMarginStart(dp(12));
-                row.addView(spacer, lp);
-            }
-        }
-        specGrid.setVisibility(View.VISIBLE);
+    private void buildSpecGrid(Context c, long[] mem, long[] storage,
+            String soc, String screen, String camera, String battery) {
+        specContainer.removeAllViews();
+
+        LinearLayout r1 = row(c, false);
+        String memTotal = mem != null ? Formatter.formatShortFileSize(c, mem[1]) : "—";
+        String memUsed = mem != null ? Formatter.formatShortFileSize(c, mem[0]) + " used" : "";
+        int memPct = (mem != null && mem[1] > 0) ? (int) Math.round(100.0 * mem[0] / mem[1]) : -1;
+        r1.addView(makeSpecTile(c, "RAM", "Memory", memTotal, memUsed, memPct),
+                new LayoutParams(0, -1, 1f));
+        r1.addView(spacer(c, dp(10)));
+
+        String stTotal = storage != null ? Formatter.formatShortFileSize(c, storage[1]) : "—";
+        String stUsed = storage != null ? Formatter.formatShortFileSize(c, storage[0]) + " used" : "";
+        int stPct = (storage != null && storage[1] > 0) ? (int) Math.round(100.0 * storage[0] / storage[1]) : -1;
+        r1.addView(makeSpecTile(c, "DSK", "Storage", stTotal, stUsed, stPct),
+                new LayoutParams(0, -1, 1f));
+        specContainer.addView(r1);
+
+        LinearLayout r2 = row(c, true);
+        r2.addView(makeSpecTile(c, "CPU", "Processor", soc, "", -1),
+                new LayoutParams(0, -1, 1f));
+        r2.addView(spacer(c, dp(10)));
+        String[] dispParts = screen.split("\\|", 2);
+        r2.addView(makeSpecTile(c, "DSP", "Display", dispParts[0],
+                dispParts.length > 1 ? dispParts[1] : "", -1),
+                new LayoutParams(0, -1, 1f));
+        specContainer.addView(r2);
+
+        LinearLayout r3 = row(c, true);
+        String[] camParts = camera.split("\\|", 2);
+        r3.addView(makeSpecTile(c, "CAM", "Camera", camParts[0],
+                camParts.length > 1 ? camParts[1] : "", -1),
+                new LayoutParams(0, -1, 1f));
+        r3.addView(spacer(c, dp(10)));
+        String[] batParts = battery.split("\\|", 2);
+        r3.addView(makeSpecTile(c, "BAT", "Battery", batParts[0],
+                batParts.length > 1 ? batParts[1] : "", -1),
+                new LayoutParams(0, -1, 1f));
+        specContainer.addView(r3);
     }
 
-    private LinearLayout card(Context c) {
+    private LinearLayout row(Context c, boolean topGap) {
         LinearLayout l = new LinearLayout(c);
-        l.setOrientation(VERTICAL);
-        l.setPadding(dp(16), dp(14), dp(16), dp(14));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(cardBg);
-        bg.setCornerRadius(dp(20));
-        l.setBackground(bg);
+        l.setOrientation(HORIZONTAL);
+        LayoutParams lp = new LayoutParams(-1, -2);
+        if (topGap) lp.topMargin = dp(10);
+        l.setLayoutParams(lp);
         return l;
     }
 
-    private TextView text(Context c, CharSequence s, int sp, int color, boolean medium) {
-        TextView t = new TextView(c);
-        t.setText(s);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
-        t.setTextColor(color);
-        if (medium) t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        return t;
+    private View makeSpecTile(Context c, String glyph, String label, String value, String sub, int pct) {
+        LinearLayout tile = new LinearLayout(c);
+        tile.setOrientation(VERTICAL);
+        tile.setPadding(dp(14), dp(14), dp(14), dp(14));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(subCardBg);
+        bg.setCornerRadius(dp(20));
+        bg.setStroke(Math.max(1, dp(1)), dark ? 0x1EFFFFFF : 0x14000000);
+        tile.setBackground(bg);
+
+        LinearLayout top = new LinearLayout(c);
+        top.setOrientation(HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView badge = text(c, glyph, 9, accent, true);
+        badge.setGravity(Gravity.CENTER);
+        badge.setMinWidth(dp(30));
+        badge.setMinHeight(dp(26));
+        badge.setPadding(dp(6), dp(4), dp(6), dp(4));
+        GradientDrawable badgeBg = new GradientDrawable();
+        badgeBg.setColor((accent & 0x00FFFFFF) | 0x26000000);
+        badgeBg.setCornerRadius(dp(9));
+        badge.setBackground(badgeBg);
+        top.addView(badge);
+
+        top.addView(new View(c), new LayoutParams(0, 1, 1f));
+        if (pct >= 0) top.addView(text(c, pct + "%", 12, accent, true));
+        tile.addView(top);
+
+        TextView lView = text(c, label, 11, secondary, false);
+        lView.setPadding(0, dp(10), 0, dp(2));
+        tile.addView(lView);
+
+        TextView vView = text(c, value, 15, ink, true);
+        vView.setMaxLines(2);
+        tile.addView(vView);
+
+        if (pct >= 0) {
+            ProgressBar bar = new ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
+            bar.setMax(100);
+            bar.setProgress(Math.max(0, Math.min(100, pct)));
+            bar.setProgressTintList(ColorStateList.valueOf(accent));
+            bar.setProgressBackgroundTintList(ColorStateList.valueOf(track));
+            LayoutParams bp = new LayoutParams(-1, dp(5));
+            bp.topMargin = dp(8);
+            tile.addView(bar, bp);
+        }
+
+        if (!sub.isEmpty()) {
+            TextView sView = text(c, sub, 11, secondary, false);
+            sView.setPadding(0, dp(4), 0, 0);
+            tile.addView(sView);
+        }
+        return tile;
     }
 
-    private int dp(int n) {
-        return Math.round(n * getResources().getDisplayMetrics().density);
+    private static final class PhoneOutline extends View {
+        private final Paint frame = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
+        PhoneOutline(Context c, int accent, int strokeColor) {
+            super(c);
+            frame.setStyle(Paint.Style.STROKE);
+            frame.setColor(strokeColor);
+            frame.setStrokeWidth(c.getResources().getDisplayMetrics().density * 1.6f);
+            dot.setStyle(Paint.Style.FILL);
+            dot.setColor(accent);
+        }
+        @Override protected void onDraw(Canvas canvas) {
+            float d = getResources().getDisplayMetrics().density;
+            float pad = 2f * d;
+            RectF r = new RectF(pad, pad, getWidth() - pad, getHeight() - pad);
+            canvas.drawRoundRect(r, 8f * d, 8f * d, frame);
+            float cx = r.left + 9f * d;
+            float cy = r.top + 9f * d;
+            canvas.drawCircle(cx, cy, 2.3f * d, dot);
+            canvas.drawCircle(cx + 6.5f * d, cy + 3.2f * d, 1.8f * d, dot);
+            canvas.drawCircle(cx, cy + 6.5f * d, 2.3f * d, dot);
+        }
     }
 
-    private static boolean animationsEnabled(Context c) {
-        return Settings.Global.getFloat(c.getContentResolver(),
-                Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f;
+    private long[] readStorage(Context c) {
+        try {
+            StorageStatsManager stats = c.getSystemService(StorageStatsManager.class);
+            if (stats != null) {
+                long total = stats.getTotalBytes(StorageManager.UUID_DEFAULT);
+                long free = stats.getFreeBytes(StorageManager.UUID_DEFAULT);
+                if (total > 0 && free >= 0 && free <= total) return new long[]{total - free, total};
+            }
+        } catch (IOException | SecurityException | IllegalArgumentException ignored) {}
+        try {
+            StatFs stat = new StatFs(Environment.getDataDirectory().getPath());
+            long total = stat.getTotalBytes();
+            long used = total - stat.getAvailableBytes();
+            if (total > 0) return new long[]{used, total};
+        } catch (RuntimeException ignored) {}
+        return null;
+    }
+
+    private long[] readMemPair(Context c) {
+        ActivityManager am = c.getSystemService(ActivityManager.class);
+        if (am == null) return null;
+        ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
+        am.getMemoryInfo(info);
+        if (info.totalMem <= 0) return null;
+        return new long[]{Math.max(0, info.totalMem - info.availMem), info.totalMem};
+    }
+
+    private String readSoc() {
+        String dev = Build.DEVICE == null ? "" : Build.DEVICE.toLowerCase(Locale.ROOT);
+        if (dev.equals("tornado")) return "Dimensity 6300";
+        if (dev.equals("air")) return "Dimensity 6100+";
+        String soc = Build.SOC_MODEL;
+        if (soc != null && !soc.isEmpty() && !Build.UNKNOWN.equals(soc)) return soc;
+        return Build.HARDWARE != null ? Build.HARDWARE : "Octa-core";
+    }
+
+    private String readDisplay(Display display) {
+        if (display == null) return "HD+ Display|120 Hz";
+        Display.Mode mode = display.getMode();
+        int w = mode.getPhysicalWidth();
+        int h = mode.getPhysicalHeight();
+        int hz = Math.round(mode.getRefreshRate());
+        String dev = Build.DEVICE == null ? "" : Build.DEVICE.toLowerCase(Locale.ROOT);
+        String title = dev.equals("tornado") ? "6.9\" LCD"
+                : dev.equals("air") ? "6.74\" LCD"
+                : (Math.min(w, h) + " × " + Math.max(w, h));
+        return title + "|" + Math.min(w, h) + " × " + Math.max(w, h) + " · " + hz + " Hz";
+    }
+
+    private String readCameraInfo() {
+        String dev = Build.DEVICE == null ? "" : Build.DEVICE.toLowerCase(Locale.ROOT);
+        if (dev.equals("tornado")) return "50 MP AI|Front 8 MP";
+        if (dev.equals("air")) return "50 + 2 MP|Front 5 MP";
+        return "Multi-cam|HDR supported";
+    }
+
+    private String readBattery(Context c) {
+        String dev = Build.DEVICE == null ? "" : Build.DEVICE.toLowerCase(Locale.ROOT);
+        String cap = dev.equals("tornado") ? "6000 mAh"
+                : dev.equals("air") ? "5000 mAh" : "—";
+        Intent sticky = c.registerReceiver(null, new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        if (sticky != null) {
+            int level = sticky.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+            int scale = sticky.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+            int status = sticky.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+            if (level >= 0 && scale > 0) {
+                int pct = Math.round(level * 100f / scale);
+                String st = (status == BatteryManager.BATTERY_STATUS_CHARGING) ? "Charging" : (pct + "%");
+                if (cap.equals("—")) cap = pct + "%";
+                return cap + "|" + st + (dev.equals("tornado") ? " · 33 W max" : "");
+            }
+        }
+        return cap + "|";
+    }
+
+    private static Intent resolveUpdater(Context c) {
+        Intent intent = new Intent(ACTION_SYSTEM_UPDATE).setPackage(c.getPackageName());
+        PackageManager pm = c.getPackageManager();
+        if (intent.resolveActivity(pm) != null) return intent;
+        intent = new Intent(ACTION_SYSTEM_UPDATE);
+        return intent.resolveActivity(pm) != null ? intent : null;
     }
 
     private static String readOptionalString(Context c, String name) {
@@ -280,86 +508,16 @@ public final class AboutHeader extends LinearLayout {
         return c.getString(id).trim();
     }
 
-    private static Intent resolveUpdater(Context c) {
-        PackageManager pm = c.getPackageManager();
-        Intent system = new Intent(ACTION_SYSTEM_UPDATE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        int flags = PackageManager.MATCH_DEFAULT_ONLY | PackageManager.MATCH_SYSTEM_ONLY;
-        for (var match : pm.queryIntentActivities(system, flags)) {
-            var info = match.activityInfo;
-            if (info == null || !info.exported) continue;
-            if (info.permission != null && c.checkSelfPermission(info.permission)
-                    != PackageManager.PERMISSION_GRANTED) continue;
-            return system.setClassName(info.packageName, info.name);
-        }
-        return null;
+    private TextView text(Context c, String value, int sp, int color, boolean bold) {
+        TextView view = new TextView(c);
+        view.setText(value);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        view.setTextColor(color);
+        if (bold) view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        return view;
     }
 
-    private static long[] readStorage(Context c) {
-        try {
-            StorageStatsManager stats = c.getSystemService(StorageStatsManager.class);
-            if (stats != null) {
-                long total = stats.getTotalBytes(StorageManager.UUID_DEFAULT);
-                long free = stats.getFreeBytes(StorageManager.UUID_DEFAULT);
-                if (total > 0 && free >= 0 && free <= total) return new long[] {total, total - free};
-            }
-        } catch (IOException | RuntimeException ignored) {}
-        try {
-            StatFs fs = new StatFs(Environment.getDataDirectory().getPath());
-            long total = fs.getTotalBytes();
-            long free = fs.getAvailableBytes();
-            if (total > 0 && free >= 0 && free <= total) return new long[] {total, total - free};
-        } catch (RuntimeException ignored) {}
-        return null;
-    }
-
-    private static String readSoc() {
-        if (Build.VERSION.SDK_INT < 31) return "";
-        String model = Build.SOC_MODEL;
-        if (model == null) return "";
-        model = model.trim();
-        return model.isEmpty() || "unknown".equalsIgnoreCase(model) ? "" : model;
-    }
-
-    private static String readRam(Context c) {
-        ActivityManager am = c.getSystemService(ActivityManager.class);
-        if (am == null) return "";
-        ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
-        am.getMemoryInfo(info);
-        if (info.totalMem <= 0) return "";
-        return Formatter.formatFileSize(c, info.totalMem);
-    }
-
-    private static String readBattery(Context c) {
-        BatteryManager bm = c.getSystemService(BatteryManager.class);
-        if (bm == null) return "";
-        int pct = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
-        return pct >= 0 && pct <= 100 ? String.format(Locale.getDefault(), "%d%%", pct) : "";
-    }
-
-    private static String optional(java.util.function.Supplier<String> read) {
-        try {
-            return read.get();
-        } catch (RuntimeException unavailable) {
-            return "";
-        }
-    }
-
-    private static String readDisplay(Context c, Display d) {
-        if (d == null) return "";
-        Display.Mode current = d.getMode();
-        if (current == null) return "";
-        int curHz = Math.round(current.getRefreshRate());
-        int maxHz = curHz;
-        for (Display.Mode m : d.getSupportedModes()) {
-            if (m.getPhysicalWidth() == current.getPhysicalWidth()
-                    && m.getPhysicalHeight() == current.getPhysicalHeight()) {
-                maxHz = Math.max(maxHz, Math.round(m.getRefreshRate()));
-            }
-        }
-        String res = current.getPhysicalWidth() + " × " + current.getPhysicalHeight();
-        if (maxHz > curHz) {
-            return c.getString(R.string.prism_about_max, res, curHz, maxHz);
-        }
-        return c.getString(R.string.prism_about_current, res, curHz);
+    private int dp(int n) {
+        return Math.round(n * getResources().getDisplayMetrics().density);
     }
 }

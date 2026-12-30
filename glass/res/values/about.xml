@@ -9,4 +9,6 @@
     <string name="prism_about_display">Display</string>
     <string name="prism_about_current">%1$s · %2$d Hz</string>
     <string name="prism_about_max">%1$s · %2$d Hz (max %3$d Hz)</string>
+    <string name="prism_os_version" translatable="false">v1.0</string>
+    <string name="prism_maintainer" translatable="false">Yash</string>
 </resources>

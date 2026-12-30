@@ -148,13 +148,13 @@ final class CentrePage {
 
         @Override protected void onDraw(Canvas c) {
             int style = Settings.Secure.getInt(page.getContentResolver(), Centre.LAYOUT, 0);
-            int panel = Settings.Secure.getInt(page.getContentResolver(), Centre.PANEL_STYLE, 0);
+            int panel = Settings.Secure.getInt(page.getContentResolver(), Centre.PANEL_STYLE, 4);
             style = Centre.panelOrder(panel, style);
             sliderStyle = Settings.Secure.getInt(page.getContentResolver(), Centre.SLIDER_STYLE, 0);
-            int curve = Centre.cornerDp(Settings.Secure.getInt(page.getContentResolver(), Centre.SHAPE, 0));
+            int curve = Centre.cornerDp(Settings.Secure.getInt(page.getContentResolver(), Centre.SHAPE, 2));
             var config = getResources().getConfiguration();
             int sliders = Centre.sliders(Settings.Secure.getInt(page.getContentResolver(),
-                    Centre.SLIDERS, 0), config.screenWidthDp - 32, config.fontScale);
+                    Centre.SLIDERS, 1), config.screenWidthDp - 32, config.fontScale);
             boolean vertical = Centre.verticalControls(style, config.screenWidthDp - 32,
                     config.screenHeightDp, config.fontScale);
             if (style == Centre.CONTROL_CENTRE) {
@@ -196,7 +196,7 @@ final class CentrePage {
                         break;
                     case Centre.TILES:
                         int across = Centre.columns(4, Settings.Secure.getInt(page.getContentResolver(),
-                                Centre.GRID, 0), config.screenWidthDp, config.fontScale) / 2;
+                                Centre.GRID, 1), config.screenWidthDp, config.fontScale) / 2;
                         float pitch = 284f / across;
                         for (int i = 0; i < across * 2; i++) {
                             float x = i % across * pitch, top = y + i / across * 36;

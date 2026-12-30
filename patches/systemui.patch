@@ -1,5 +1,5 @@
 diff --git a/core/res/res/values/cloneable_apps.xml b/core/res/res/values/cloneable_apps.xml
-index b852c3c2ccdba0b7d65fa66298cd9e56847c08ec..33b7fd3a5acab632d5cf88e29c89257c834b017b 100644
+index b852c3c2ccdb..33b7fd3a5aca 100644
 --- a/core/res/res/values/cloneable_apps.xml
 +++ b/core/res/res/values/cloneable_apps.xml
 @@ -18,5 +18,10 @@
@@ -13,8 +13,59 @@ index b852c3c2ccdba0b7d65fa66298cd9e56847c08ec..33b7fd3a5acab632d5cf88e29c89257c
 +        <item>com.facebook.orca</item>
      </string-array>
  </resources>
+diff --git a/packages/SettingsProvider/res/values/defaults.xml b/packages/SettingsProvider/res/values/defaults.xml
+index 580dce2c63b7..84d823ecfded 100644
+--- a/packages/SettingsProvider/res/values/defaults.xml
++++ b/packages/SettingsProvider/res/values/defaults.xml
+@@ -355,4 +355,15 @@
+ 
+     <!-- Default for Settings.Global.AIRPLANE_MODE_SYNC -->
+     <bool name="def_airplane_mode_sync_enabled">true</bool>
++
++    <!-- PrismOS warm gold Monet seed matching default wallpaper -->
++    <string name="def_theme_customization_overlay_packages" translatable="false">{"android.theme.customization.color_source":"preset","android.theme.customization.system_palette":"B69C76","android.theme.customization.accent_color":"B69C76","android.theme.customization.theme_style":"TONAL_SPOT"}</string>
++    <integer name="def_prism_glass_enabled">1</integer>
++    <integer name="def_prism_glass_quality">2</integer>
++    <integer name="def_prism_centre_panel_style">4</integer>
++    <integer name="def_prism_centre_columns">1</integer>
++    <integer name="def_prism_centre_sliders">1</integer>
++    <integer name="def_prism_centre_tile_shape">2</integer>
++    <integer name="def_prism_recents_style">1</integer>
++    <integer name="def_prism_edgego_swipe">2</integer>
+ </resources>
+diff --git a/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java b/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java
+index dc2285f3eaee..f295d5135557 100644
+--- a/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java
++++ b/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java
+@@ -2252,6 +2252,26 @@ class DatabaseHelper extends SQLiteOpenHelper {
+             loadIntegerSetting(stmt, Settings.Secure.SLEEP_TIMEOUT,
+                     R.integer.def_sleep_timeout);
+ 
++            // PrismOS defaults: warm gold Monet seed matching default wallpaper + Liquid Glass ON
++            loadStringSetting(stmt, "theme_customization_overlay_packages",
++                    R.string.def_theme_customization_overlay_packages);
++            loadIntegerSetting(stmt, "prism_glass_enabled",
++                    R.integer.def_prism_glass_enabled);
++            loadIntegerSetting(stmt, "prism_glass_quality",
++                    R.integer.def_prism_glass_quality);
++            loadIntegerSetting(stmt, "prism_centre_panel_style",
++                    R.integer.def_prism_centre_panel_style);
++            loadIntegerSetting(stmt, "prism_centre_columns",
++                    R.integer.def_prism_centre_columns);
++            loadIntegerSetting(stmt, "prism_centre_sliders",
++                    R.integer.def_prism_centre_sliders);
++            loadIntegerSetting(stmt, "prism_centre_tile_shape",
++                    R.integer.def_prism_centre_tile_shape);
++            loadIntegerSetting(stmt, "prism_recents_style",
++                    R.integer.def_prism_recents_style);
++            loadIntegerSetting(stmt, "prism_edgego_swipe",
++                    R.integer.def_prism_edgego_swipe);
++
+             /*
+              * IMPORTANT: Do not add any more upgrade steps here as the global,
+              * secure, and system settings are no longer stored in a database
 diff --git a/packages/SystemUI/Android.bp b/packages/SystemUI/Android.bp
-index 9382f88c38efb5b8360e5622363814c33ac1d363..75338ef68b7359141001f3402eea788fdf06af1c 100644
+index 9382f88c38ef..75338ef68b73 100644
 --- a/packages/SystemUI/Android.bp
 +++ b/packages/SystemUI/Android.bp
 @@ -486,6 +486,8 @@ android_library {
@@ -27,7 +78,7 @@ index 9382f88c38efb5b8360e5622363814c33ac1d363..75338ef68b7359141001f3402eea788f
          "com.android.systemui.bundle.phone_api",
          "SystemUI-res",
 diff --git a/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt b/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt
-index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..651ce3e604a6f82d87cfaa05310f9160d269a8cc 100644
+index 0fc0146120c5..651ce3e604a6 100644
 --- a/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt
 +++ b/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt
 @@ -16,8 +16,26 @@
@@ -309,7 +360,7 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..651ce3e604a6f82d87cfaa05310f9160
 +    }
 +}
 diff --git a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/ClockRegistry.kt b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/ClockRegistry.kt
-index 4d7ac8988419bdb84666ea87aacb6b637f0ff6c6..31dec053a221f20f2f985a254958309ba2624124 100644
+index 4d7ac8988419..31dec053a221 100644
 --- a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/ClockRegistry.kt
 +++ b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/ClockRegistry.kt
 @@ -113,6 +113,12 @@ open class ClockRegistry(
@@ -399,7 +450,7 @@ index 4d7ac8988419bdb84666ea87aacb6b637f0ff6c6..31dec053a221f20f2f985a254958309b
 +    val slanted: Boolean = false,
 +)
 diff --git a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockController.kt b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockController.kt
-index 44b9139d2e572c70001b7e0d1cfc5bb98e5cd0a6..d645e1185c06615df1d3dcb54b92c86b2a64ec63 100644
+index 44b9139d2e57..d645e1185c06 100644
 --- a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockController.kt
 +++ b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockController.kt
 @@ -136,6 +136,40 @@ class FlexClockController(
@@ -444,7 +495,7 @@ index 44b9139d2e572c70001b7e0d1cfc5bb98e5cd0a6..d645e1185c06615df1d3dcb54b92c86b
              return if (settings.clockId == FLEX_CLOCK_ID) {
                  FONT_AXES.merge(LEGACY_FLEX_SETTINGS)
 diff --git a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/view/FlexClockTextView.kt b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/view/FlexClockTextView.kt
-index be79342799e956f1608b39ac4dcb9313eb02f23a..47d6b637b3e4eb39fd5b262aac42f69e35870fba 100644
+index be79342799e9..47d6b637b3e4 100644
 --- a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/view/FlexClockTextView.kt
 +++ b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/view/FlexClockTextView.kt
 @@ -28,12 +28,22 @@ import com.android.systemui.shared.clocks.FlexClockContext
@@ -471,7 +522,7 @@ index be79342799e956f1608b39ac4dcb9313eb02f23a..47d6b637b3e4eb39fd5b262aac42f69e
                  isLargeClock -> fromAxes(FLEX_AOD_LARGE_WEIGHT_AXIS, FLEX_AOD_WIDTH_AXIS)
                  else -> fromAxes(FLEX_AOD_SMALL_WEIGHT_AXIS, FLEX_AOD_WIDTH_AXIS)
 diff --git a/packages/SystemUI/multivalentTests/src/com/android/systemui/screenshot/ScreenshotSoundControllerTest.kt b/packages/SystemUI/multivalentTests/src/com/android/systemui/screenshot/ScreenshotSoundControllerTest.kt
-index 01f1ace1ecb10bd47b6404a9136d329cd3948900..3aff746e77e6a55353f04a771c8477e3ea1b0a59 100644
+index 01f1ace1ecb1..3aff746e77e6 100644
 --- a/packages/SystemUI/multivalentTests/src/com/android/systemui/screenshot/ScreenshotSoundControllerTest.kt
 +++ b/packages/SystemUI/multivalentTests/src/com/android/systemui/screenshot/ScreenshotSoundControllerTest.kt
 @@ -151,5 +151,5 @@ class ScreenshotSoundControllerTest : SysuiTestCase() {
@@ -481,9 +532,69 @@ index 01f1ace1ecb10bd47b6404a9136d329cd3948900..3aff746e77e6a55353f04a771c8477e3
 -        ScreenshotSoundControllerImpl(soundProvider, soundPolicy, scope, bgDispatcher)
 +        ScreenshotSoundControllerImpl(soundProvider, soundPolicy, scope, bgDispatcher, context)
  }
+diff --git a/packages/SystemUI/res/values/config.xml b/packages/SystemUI/res/values/config.xml
+index 140bb805af52..5bc8df5ac0cd 100644
+--- a/packages/SystemUI/res/values/config.xml
++++ b/packages/SystemUI/res/values/config.xml
+@@ -48,7 +48,7 @@
+     <bool name="custom_lockscreen_shortcuts_enabled">false</bool>
+ 
+     <!-- Whether or not long-pressing on keyguard will display to customize lockscreen -->
+-    <bool name="long_press_keyguard_customize_lockscreen_enabled">false</bool>
++    <bool name="long_press_keyguard_customize_lockscreen_enabled">true</bool>
+ 
+     <bool name="config_dead_zone_flash">false</bool>
+ 
+diff --git a/packages/SystemUI/res/values/dimens.xml b/packages/SystemUI/res/values/dimens.xml
+index 937b1a03c4d0..c31c2a7d9571 100644
+--- a/packages/SystemUI/res/values/dimens.xml
++++ b/packages/SystemUI/res/values/dimens.xml
+@@ -663,7 +663,7 @@
+ 
+     <dimen name="volume_dialog_elevation">9dp</dimen>
+ 
+-    <dimen name="volume_dialog_background_blur_radius">0dp</dimen>
++    <dimen name="volume_dialog_background_blur_radius">28dp</dimen>
+ 
+     <dimen name="volume_tool_tip_right_margin">76dp</dimen>
+ 
+@@ -1283,13 +1283,13 @@
+ 
+     <!--  Blur radius on status bar window and power menu  -->
+     <dimen name="min_window_blur_radius">1px</dimen>
+-    <dimen name="max_window_blur_radius">23px</dimen>
++    <dimen name="max_window_blur_radius">64px</dimen>
+ 
+     <!-- Blur radius of the Notification Shade content (notifications, footer, shelf) -->
+     <dimen name="max_shade_content_blur_radius">@dimen/max_window_blur_radius</dimen>
+ 
+     <!-- Blur radius behind Notification Shade -->
+-    <dimen name="max_shade_window_blur_radius">34dp</dimen>
++    <dimen name="max_shade_window_blur_radius">48dp</dimen>
+ 
+     <!-- Blur radius for bottomsheet dialogs !-->
+     <dimen name="bottomsheet_blur_radius">30dp</dimen>
+@@ -2181,7 +2181,7 @@
+     <dimen name="volume_dialog_background_top_margin">-28dp</dimen>
+     <dimen name="volume_dialog_background_margin">6dp</dimen>
+     <dimen name="volume_dialog_background_margin_negative">-6dp</dimen>
+-    <dimen name="volume_dialog_background_surface_blur_radius">23dp</dimen>
++    <dimen name="volume_dialog_background_surface_blur_radius">34dp</dimen>
+ 
+     <dimen name="volume_dialog_window_margin">12dp</dimen>
+     <dimen name="volume_dialog_horizontal_window_margin">52dp</dimen>
+@@ -2290,7 +2290,7 @@
+     <!-- Lockscreen blur values -->
+     <dimen name="keyguard_shortcuts_blur_radius">15dp</dimen>
+     <dimen name="fingerprint_icon_blur_radius">15dp</dimen>
+-    <dimen name="notification_background_blur_radius">25dp</dimen>
++    <dimen name="notification_background_blur_radius">32dp</dimen>
+     <!-- Lockscreen blur values end -->
+ 
+     <!-- Usb Device Dialog values -->
 diff --git a/packages/SystemUI/res/values/prism_island.xml b/packages/SystemUI/res/values/prism_island.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..f06bca8a7f2e9fe1ed7c6ed84b78fdb698c4122b
+index 000000000000..f06bca8a7f2e
 --- /dev/null
 +++ b/packages/SystemUI/res/values/prism_island.xml
 @@ -0,0 +1,9 @@
@@ -497,7 +608,7 @@ index 0000000000000000000000000000000000000000..f06bca8a7f2e9fe1ed7c6ed84b78fdb6
 +    <string name="prism_island_next">Next</string>
 +</resources>
 diff --git a/packages/SystemUI/src/com/android/systemui/brightness/ui/compose/BrightnessSlider.kt b/packages/SystemUI/src/com/android/systemui/brightness/ui/compose/BrightnessSlider.kt
-index 9f143740c78a1a8ff4c49746262bd1814a4b0e7c..5907ec0494ed7f99022c3eb01c1df4d7f61996e4 100644
+index 9f143740c78a..5907ec0494ed 100644
 --- a/packages/SystemUI/src/com/android/systemui/brightness/ui/compose/BrightnessSlider.kt
 +++ b/packages/SystemUI/src/com/android/systemui/brightness/ui/compose/BrightnessSlider.kt
 @@ -37,7 +37,12 @@ import androidx.compose.foundation.layout.Box
@@ -765,7 +876,7 @@ index 9f143740c78a1a8ff4c49746262bd1814a4b0e7c..5907ec0494ed7f99022c3eb01c1df4d7
      val IconAppearSpec = tween<Float>(durationMillis = 100, delayMillis = 33)
      val IconDisappearSpec = tween<Float>(durationMillis = 50)
 diff --git a/packages/SystemUI/src/com/android/systemui/charging/WiredChargingRippleController.kt b/packages/SystemUI/src/com/android/systemui/charging/WiredChargingRippleController.kt
-index f45f3e08372f54228c4853c2abed3b6633fa84d4..c7ec975799273ad6a89ffda1ad0656f05438db8b 100644
+index f45f3e08372f..c7ec97579927 100644
 --- a/packages/SystemUI/src/com/android/systemui/charging/WiredChargingRippleController.kt
 +++ b/packages/SystemUI/src/com/android/systemui/charging/WiredChargingRippleController.kt
 @@ -171,13 +171,25 @@ constructor(
@@ -819,7 +930,7 @@ index f45f3e08372f54228c4853c2abed3b6633fa84d4..c7ec975799273ad6a89ffda1ad0656f0
              Surface.ROTATION_0 -> {
                  rippleView.setCenter(width * normalizedPortPosX, height * normalizedPortPosY)
 diff --git a/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardIndicationRotateTextViewController.java b/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardIndicationRotateTextViewController.java
-index edfe040a7a6afdadbae422a6191e8e4d67072753..17cc8b89cc46590b144a5312cabd41c8446b47ed 100644
+index edfe040a7a6a..17cc8b89cc46 100644
 --- a/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardIndicationRotateTextViewController.java
 +++ b/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardIndicationRotateTextViewController.java
 @@ -403,7 +403,10 @@ public class KeyguardIndicationRotateTextViewController extends
@@ -843,7 +954,7 @@ index edfe040a7a6afdadbae422a6191e8e4d67072753..17cc8b89cc46590b144a5312cabd41c8
                  return "none";
              case INDICATION_TYPE_DISCLOSURE:
 diff --git a/packages/SystemUI/src/com/android/systemui/keyguard/data/repository/LightRevealScrimRepository.kt b/packages/SystemUI/src/com/android/systemui/keyguard/data/repository/LightRevealScrimRepository.kt
-index e0dc68caf856196ab46ac4cb257c934fbf3052e6..1a23af3630f4462a5018fcdf293af00a85a7e93f 100644
+index e0dc68caf856..1a23af3630f4 100644
 --- a/packages/SystemUI/src/com/android/systemui/keyguard/data/repository/LightRevealScrimRepository.kt
 +++ b/packages/SystemUI/src/com/android/systemui/keyguard/data/repository/LightRevealScrimRepository.kt
 @@ -137,7 +137,9 @@ constructor(
@@ -858,7 +969,7 @@ index e0dc68caf856196ab46ac4cb257c934fbf3052e6..1a23af3630f4462a5018fcdf293af00a
                  else -> flowOf(LiftReveal)
              }
 diff --git a/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/EdgeBackGestureHandler.java b/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/EdgeBackGestureHandler.java
-index 8a083c19ad3a1254111dc50e3b65085a85d55fcc..07b1ca6c27e4801d9a76655459bd8e0ae305e60e 100644
+index 8a083c19ad3a..9ae42e35d755 100644
 --- a/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/EdgeBackGestureHandler.java
 +++ b/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/EdgeBackGestureHandler.java
 @@ -1140,6 +1140,38 @@ public class EdgeBackGestureHandler {
@@ -866,7 +977,7 @@ index 8a083c19ad3a1254111dc50e3b65085a85d55fcc..07b1ca6c27e4801d9a76655459bd8e0a
      }
  
 +    private boolean openPrismEdge(MotionEvent event) {
-+        if (!mThresholdCrossed || mIsTrackpadThreeFingerSwipe || mIsLongSwipeEnabled
++        if (!mThresholdCrossed || mIsTrackpadThreeFingerSwipe
 +                || event.getDisplayId() != Display.DEFAULT_DISPLAY || event.getPointerCount() != 1
 +                || event.getToolType(0) != TOOL_TYPE_FINGER) return false;
 +        float dx = event.getX() - mDownPoint.x;
@@ -880,7 +991,7 @@ index 8a083c19ad3a1254111dc50e3b65085a85d55fcc..07b1ca6c27e4801d9a76655459bd8e0a
 +        var resolver = mContext.getContentResolver();
 +        try {
 +            if (android.provider.Settings.Secure.getIntForUser(resolver,
-+                    org.prismos.controls.EdgeSwipe.SETTING, 0, user) != side
++                    org.prismos.controls.EdgeSwipe.SETTING, org.prismos.controls.EdgeSwipe.DEFAULT, user) != side
 +                    || android.provider.Settings.Secure.getIntForUser(resolver,
 +                            android.provider.Settings.Secure.USER_SETUP_COMPLETE, 0, user) != 1
 +                    || mContext.getSystemService(android.app.KeyguardManager.class).isKeyguardLocked()) {
@@ -911,8 +1022,447 @@ index 8a083c19ad3a1254111dc50e3b65085a85d55fcc..07b1ca6c27e4801d9a76655459bd8e0a
                  // forward touch
                  displayBackGestureHandler.onMotionEvent(ev);
                  dispatchToBackAnimation(ev);
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt b/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt
+index 7e5adc5b30bf..24a0c796626a 100644
+--- a/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt
++++ b/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt
+@@ -50,6 +50,17 @@ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.requiredHeightIn
+ import androidx.compose.foundation.layout.systemBars
+ import androidx.compose.foundation.layout.windowInsetsBottomHeight
++import androidx.compose.foundation.background
++import androidx.compose.foundation.border
++import androidx.compose.foundation.layout.BoxWithConstraints
++import androidx.compose.foundation.layout.fillMaxHeight
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.runtime.key
++import androidx.compose.ui.draw.clip
++import com.android.systemui.qs.panels.ui.compose.infinitegrid.LocalPrismTileShape
++import org.prismos.controls.Centre
+ import androidx.compose.foundation.verticalScroll
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.runtime.Composable
+@@ -730,12 +741,26 @@ constructor(
+                             }
+                         }
+                         .let { state -> { state.value } }
++                val prismPanel = Centre.clampStyle(viewModel.containerViewModel.prismPanelStyle, 4)
++                val prismControlCentre = prismPanel == 4
++                val prismTileShape = if (prismControlCentre) 3 else viewModel.containerViewModel.prismShape
+                 val Tiles =
+                     @Composable {
+-                        QuickQuickSettings(
+-                            viewModel = viewModel.quickQuickSettingsViewModel,
+-                            listening = isListening,
+-                        )
++                        val cardModifier = if (prismPanel != 0) Modifier.prismFragmentCard().padding(8.dp) else Modifier
++                        Box(modifier = cardModifier) {
++                            if (prismPanel != 0) {
++                                AndroidView(
++                                    modifier = Modifier.matchParentSize(),
++                                    factory = { ctx -> PrismFragmentPanel(ctx, viewModel.containerViewModel.prismUsers) },
++                                )
++                            }
++                            CompositionLocalProvider(LocalPrismTileShape provides prismTileShape) {
++                                QuickQuickSettings(
++                                    viewModel = viewModel.quickQuickSettingsViewModel,
++                                    listening = isListening,
++                                )
++                            }
++                        }
+                     }
+                 val Media =
+                     @Composable {
+@@ -841,14 +866,18 @@ constructor(
+                                 .sysuiResTag(ResIdTags.qsScroll)
+                     ) {
+                         val containerViewModel = viewModel.containerViewModel
++                        val prismPanel = Centre.clampStyle(containerViewModel.prismPanelStyle, 4)
++                        val prismControlCentre = prismPanel == 4
++                        val prismOrder = Centre.panelOrder(prismPanel, containerViewModel.prismLayout)
++                        val prismTileShape = if (prismControlCentre) 3 else containerViewModel.prismShape
++                        val prismMediaStyle = when (if (prismControlCentre) 2 else containerViewModel.prismPlayer) {
++                            1 -> MediaPresentationStyle.Compressed
++                            2 -> MediaPresentationStyle.Compact
++                            else -> MediaPresentationStyle.Default
++                        }
+                         Spacer(
+                             modifier = Modifier.height { qqsPadding + qsExtraPadding.roundToPx() }
+                         )
+-                        val BrightnessSlider: @Composable () -> Unit = {
+-                            Element(Elements.BrightnessSlider, modifier = modifier) {
+-                                BrightnessSlider(viewModel, layoutState)
+-                            }
+-                        }
+                         // When always compose is false, this will always be true, and
+                         // we'll be listening whenever this is composed. When always
+                         // compose is true, we look a the second condition and we'll
+@@ -864,31 +893,66 @@ constructor(
+                                     }
+                                 }
+                                 .let { state -> { state.value } }
++                        val BrightnessSlider: @Composable () -> Unit = {
++                            if (prismPanel == 0 && containerViewModel.prismSliders == Centre.BRIGHTNESS_ONLY) {
++                                Element(Elements.BrightnessSlider, modifier = modifier) {
++                                    BrightnessSlider(viewModel, layoutState)
++                                }
++                            } else {
++                                val interactive = isListening() && !viewModel.isEditing
++                                PrismFragmentSliders(
++                                    choice = containerViewModel.prismSliders,
++                                    interactive = interactive,
++                                    centre = prismControlCentre,
++                                    panel = prismPanel,
++                                    users = containerViewModel.prismUsers,
++                                    brightness = { vertical ->
++                                        Element(
++                                            Elements.BrightnessSlider,
++                                            modifier = if (vertical) Modifier.fillMaxSize() else modifier,
++                                        ) {
++                                            BrightnessSlider(viewModel, layoutState, prismVertical = vertical)
++                                        }
++                                    },
++                                )
++                            }
++                        }
+                         val TileGrid =
+                             @Composable {
+-                                Box {
++                                val frame = if (prismPanel != 0) Modifier.prismFragmentCard().padding(8.dp) else Modifier
++                                Box(modifier = frame) {
++                                    if (prismPanel != 0) {
++                                        AndroidView(
++                                            modifier = Modifier.matchParentSize(),
++                                            factory = { ctx -> PrismFragmentPanel(ctx, containerViewModel.prismUsers) },
++                                        )
++                                    }
+                                     GridAnchor()
+-
+-                                    TileGrid(
+-                                        viewModel = containerViewModel.tileGridViewModel,
+-                                        modifier = Modifier.fillMaxWidth(),
+-                                        listening = isListening,
+-                                    )
++                                    CompositionLocalProvider(LocalPrismTileShape provides prismTileShape) {
++                                        TileGrid(
++                                            viewModel = containerViewModel.tileGridViewModel,
++                                            modifier = Modifier.fillMaxWidth(),
++                                            listening = isListening,
++                                        )
++                                    }
+                                 }
+                             }
+                         val Media =
+                             @Composable {
+                                 if (viewModel.qsMediaVisible) {
+-                                    MediaObject(
+-                                        mediaHost = viewModel.qsMediaHost,
+-                                        mediaViewModelFactory = viewModel.mediaViewModelFactory,
+-                                        mediaPresentationStyle = MediaPresentationStyle.Default,
+-                                        onSwipeToDismiss = viewModel::onMediaSwipeToDismiss,
+-                                        behavior = viewModel.qsMediaUiBehavior,
+-                                        visible = isListening,
+-                                        location = Media.Location.QS,
+-                                        expansion = { viewModel.expansionState.progress },
+-                                    )
++                                    val frame = if (prismPanel == 2 || prismControlCentre) Modifier.prismFragmentCard() else Modifier
++                                    Box(modifier = frame) {
++                                        MediaObject(
++                                            mediaHost = viewModel.qsMediaHost,
++                                            mediaViewModelFactory = viewModel.mediaViewModelFactory,
++                                            mediaPresentationStyle = prismMediaStyle,
++                                            onSwipeToDismiss = viewModel::onMediaSwipeToDismiss,
++                                            behavior = viewModel.qsMediaUiBehavior,
++                                            visible = isListening,
++                                            location = Media.Location.QS,
++                                            expansion = { viewModel.expansionState.progress },
++                                        )
++                                    }
+                                 }
+                             }
+                         Box(
+@@ -901,17 +965,32 @@ constructor(
+                                         end = qsHorizontalMargin(),
+                                     )
+                         ) {
+-                            QuickSettingsLayout(
+-                                brightness =
+-                                    if (viewModel.isBrightnessSliderVisible) {
+-                                        BrightnessSlider
+-                                    } else {
+-                                        {}
+-                                    },
+-                                tiles = TileGrid,
+-                                media = Media,
+-                                mediaInRow = viewModel.qsMediaInRow,
+-                            )
++                            if (prismPanel != 0 || containerViewModel.prismLayout != 0 || containerViewModel.prismSliders != 0) {
++                                PrismFragmentPanelLayout(
++                                    layout = prismOrder,
++                                    brightness =
++                                        if (viewModel.isBrightnessSliderVisible) {
++                                            BrightnessSlider
++                                        } else {
++                                            {}
++                                        },
++                                    tiles = TileGrid,
++                                    media = Media,
++                                    mediaInRow = viewModel.qsMediaInRow,
++                                )
++                            } else {
++                                QuickSettingsLayout(
++                                    brightness =
++                                        if (viewModel.isBrightnessSliderVisible) {
++                                            BrightnessSlider
++                                        } else {
++                                            {}
++                                        },
++                                    tiles = TileGrid,
++                                    media = Media,
++                                    mediaInRow = viewModel.qsMediaInRow,
++                                )
++                            }
+                         }
+                     }
+                 }
+@@ -932,22 +1011,16 @@ constructor(
+     private fun BrightnessSlider(
+         viewModel: QSFragmentComposeViewModel,
+         layoutState: SceneTransitionLayoutState,
++        prismVertical: Boolean = false,
+     ) {
+         Box(
+-            Modifier.systemGestureExclusionInShade(
+-                enabled = {
+-                    /*
+-                     * While we are transitioning into QS (either from QQS
+-                     * or from gone), the global position of the brightness
+-                     * slider will change in every frame. This causes
+-                     * the modifier to send a new gesture exclusion
+-                     * rectangle on every frame. Instead, only apply the
+-                     * modifier when this is settled.
+-                     */
+-                    layoutState.transitionState is TransitionState.Idle &&
+-                        viewModel.isNotTransitioning
+-                }
+-            )
++            (if (prismVertical) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
++                .systemGestureExclusionInShade(
++                    enabled = {
++                        layoutState.transitionState is TransitionState.Idle &&
++                            viewModel.isNotTransitioning
++                    }
++                )
+         ) {
+             AlwaysDarkMode {
+                 BrightnessSliderContainer(
+@@ -958,7 +1031,8 @@ constructor(
+                             Color.Transparent,
+                             ContainerColors.defaultContainerColor,
+                         ),
+-                    modifier = Modifier.fillMaxWidth(),
++                    modifier = if (prismVertical) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
++                    prismVertical = prismVertical,
+                 )
+             }
+         }
+@@ -1512,6 +1586,192 @@ fun QuickSettingsLayout(
+     }
+ }
+ 
++
++@Composable
++private fun Modifier.prismFragmentCard(): Modifier {
++    val shape = RoundedCornerShape(26.dp)
++    return clip(shape)
++        .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.42f), shape)
++        .border(1.dp, Color.White.copy(alpha = 0.22f), shape)
++}
++
++@Composable
++private fun PrismFragmentSliders(
++    choice: Int,
++    interactive: Boolean,
++    centre: Boolean,
++    panel: Int,
++    users: com.android.systemui.settings.UserTracker,
++    brightness: @Composable (Boolean) -> Unit,
++) {
++    val context = LocalContext.current
++    val audio = remember(context) { context.getSystemService(android.media.AudioManager::class.java) }
++    if ((!centre && choice == Centre.BRIGHTNESS_ONLY) || audio == null || audio.isVolumeFixed) {
++        brightness(false)
++        return
++    }
++    val config = LocalConfiguration.current
++    BoxWithConstraints(Modifier.fillMaxWidth()) {
++        val width = maxWidth.value.toInt()
++        if (centre && Centre.verticalControls(Centre.CONTROL_CENTRE, width, config.screenHeightDp, config.fontScale)) {
++            Row(
++                Modifier.fillMaxWidth().height(156.dp),
++                horizontalArrangement = spacedBy(12.dp),
++                verticalAlignment = Alignment.CenterVertically,
++            ) {
++                Box(
++                    Modifier.weight(1f).fillMaxHeight().prismFragmentCard()
++                ) {
++                    AndroidView(
++                        modifier = Modifier.matchParentSize(),
++                        factory = { ctx -> PrismFragmentPanel(ctx, users) },
++                    )
++                    AndroidView(
++                        modifier = Modifier.fillMaxSize(),
++                        factory = { org.prismos.glass.CentreClock(it) },
++                    )
++                }
++                Box(
++                    Modifier.width(58.dp).fillMaxHeight().prismFragmentCard()
++                ) {
++                    AndroidView(
++                        modifier = Modifier.matchParentSize(),
++                        factory = { ctx -> PrismFragmentPanel(ctx, users) },
++                    )
++                    brightness(true)
++                }
++                Box(
++                    Modifier.width(58.dp).fillMaxHeight().prismFragmentCard()
++                ) {
++                    AndroidView(
++                        modifier = Modifier.matchParentSize(),
++                        factory = { ctx -> PrismFragmentPanel(ctx, users) },
++                    )
++                    PrismFragmentMediaVolume(interactive, Modifier.fillMaxSize(), vertical = true)
++                }
++            }
++        } else {
++            val sliderWrap = if (panel != 0) Modifier.prismFragmentCard().padding(horizontal = 6.dp, vertical = 4.dp) else Modifier
++            when (Centre.sliders(if (centre) Centre.PAIRED else choice, width, config.fontScale)) {
++                Centre.PAIRED -> Row(
++                    modifier = Modifier.fillMaxWidth(),
++                    horizontalArrangement = spacedBy(12.dp),
++                    verticalAlignment = Alignment.CenterVertically,
++                ) {
++                    Box(Modifier.weight(1f).then(sliderWrap)) { brightness(false) }
++                    Box(Modifier.weight(1f).then(sliderWrap)) {
++                        PrismFragmentMediaVolume(interactive, Modifier.fillMaxWidth())
++                    }
++                }
++                Centre.ROWS -> Column(verticalArrangement = spacedBy(8.dp)) {
++                    Box(Modifier.fillMaxWidth().then(sliderWrap)) { brightness(false) }
++                    Box(Modifier.fillMaxWidth().then(sliderWrap)) {
++                        PrismFragmentMediaVolume(interactive, Modifier.fillMaxWidth())
++                    }
++                }
++                else -> brightness(false)
++            }
++        }
++    }
++}
++
++@Composable
++private fun PrismFragmentMediaVolume(
++    interactive: Boolean,
++    modifier: Modifier,
++    vertical: Boolean = false,
++) {
++    val label = stringResource(com.android.internal.R.string.volume_icon_description_media)
++    val base = modifier.height(if (vertical) 156.dp else 48.dp)
++    AndroidView(
++        modifier = if (interactive) base else base.gesturesDisabled(),
++        factory = { org.prismos.glass.MediaVolumeSlider(it) },
++        update = {
++            it.setVerticalTrack(vertical)
++            it.contentDescription = label
++            it.setInteractive(interactive)
++        },
++    )
++}
++
++@Composable
++private fun PrismFragmentPanelLayout(
++    layout: Int,
++    brightness: @Composable () -> Unit,
++    tiles: @Composable () -> Unit,
++    media: @Composable () -> Unit,
++    mediaInRow: Boolean,
++    modifier: Modifier = Modifier,
++) {
++    val gap = dimensionResource(R.dimen.qs_tile_margin_vertical)
++    if (mediaInRow) {
++        Column(
++            verticalArrangement = spacedBy(gap),
++            horizontalAlignment = Alignment.CenterHorizontally,
++            modifier = modifier,
++        ) {
++            val below = Centre.sliderBelow(layout)
++            if (!below) brightness()
++            Row(
++                horizontalArrangement = spacedBy(QuickSettingsShade.Dimensions.HorizontalPadding),
++                verticalAlignment = Alignment.CenterVertically,
++            ) {
++                val leadingMedia = Centre.mediaFirst(layout)
++                Box(modifier = Modifier.weight(1f)) { if (leadingMedia) media() else tiles() }
++                Box(modifier = Modifier.weight(1f)) { if (leadingMedia) tiles() else media() }
++            }
++            if (below) brightness()
++        }
++    } else {
++        Column(
++            verticalArrangement = spacedBy(gap),
++            horizontalAlignment = Alignment.CenterHorizontally,
++            modifier = modifier,
++        ) {
++            for (slot in Centre.order(layout)) {
++                key(slot) {
++                    when (slot) {
++                        Centre.LIGHT -> brightness()
++                        Centre.TILES -> tiles()
++                        Centre.MEDIA -> media()
++                        else -> Unit
++                    }
++                }
++            }
++        }
++    }
++}
++
++private class PrismFragmentPanel(
++    context: Context,
++    private val users: com.android.systemui.settings.UserTracker,
++) : FrameLayout(context) {
++    private val listener = object : com.android.systemui.settings.UserTracker.Callback {
++        override fun onUserChanged(newUser: Int, userContext: Context) {
++            if (isAttachedToWindow) bindMaterial(newUser)
++        }
++    }
++
++    override fun onAttachedToWindow() {
++        super.onAttachedToWindow()
++        users.addCallback(listener, context.mainExecutor)
++        bindMaterial(users.userId)
++    }
++
++    override fun onDetachedFromWindow() {
++        users.removeCallback(listener)
++        super.onDetachedFromWindow()
++    }
++
++    private fun bindMaterial(id: Int) {
++        removeAllViews()
++        val scoped = context.createContextAsUser(UserHandle.of(id), 0)
++        val layer = View(scoped)
++        org.prismos.glass.GlassBackground.install(layer, org.prismos.glass.GlassPolicy.PANEL)
++        addView(layer, LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
++    }
++}
++
+ private object ResIdTags {
+     const val quickSettingsPanel = "quick_settings_panel"
+     const val quickQsPanel = "quick_qs_panel"
 diff --git a/packages/SystemUI/src/com/android/systemui/qs/panels/domain/interactor/QSColumnsInteractor.kt b/packages/SystemUI/src/com/android/systemui/qs/panels/domain/interactor/QSColumnsInteractor.kt
-index c68e02c5b59d63b6d86a817cd26e2a8a0a1ce84c..8ba473ced8d50384b80234a0800e736b465c65ff 100644
+index c68e02c5b59d..b9e94d5ad2e2 100644
 --- a/packages/SystemUI/src/com/android/systemui/qs/panels/domain/interactor/QSColumnsInteractor.kt
 +++ b/packages/SystemUI/src/com/android/systemui/qs/panels/domain/interactor/QSColumnsInteractor.kt
 @@ -17,6 +17,10 @@
@@ -940,7 +1490,7 @@ index c68e02c5b59d63b6d86a817cd26e2a8a0a1ce84c..8ba473ced8d50384b80234a0800e736b
                      ShadeMode.Dual -> repo.dualShadeColumns
                      ShadeMode.Split -> repo.splitShadeColumns
 -                    ShadeMode.Single -> repo.columns
-+                    ShadeMode.Single -> combine(repo.columns, prismSettings.intSetting(Centre.GRID)) {
++                    ShadeMode.Single -> combine(repo.columns, prismSettings.intSetting(Centre.GRID, 1)) {
 +                        stock, choice ->
 +                        val config = resources.configuration
 +                        if (config.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT) {
@@ -951,7 +1501,7 @@ index c68e02c5b59d63b6d86a817cd26e2a8a0a1ce84c..8ba473ced8d50384b80234a0800e736b
              }
              .stateIn(scope, SharingStarted.WhileSubscribed(), repo.defaultColumns)
 diff --git a/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt b/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt
-index 2d6145d17d761cb163bc8ddf90ad6ab350da2a3e..8a7a8814bb12a7c5f9116144e8111c9f98229f3c 100644
+index 2d6145d17d76..5911ecd87ca8 100644
 --- a/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt
 +++ b/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt
 @@ -18,6 +18,9 @@
@@ -964,6 +1514,35 @@ index 2d6145d17d761cb163bc8ddf90ad6ab350da2a3e..8a7a8814bb12a7c5f9116144e8111c9f
  import android.content.Context
  import android.content.res.Resources
  import android.os.Trace
+@@ -540,7 +543,7 @@ private object TileDefaults {
+     @ReadOnlyComposable
+     fun activeDualTargetTileColors(): TileColors =
+         TileColors(
+-            background = LocalAndroidColorScheme.current.surfaceEffect1,
++            background = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.20f),
+             iconBackground = MaterialTheme.colorScheme.primary,
+             label = MaterialTheme.colorScheme.onSurface,
+             secondaryLabel = MaterialTheme.colorScheme.onSurface,
+@@ -551,8 +554,8 @@ private object TileDefaults {
+     @ReadOnlyComposable
+     fun inactiveDualTargetTileColors(): TileColors =
+         TileColors(
+-            background = LocalAndroidColorScheme.current.surfaceEffect1,
+-            iconBackground = LocalAndroidColorScheme.current.surfaceEffect2,
++            background = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.13f),
++            iconBackground = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f),
+             label = MaterialTheme.colorScheme.onSurface,
+             secondaryLabel = MaterialTheme.colorScheme.onSurface,
+             icon = MaterialTheme.colorScheme.onSurface,
+@@ -562,7 +565,7 @@ private object TileDefaults {
+     @ReadOnlyComposable
+     fun inactiveTileColors(): TileColors =
+         TileColors(
+-            background = LocalAndroidColorScheme.current.surfaceEffect1,
++            background = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.13f),
+             iconBackground = Color.Transparent,
+             label = MaterialTheme.colorScheme.onSurface,
+             secondaryLabel = MaterialTheme.colorScheme.onSurface,
 @@ -618,6 +621,8 @@ private object TileDefaults {
  
      @Composable
@@ -980,7 +1559,7 @@ index 2d6145d17d761cb163bc8ddf90ad6ab350da2a3e..8a7a8814bb12a7c5f9116144e8111c9f
 +
 +internal val LocalPrismTileShape = compositionLocalOf { 0 }
 diff --git a/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModel.kt b/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModel.kt
-index 1b1ead78500cc460c7858b8c5372de924c46b852..eec87e5e0b5f408a000c8ded7278e31d70e6a550 100644
+index 1b1ead78500c..bc1e5e98c277 100644
 --- a/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModel.kt
 +++ b/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModel.kt
 @@ -16,6 +16,8 @@
@@ -1001,18 +1580,18 @@ index 1b1ead78500cc460c7858b8c5372de924c46b852..eec87e5e0b5f408a000c8ded7278e31d
      @ShadeDisplayAware shadeDisplayTypeRepository: DisplayTypeRepository,
  ) : HydratedActivatable() {
  
-+    val prismPanelStyle by prismSettings.intSetting(Centre.PANEL_STYLE).hydratedStateOf(initialValue = 0)
++    val prismPanelStyle by prismSettings.intSetting(Centre.PANEL_STYLE, 4).hydratedStateOf(initialValue = 4)
 +    val prismSliderStyle by prismSettings.intSetting(Centre.SLIDER_STYLE).hydratedStateOf(initialValue = 0)
-+    val prismSliders by prismSettings.intSetting(Centre.SLIDERS).hydratedStateOf(initialValue = 0)
++    val prismSliders by prismSettings.intSetting(Centre.SLIDERS, 1).hydratedStateOf(initialValue = 1)
 +    val prismLayout by prismSettings.intSetting(Centre.LAYOUT).hydratedStateOf(initialValue = 0)
 +    val prismPlayer by prismSettings.intSetting(Centre.PLAYER).hydratedStateOf(initialValue = 0)
-+    val prismShape by prismSettings.intSetting(Centre.SHAPE).hydratedStateOf(initialValue = 0)
++    val prismShape by prismSettings.intSetting(Centre.SHAPE, 2).hydratedStateOf(initialValue = 2)
 +
      val isBrightnessSliderVisible by
          shadeDisplayTypeRepository.displayType
              // The shade could be on an external display: in that case the slider shouldn't
 diff --git a/packages/SystemUI/src/com/android/systemui/screenshot/ScreenshotSoundController.kt b/packages/SystemUI/src/com/android/systemui/screenshot/ScreenshotSoundController.kt
-index d39425006979e505ad11e721a3a520cc5f99ed35..3dcd932aa5f3fb5fe7d5b15a64b402e7db308a2d 100644
+index d39425006979..3dcd932aa5f3 100644
 --- a/packages/SystemUI/src/com/android/systemui/screenshot/ScreenshotSoundController.kt
 +++ b/packages/SystemUI/src/com/android/systemui/screenshot/ScreenshotSoundController.kt
 @@ -60,6 +60,7 @@ constructor(
@@ -1036,7 +1615,7 @@ index d39425006979e505ad11e721a3a520cc5f99ed35..3dcd932aa5f3fb5fe7d5b15a64b402e7
                  }
              } catch (e: IllegalStateException) {
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/KeyguardIndicationController.java b/packages/SystemUI/src/com/android/systemui/statusbar/KeyguardIndicationController.java
-index 78b0da52dfba14a81c8f83fae4104c27908f0b58..e1a2dfac41c1aa89e2775e44165dc3b16b6f1071 100644
+index 78b0da52dfba..e1a2dfac41c1 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/KeyguardIndicationController.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/KeyguardIndicationController.java
 @@ -487,6 +487,12 @@ public class KeyguardIndicationController {
@@ -1208,7 +1787,7 @@ index 78b0da52dfba14a81c8f83fae4104c27908f0b58..e1a2dfac41c1aa89e2775e44165dc3b1
                          mTopIndicationView.clearMessages();
                          mRotateTextViewController.clearMessages();
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/LightRevealScrim.kt b/packages/SystemUI/src/com/android/systemui/statusbar/LightRevealScrim.kt
-index 1e015b0ed8c99925baf59b7f766a6a99a3442c12..778cce34455aa022ec989c0cd880d0f505a3ae8e 100644
+index 1e015b0ed8c9..778cce34455a 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/LightRevealScrim.kt
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/LightRevealScrim.kt
 @@ -513,3 +513,23 @@ constructor(
@@ -1237,7 +1816,7 @@ index 1e015b0ed8c99925baf59b7f766a6a99a3442c12..778cce34455aa022ec989c0cd880d0f5
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/PrismNowBar.java b/packages/SystemUI/src/com/android/systemui/statusbar/PrismNowBar.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..4b90e23a490f3aaff8770703110bc29b475160cc
+index 000000000000..4b90e23a490f
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/PrismNowBar.java
 @@ -0,0 +1,88 @@
@@ -1330,7 +1909,7 @@ index 0000000000000000000000000000000000000000..4b90e23a490f3aaff8770703110bc29b
 +    }
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/chips/ui/compose/OngoingActivityChip.kt b/packages/SystemUI/src/com/android/systemui/statusbar/chips/ui/compose/OngoingActivityChip.kt
-index c9e9f618ef622b155ad6570833997b553efc2e46..3e81877a5129eff5b79d8c1aff0054dd70b2e93a 100644
+index c9e9f618ef62..3e81877a5129 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/chips/ui/compose/OngoingActivityChip.kt
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/chips/ui/compose/OngoingActivityChip.kt
 @@ -35,6 +35,9 @@ import androidx.compose.foundation.layout.widthIn
@@ -1491,7 +2070,7 @@ index c9e9f618ef622b155ad6570833997b553efc2e46..3e81877a5129eff5b79d8c1aff0054dd
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/chips/ui/compose/PrismIslandPopup.kt b/packages/SystemUI/src/com/android/systemui/statusbar/chips/ui/compose/PrismIslandPopup.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..dfbf4fbd4dc66aaea9e66dabe7982f65a9077120
+index 000000000000..dfbf4fbd4dc6
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/chips/ui/compose/PrismIslandPopup.kt
 @@ -0,0 +1,299 @@
@@ -1795,7 +2374,7 @@ index 0000000000000000000000000000000000000000..dfbf4fbd4dc66aaea9e66dabe7982f65
 +    }
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/collection/coordinator/StackCoordinator.kt b/packages/SystemUI/src/com/android/systemui/statusbar/notification/collection/coordinator/StackCoordinator.kt
-index c67c4a8c0d06b732fbf731e05dfda70434190703..a1a90cc5f72a87e87b2fa689487ff0a867761211 100644
+index c67c4a8c0d06..a1a90cc5f72a 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/collection/coordinator/StackCoordinator.kt
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/collection/coordinator/StackCoordinator.kt
 @@ -49,6 +49,8 @@ constructor(
@@ -1818,7 +2397,7 @@ index c67c4a8c0d06b732fbf731e05dfda70434190703..a1a90cc5f72a87e87b2fa689487ff0a8
              // Once all four booleans are true, we have all the info we need and can stop iterating
              if (hasNonClearableAlertingNotifs && hasClearableAlertingNotifs &&
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationStackScrollLayout.java b/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationStackScrollLayout.java
-index 8ebc4fae5a0f14cd2b6b7c5e4bcf90ad92766a16..f92f996bf994d89a6abcc98dff0d6570cd094cca 100644
+index 8ebc4fae5a0f..f92f996bf994 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationStackScrollLayout.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationStackScrollLayout.java
 @@ -6865,8 +6865,101 @@ public class NotificationStackScrollLayout
@@ -1924,7 +2503,7 @@ index 8ebc4fae5a0f14cd2b6b7c5e4bcf90ad92766a16..f92f996bf994d89a6abcc98dff0d6570
              spewLog("Applying blur RenderEffect to NotificationStackScrollLayout");
              // reuse the cached RenderNode to blur
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeServiceHost.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeServiceHost.java
-index d51220de2a931e10776ea19f15ea52e56d7395ae..6db3ea7c60ed3776e83dc5a7a40d0acb784f5ba8 100644
+index d51220de2a93..6db3ea7c60ed 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeServiceHost.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeServiceHost.java
 @@ -324,15 +324,29 @@ public final class DozeServiceHost implements DozeHost {
@@ -1958,7 +2537,7 @@ index d51220de2a931e10776ea19f15ea52e56d7395ae..6db3ea7c60ed3776e83dc5a7a40d0acb
                  callback.onPulseFinished(); // requestState(DozeMachine.State.DOZE_PULSE_DONE)
                  mCentralSurfaces.updateNotificationPanelTouchState();
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/UnlockedScreenOffAnimationController.kt b/packages/SystemUI/src/com/android/systemui/statusbar/phone/UnlockedScreenOffAnimationController.kt
-index cd137c0b5f5b1ff6176bc067ed3d3c524aa9d810..b87aeb05f33d2da51af8181185040598ef9cd615 100644
+index cd137c0b5f5b..b87aeb05f33d 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/UnlockedScreenOffAnimationController.kt
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/UnlockedScreenOffAnimationController.kt
 @@ -102,7 +102,8 @@ constructor(
@@ -1972,7 +2551,7 @@ index cd137c0b5f5b1ff6176bc067ed3d3c524aa9d810..b87aeb05f33d2da51af8181185040598
                          interactionJankMonitor.begin(
                              notifShadeWindowControllerLazy.get().windowRootView,
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java b/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java
-index 0922292e6fe5894946d4d08bfc1bf1cdf5777b9a..96f384936ca76f5e2a2c8160565938f6061d45c9 100644
+index 0922292e6fe5..96f384936ca7 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java
 @@ -59,6 +59,7 @@ import com.android.systemui.tuner.TunerService;
@@ -2103,7 +2682,7 @@ index 0922292e6fe5894946d4d08bfc1bf1cdf5777b9a..96f384936ca76f5e2a2c8160565938f6
  
      final void updateClock() {
 diff --git a/packages/SystemUI/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinder.kt b/packages/SystemUI/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinder.kt
-index 3b5a8e93db810891ebd805cb55f1e91ff1d0aa47..412ba4c53ab81abf69180d0252eaf261b56e229f 100644
+index 3b5a8e93db81..412ba4c53ab8 100644
 --- a/packages/SystemUI/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinder.kt
 +++ b/packages/SystemUI/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinder.kt
 @@ -21,6 +21,10 @@ import androidx.compose.foundation.gestures.Orientation
@@ -2207,7 +2786,7 @@ index 3b5a8e93db810891ebd805cb55f1e91ff1d0aa47..412ba4c53ab81abf69180d0252eaf261
          },
          accessibilityParams = AccessibilityParams(contentDescription = sliderStateModel.label),
 diff --git a/packages/SystemUI/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinder.kt b/packages/SystemUI/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinder.kt
-index afc71ab220a0d563d5f8fe08eaf24f226fe748ea..027c7c5455596938266d2579643648ef8b393e3d 100644
+index afc71ab220a0..027c7c545559 100644
 --- a/packages/SystemUI/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinder.kt
 +++ b/packages/SystemUI/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinder.kt
 @@ -16,6 +16,8 @@
@@ -2309,7 +2888,7 @@ index afc71ab220a0d563d5f8fe08eaf24f226fe748ea..027c7c5455596938266d2579643648ef
              .onEach {
 diff --git a/packages/SystemUI/src/com/android/systemui/volume/ui/compose/slider/PrismLevelTrack.kt b/packages/SystemUI/src/com/android/systemui/volume/ui/compose/slider/PrismLevelTrack.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..c991fc2d80d97dca86dd8269ce5f6ba99b82a0a8
+index 000000000000..c991fc2d80d9
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/volume/ui/compose/slider/PrismLevelTrack.kt
 @@ -0,0 +1,66 @@
@@ -2380,7 +2959,7 @@ index 0000000000000000000000000000000000000000..c991fc2d80d97dca86dd8269ce5f6ba9
 +    }
 +}
 diff --git a/packages/SystemUI/tests/utils/src/com/android/systemui/qs/panels/domain/interactor/QSColumnsInteractorKosmos.kt b/packages/SystemUI/tests/utils/src/com/android/systemui/qs/panels/domain/interactor/QSColumnsInteractorKosmos.kt
-index 161f72af5e718a768b8d6a3c8aa1c75263518ac0..fa4ad06108b1aafc9ff33cc8ca50022b543087a2 100644
+index 161f72af5e71..fa4ad06108b1 100644
 --- a/packages/SystemUI/tests/utils/src/com/android/systemui/qs/panels/domain/interactor/QSColumnsInteractorKosmos.kt
 +++ b/packages/SystemUI/tests/utils/src/com/android/systemui/qs/panels/domain/interactor/QSColumnsInteractorKosmos.kt
 @@ -17,6 +17,8 @@
@@ -2402,7 +2981,7 @@ index 161f72af5e718a768b8d6a3c8aa1c75263518ac0..fa4ad06108b1aafc9ff33cc8ca50022b
          )
      }
 diff --git a/packages/SystemUI/tests/utils/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModelKosmos.kt b/packages/SystemUI/tests/utils/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModelKosmos.kt
-index 6e1f96db7d55822a9bd7d0b493cc42d29670316a..18441c736a9c0514de88b79349d0f1c1ce81cb35 100644
+index 6e1f96db7d55..18441c736a9c 100644
 --- a/packages/SystemUI/tests/utils/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModelKosmos.kt
 +++ b/packages/SystemUI/tests/utils/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModelKosmos.kt
 @@ -16,9 +16,11 @@
@@ -2427,7 +3006,7 @@ index 6e1f96db7d55822a9bd7d0b493cc42d29670316a..18441c736a9c0514de88b79349d0f1c1
                  )
              }
 diff --git a/packages/SystemUI/tests/utils/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinderKosmos.kt b/packages/SystemUI/tests/utils/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinderKosmos.kt
-index a24e88d7f74268f39c4414a36dad7c1e2848f835..6be8877c0992fe137fefa1aea9ed0f998ef9ad91 100644
+index a24e88d7f742..6be8877c0992 100644
 --- a/packages/SystemUI/tests/utils/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinderKosmos.kt
 +++ b/packages/SystemUI/tests/utils/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinderKosmos.kt
 @@ -18,6 +18,7 @@ package com.android.systemui.volume.dialog.sliders.ui
@@ -2446,7 +3025,7 @@ index a24e88d7f74268f39c4414a36dad7c1e2848f835..6be8877c0992fe137fefa1aea9ed0f99
          )
      }
 diff --git a/packages/SystemUI/tests/utils/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinderKosmos.kt b/packages/SystemUI/tests/utils/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinderKosmos.kt
-index ff459aba7371d902f36683a7e5a68259ad1aeaac..7eab50ac336f3d6acb675c1a5328ecd6567cac1b 100644
+index ff459aba7371..7eab50ac336f 100644
 --- a/packages/SystemUI/tests/utils/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinderKosmos.kt
 +++ b/packages/SystemUI/tests/utils/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinderKosmos.kt
 @@ -16,8 +16,10 @@
@@ -2470,7 +3049,7 @@ index ff459aba7371d902f36683a7e5a68259ad1aeaac..7eab50ac336f3d6acb675c1a5328ecd6
          )
      }
 diff --git a/services/core/java/com/android/server/audio/PlaybackActivityMonitor.java b/services/core/java/com/android/server/audio/PlaybackActivityMonitor.java
-index ad62e9817061ebec6c5190e1da31e3e25348644d..b4975f259420bc8974b3145e66b69e72828d113b 100644
+index ad62e9817061..b4975f259420 100644
 --- a/services/core/java/com/android/server/audio/PlaybackActivityMonitor.java
 +++ b/services/core/java/com/android/server/audio/PlaybackActivityMonitor.java
 @@ -175,9 +175,73 @@ public final class PlaybackActivityMonitor

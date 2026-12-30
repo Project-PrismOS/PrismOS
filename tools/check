@@ -169,9 +169,14 @@ for p in (root / "patches").glob("*.patch"):
                     "Unexpected GameSpace target " + path)
             continue
         if p.name == "welcome.patch":
-            require(path in ("app/Android.bp", "app/src/main/java/org/lineageos/setupwizard/WelcomeActivity.kt"), "Unexpected wizard patch")
+            require(path in (
+                "app/Android.bp",
+                "app/src/main/java/org/lineageos/setupwizard/WelcomeActivity.kt",
+                "app/src/main/java/org/lineageos/setupwizard/SetupWizardActivity.kt",
+                "app/src/main/java/org/lineageos/setupwizard/SetupWizardApp.kt",
+            ), "Unexpected wizard patch")
             continue
-        require((path.startswith(("packages/SystemUI/", "res/", "quickstep/", "src/com/android/launcher3/")) or path in ("Android.bp", "src/com/android/settings/widget/HomepagePreference.java")) and ".." not in Path(path).parts,
+        require((path.startswith(("packages/SystemUI/", "packages/SettingsProvider/", "res/", "quickstep/", "src/com/android/launcher3/")) or path in ("Android.bp", "src/com/android/settings/widget/HomepagePreference.java")) and ".." not in Path(path).parts,
                 "Unexpected patch target " + path)
 print(f"Checked {len(projects)} project paths, Settings routes and motion keys")
 download = root / "artwork/downloads/bootanimation.zip"

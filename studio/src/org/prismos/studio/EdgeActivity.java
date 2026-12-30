@@ -125,7 +125,7 @@ public final class EdgeActivity extends Page {
         Switch gesture = new Switch(this);
         gesture.setText(R.string.edge_swipe);
         gesture.setMinHeight(dp(52));
-        gesture.setChecked(Settings.Secure.getInt(getContentResolver(), EdgeSwipe.SETTING, 0) != 0);
+        gesture.setChecked(Settings.Secure.getInt(getContentResolver(), EdgeSwipe.SETTING, EdgeSwipe.DEFAULT) != 0);
         gesture.setOnClickListener(v -> {
             if (!saveGesture(gesture.isChecked(), side.isChecked())) gesture.toggle();
         });

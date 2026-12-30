@@ -1,5 +1,5 @@
 diff --git a/Android.bp b/Android.bp
-index 72e18b77f4a841e6668154bfbe600a1dcc6c0b6b..bb1bb097dcbe93ec4fd1f227f181e283df6435c0 100644
+index 72e18b77f4..bb1bb097dc 100644
 --- a/Android.bp
 +++ b/Android.bp
 @@ -289,6 +289,8 @@ android_library {
@@ -12,7 +12,7 @@ index 72e18b77f4a841e6668154bfbe600a1dcc6c0b6b..bb1bb097dcbe93ec4fd1f227f181e283
          "LauncherPluginLib",
          "launcher_quickstep_log_protos_lite",
 diff --git a/AndroidManifest-common.xml b/AndroidManifest-common.xml
-index 384a217f5ad28fa38d50179425bc9b2daba37f66..a1ca229c007411c711e1dc909fb3f5dcdcda8247 100644
+index 384a217f5a..a1ca229c00 100644
 --- a/AndroidManifest-common.xml
 +++ b/AndroidManifest-common.xml
 @@ -58,6 +58,10 @@
@@ -43,7 +43,7 @@ index 384a217f5ad28fa38d50179425bc9b2daba37f66..a1ca229c007411c711e1dc909fb3f5dc
      </application>
  </manifest>
 diff --git a/quickstep/AndroidManifest.xml b/quickstep/AndroidManifest.xml
-index e8d372c65f275842115fbccf8c3037c88fe81ae3..89e84ea8d55f6875674b3f57f4ddd2daa9789213 100644
+index e8d372c65f..89e84ea8d5 100644
 --- a/quickstep/AndroidManifest.xml
 +++ b/quickstep/AndroidManifest.xml
 @@ -202,6 +202,10 @@
@@ -58,7 +58,7 @@ index e8d372c65f275842115fbccf8c3037c88fe81ae3..89e84ea8d55f6875674b3f57f4ddd2da
  
  </manifest>
 diff --git a/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java b/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java
-index 4fe7c2c5ada8bd65553ee31201476c2dbc1a10a2..e0437a17a4a92f1329bbddac31d4e7fa0e45792b 100644
+index 4fe7c2c5ad..e0437a17a4 100644
 --- a/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java
 +++ b/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java
 @@ -205,6 +205,24 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
@@ -151,7 +151,7 @@ index 4fe7c2c5ada8bd65553ee31201476c2dbc1a10a2..e0437a17a4a92f1329bbddac31d4e7fa
          float startShadowRadius = areAllSurfacesTranslucent(appSurfaces) ? 0 : mMaxShadowRadius;
          closingAnimator.setDuration(duration);
 diff --git a/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java b/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
-index ea1949b625fc7b6cced814447539392d6fe378dc..33fbdc040a37027e35b9a4f0e7f2e4912180d6c6 100644
+index ea1949b625..33fbdc040a 100644
 --- a/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
 +++ b/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
 @@ -546,10 +546,12 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
@@ -169,7 +169,7 @@ index ea1949b625fc7b6cced814447539392d6fe378dc..33fbdc040a37027e35b9a4f0e7f2e491
          shortcuts.add(DONT_SUGGEST_APP);
 diff --git a/quickstep/src/com/android/quickstep/PrismTasks.java b/quickstep/src/com/android/quickstep/PrismTasks.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..91d001f127584068511072be66d81c4344447980
+index 0000000000..91d001f127
 --- /dev/null
 +++ b/quickstep/src/com/android/quickstep/PrismTasks.java
 @@ -0,0 +1,93 @@
@@ -267,7 +267,7 @@ index 0000000000000000000000000000000000000000..91d001f127584068511072be66d81c43
 +    @Override public int delete(Uri uri, String where, String[] args) { return 0; }
 +}
 diff --git a/quickstep/src/com/android/quickstep/TaskOverlayFactory.java b/quickstep/src/com/android/quickstep/TaskOverlayFactory.java
-index c8aa5594707d1c0cea43e97910f26738e6e9ddc0..f8600490c75ef6cdbccae7f7a907c4f859586edf 100644
+index c8aa559470..f8600490c7 100644
 --- a/quickstep/src/com/android/quickstep/TaskOverlayFactory.java
 +++ b/quickstep/src/com/android/quickstep/TaskOverlayFactory.java
 @@ -89,11 +89,60 @@ public class TaskOverlayFactory {
@@ -332,7 +332,7 @@ index c8aa5594707d1c0cea43e97910f26738e6e9ddc0..f8600490c75ef6cdbccae7f7a907c4f8
      public TaskOverlay<?> createOverlay(TaskContainer taskContainer) {
          return new TaskOverlay<>(taskContainer);
 diff --git a/quickstep/src/com/android/quickstep/TaskShortcutFactory.java b/quickstep/src/com/android/quickstep/TaskShortcutFactory.java
-index a8ac4e021d9af5498e918b9232569482864ce4bf..cb83fa1bf6a2d1b52b4f441a39a4882bf1662dfe 100644
+index a8ac4e021d..cb83fa1bf6 100644
 --- a/quickstep/src/com/android/quickstep/TaskShortcutFactory.java
 +++ b/quickstep/src/com/android/quickstep/TaskShortcutFactory.java
 @@ -271,13 +271,27 @@ public interface TaskShortcutFactory {
@@ -398,7 +398,7 @@ index a8ac4e021d9af5498e918b9232569482864ce4bf..cb83fa1bf6a2d1b52b4f441a39a4882b
      };
  
 diff --git a/quickstep/src/com/android/quickstep/util/RectFSpringAnim.java b/quickstep/src/com/android/quickstep/util/RectFSpringAnim.java
-index 568663f44337ce091de11c1ed5f207421297108f..e557f66bc6cc7e89fe417c6f9c85950280d495ff 100644
+index 568663f443..e557f66bc6 100644
 --- a/quickstep/src/com/android/quickstep/util/RectFSpringAnim.java
 +++ b/quickstep/src/com/android/quickstep/util/RectFSpringAnim.java
 @@ -447,6 +447,20 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
@@ -423,7 +423,7 @@ index 568663f44337ce091de11c1ed5f207421297108f..e557f66bc6cc7e89fe417c6f9c859502
              this.targetRect = targetRect;
          }
 diff --git a/quickstep/src/com/android/quickstep/views/OverviewActionsView.java b/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
-index 2b068297a07af7761b032003545057454b26f40d..97e71deba3ec29564a4c3e19374cdafd41ec5a41 100644
+index 2b068297a0..97e71deba3 100644
 --- a/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
 +++ b/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
 @@ -145,6 +145,25 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
@@ -463,7 +463,7 @@ index 2b068297a07af7761b032003545057454b26f40d..97e71deba3ec29564a4c3e19374cdafd
      }
  
 diff --git a/quickstep/src/com/android/quickstep/views/RecentsDismissUtils.kt b/quickstep/src/com/android/quickstep/views/RecentsDismissUtils.kt
-index 266cdcc6566bc8e5b2ee70b3a9939e66fc790e49..a5dd82765910335c0611ff9d21330140273c448d 100644
+index 266cdcc656..a5dd827659 100644
 --- a/quickstep/src/com/android/quickstep/views/RecentsDismissUtils.kt
 +++ b/quickstep/src/com/android/quickstep/views/RecentsDismissUtils.kt
 @@ -333,33 +333,59 @@ constructor(
@@ -546,7 +546,7 @@ index 266cdcc6566bc8e5b2ee70b3a9939e66fc790e49..a5dd82765910335c0611ff9d21330140
      }
  
 diff --git a/quickstep/src/com/android/quickstep/views/RecentsView.java b/quickstep/src/com/android/quickstep/views/RecentsView.java
-index 4ca0a119f5eaade708989b74d4c0ed6b55594959..02c0e3af9077abbad53fba7fc514c6353bb0a1fc 100644
+index 4ca0a119f5..89160d218c 100644
 --- a/quickstep/src/com/android/quickstep/views/RecentsView.java
 +++ b/quickstep/src/com/android/quickstep/views/RecentsView.java
 @@ -115,6 +115,7 @@ import android.view.RemoteAnimationTarget;
@@ -557,7 +557,7 @@ index 4ca0a119f5eaade708989b74d4c0ed6b55594959..02c0e3af9077abbad53fba7fc514c635
  import android.view.ViewTreeObserver.OnScrollChangedListener;
  import android.view.accessibility.AccessibilityEvent;
  import android.view.accessibility.AccessibilityNodeInfo;
-@@ -806,6 +807,50 @@ public abstract class RecentsView<
+@@ -806,6 +807,55 @@ public abstract class RecentsView<
      private TaskView mMovingTaskView;
  
      private OverviewActionsView mActionsView;
@@ -568,7 +568,7 @@ index 4ca0a119f5eaade708989b74d4c0ed6b55594959..02c0e3af9077abbad53fba7fc514c635
 +
 +    private void readPrismStyle() {
 +        mPrismStyle = Recents.style(android.provider.Settings.Secure.getInt(
-+                getContext().getContentResolver(), Recents.STYLE, Recents.STOCK));
++                getContext().getContentResolver(), Recents.STYLE, Recents.STACK));
 +        mPrismSize = android.provider.Settings.Secure.getInt(
 +                getContext().getContentResolver(), Recents.SIZE, 100);
 +        mPrismStrength = Recents.strength(android.provider.Settings.Secure.getInt(
@@ -594,21 +594,26 @@ index 4ca0a119f5eaade708989b74d4c0ed6b55594959..02c0e3af9077abbad53fba7fc514c635
 +            if (!(getChildAt(i) instanceof TaskView task)) continue;
 +            // The running app surface follows TaskViewSimulator, not the thumbnail matrix.
 +            if (strength == 0 || i == live || task.getWidth() == 0) {
-+                task.setPrismTransform(0, 0, 1);
++                task.setPrismTransform(0f, 0f, 1f, 0f, 1f);
 +                continue;
 +            }
 +            float stride = Math.max(1, task.getMeasuredWidth() + mPageSpacing);
 +            float page = direction * (getScrollForPage(i) - getScrollX()) / stride;
-+            task.setPrismTransform(direction * strength * stride * Recents.shift(mPrismStyle, page),
++            float zDp = progress * Recents.z(mPrismStyle, page);
++            float cardAlpha = 1f - progress * (1f - Recents.alpha(mPrismStyle, page));
++            task.setPrismTransform(
++                    direction * strength * stride * Recents.shift(mPrismStyle, page),
 +                    strength * task.getHeight() * Recents.drop(mPrismStyle, page),
-+                    Recents.scale(mPrismStyle, page, mPrismSize, mPrismStrength, progress));
++                    Recents.scale(mPrismStyle, page, mPrismSize, mPrismStrength, progress),
++                    zDp,
++                    cardAlpha);
 +        }
 +    }
 +
  
      @Nullable
      private DesktopRecentsTransitionController mDesktopRecentsTransitionController;
-@@ -1041,6 +1086,7 @@ public abstract class RecentsView<
+@@ -1041,6 +1091,7 @@ public abstract class RecentsView<
          // OverviewActionsView related.
          mIs3PLauncher = !mOverviewComponentObserver.isHomeAndOverviewSame();
          mActionsView = actionsView;
@@ -616,7 +621,7 @@ index 4ca0a119f5eaade708989b74d4c0ed6b55594959..02c0e3af9077abbad53fba7fc514c635
          mActionsView.updateHiddenFlags(HIDDEN_NO_TASKS, !hasTaskViews());
          // Update flags for 1p/3p launchers
          mActionsView.updateFor3pLauncher(mIs3PLauncher);
-@@ -1523,6 +1569,8 @@ public abstract class RecentsView<
+@@ -1523,6 +1574,8 @@ public abstract class RecentsView<
              mHelper.startPreloading();
          }
          mOverviewStateEnabled = enabled;
@@ -625,7 +630,7 @@ index 4ca0a119f5eaade708989b74d4c0ed6b55594959..02c0e3af9077abbad53fba7fc514c635
          updateTaskStackListenerState();
          mOrientationState.setRotationWatcherEnabled(enabled);
          if (!enabled) {
-@@ -2113,6 +2161,7 @@ public abstract class RecentsView<
+@@ -2113,6 +2166,7 @@ public abstract class RecentsView<
              taskView.setFullscreenProgress(mFullscreenProgress);
          }
          mClearAllButton.setFullscreenProgress(fullscreenProgress);
@@ -633,7 +638,7 @@ index 4ca0a119f5eaade708989b74d4c0ed6b55594959..02c0e3af9077abbad53fba7fc514c635
  
          // Fade out the actions view quickly (0.1 range)
          mActionsView.getFullscreenAlpha().updateValue(
-@@ -2386,6 +2435,7 @@ public abstract class RecentsView<
+@@ -2386,6 +2440,7 @@ public abstract class RecentsView<
          }
          int scroll = getPagedOrientationHandler().getPrimaryScroll(this);
          mClearAllButton.onRecentsViewScroll(scroll, mOverviewGridEnabled);
@@ -641,7 +646,7 @@ index 4ca0a119f5eaade708989b74d4c0ed6b55594959..02c0e3af9077abbad53fba7fc514c635
  
          // Clear all button alpha was set by the previous line.
          mActionsView.getIndexScrollAlpha().updateValue(1 - mClearAllButton.getScrollAlpha());
-@@ -3268,6 +3318,7 @@ public abstract class RecentsView<
+@@ -3268,6 +3323,7 @@ public abstract class RecentsView<
              taskView.setGridProgress(gridProgress);
          }
          mClearAllButton.setGridProgress(gridProgress);
@@ -649,7 +654,7 @@ index 4ca0a119f5eaade708989b74d4c0ed6b55594959..02c0e3af9077abbad53fba7fc514c635
      }
  
      private void setTaskThumbnailSplashAlpha(float taskThumbnailSplashAlpha) {
-@@ -4906,6 +4957,7 @@ public abstract class RecentsView<
+@@ -4906,6 +4962,7 @@ public abstract class RecentsView<
  
      public void setEnableDrawingLiveTile(boolean enableDrawingLiveTile) {
          mEnableDrawingLiveTile = enableDrawingLiveTile;
@@ -657,7 +662,7 @@ index 4ca0a119f5eaade708989b74d4c0ed6b55594959..02c0e3af9077abbad53fba7fc514c635
      }
  
      public boolean getEnableDrawingLiveTile() {
-@@ -5537,6 +5589,7 @@ public abstract class RecentsView<
+@@ -5537,6 +5594,7 @@ public abstract class RecentsView<
       */
      private void setTaskModalness(float modalness) {
          mTaskModalness = modalness;
@@ -666,7 +671,7 @@ index 4ca0a119f5eaade708989b74d4c0ed6b55594959..02c0e3af9077abbad53fba7fc514c635
          if (getSelectedTaskView() != null) {
              for (TaskView taskView : getTaskViews()) {
 diff --git a/quickstep/src/com/android/quickstep/views/TaskView.kt b/quickstep/src/com/android/quickstep/views/TaskView.kt
-index f530ac84edafaa3e4bcf252b6f849ab82e1ffab3..06a2d244a62db20efd21d11454e085a6efb3c97a 100644
+index f530ac84ed..d1e02d1243 100644
 --- a/quickstep/src/com/android/quickstep/views/TaskView.kt
 +++ b/quickstep/src/com/android/quickstep/views/TaskView.kt
 @@ -740,6 +740,7 @@ constructor(
@@ -677,15 +682,21 @@ index f530ac84edafaa3e4bcf252b6f849ab82e1ffab3..06a2d244a62db20efd21d11454e085a6
          isBeingDraggedForDismissal = false
          isBeingDismissed = false
          resetPersistentViewTransforms()
-@@ -1772,20 +1773,40 @@ constructor(
+@@ -1772,20 +1773,55 @@ constructor(
  
      fun getSizeAdjustment(fullscreenEnabled: Boolean) = if (fullscreenEnabled) nonGridScale else 1f
  
 +    private var prismX = 0f
 +    private var prismY = 0f
 +    private var prismScale = 1f
++    private var prismZ = 0f
++    private var prismAlpha = 1f
 +
 +    fun setPrismTransform(x: Float, y: Float, scale: Float) {
++        setPrismTransform(x, y, scale, 0f, 1f)
++    }
++
++    fun setPrismTransform(x: Float, y: Float, scale: Float, zDp: Float, cardAlpha: Float) {
 +        if (prismX != x) {
 +            prismX = x
 +            applyTranslationX()
@@ -697,6 +708,15 @@ index f530ac84edafaa3e4bcf252b6f849ab82e1ffab3..06a2d244a62db20efd21d11454e085a6
 +        if (prismScale != scale) {
 +            prismScale = scale
 +            applyScale()
++        }
++        if (prismZ != zDp) {
++            prismZ = zDp
++            translationZ = prismZ * resources.displayMetrics.density
++        }
++        val clampedAlpha = cardAlpha.coerceIn(0f, 1f)
++        if (prismAlpha != clampedAlpha) {
++            prismAlpha = clampedAlpha
++            alpha = prismAlpha
 +        }
 +    }
 +
@@ -721,7 +741,7 @@ index f530ac84edafaa3e4bcf252b6f849ab82e1ffab3..06a2d244a62db20efd21d11454e085a6
                  taskOffsetTranslationX +
                  taskResistanceTranslationX +
                  splitSelectTranslationX +
-@@ -1796,7 +1817,8 @@ constructor(
+@@ -1796,7 +1832,8 @@ constructor(
  
      private fun applyTranslationY() {
          translationY =
@@ -733,7 +753,7 @@ index f530ac84edafaa3e4bcf252b6f849ab82e1ffab3..06a2d244a62db20efd21d11454e085a6
                  splitSelectTranslationY +
 diff --git a/res/drawable/prism_home_art.xml b/res/drawable/prism_home_art.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..1d5022d4e97536acb812536b74ee16d18def46ea
+index 0000000000..1d5022d4e9
 --- /dev/null
 +++ b/res/drawable/prism_home_art.xml
 @@ -0,0 +1,12 @@
@@ -751,7 +771,7 @@ index 0000000000000000000000000000000000000000..1d5022d4e97536acb812536b74ee16d1
 +</vector>
 diff --git a/res/drawable/prism_home_glass.xml b/res/drawable/prism_home_glass.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..61b282c7a04cf52c8baad3488c2263af21f0bb81
+index 0000000000..61b282c7a0
 --- /dev/null
 +++ b/res/drawable/prism_home_glass.xml
 @@ -0,0 +1,5 @@
@@ -762,7 +782,7 @@ index 0000000000000000000000000000000000000000..61b282c7a04cf52c8baad3488c2263af
 +</vector>
 diff --git a/res/drawable/prism_home_motion.xml b/res/drawable/prism_home_motion.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..1cf7d659e51131f612d8b8547ed0a9139e3c7706
+index 0000000000..1cf7d659e5
 --- /dev/null
 +++ b/res/drawable/prism_home_motion.xml
 @@ -0,0 +1,5 @@
@@ -773,7 +793,7 @@ index 0000000000000000000000000000000000000000..1cf7d659e51131f612d8b8547ed0a913
 +</vector>
 diff --git a/res/drawable/prism_home_recents.xml b/res/drawable/prism_home_recents.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..e6e052049955f030836461ea025d1e10e93adaf8
+index 0000000000..e6e0520499
 --- /dev/null
 +++ b/res/drawable/prism_home_recents.xml
 @@ -0,0 +1,5 @@
@@ -784,7 +804,7 @@ index 0000000000000000000000000000000000000000..e6e052049955f030836461ea025d1e10
 +</vector>
 diff --git a/res/drawable/prism_home_surface.xml b/res/drawable/prism_home_surface.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..c47c9eddcd4163c24b7d011d0f5ba2d2c1c4d23f
+index 0000000000..c47c9eddcd
 --- /dev/null
 +++ b/res/drawable/prism_home_surface.xml
 @@ -0,0 +1,5 @@
@@ -795,7 +815,7 @@ index 0000000000000000000000000000000000000000..c47c9eddcd4163c24b7d011d0f5ba2d2
 +</shape>
 diff --git a/res/layout/prism_home_header.xml b/res/layout/prism_home_header.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..f8ddd0e9dd8287aeec7c339f50d811e6710587eb
+index 0000000000..f8ddd0e9dd
 --- /dev/null
 +++ b/res/layout/prism_home_header.xml
 @@ -0,0 +1,21 @@
@@ -822,7 +842,7 @@ index 0000000000000000000000000000000000000000..f8ddd0e9dd8287aeec7c339f50d811e6
 +</FrameLayout>
 diff --git a/res/layout/prism_stack.xml b/res/layout/prism_stack.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..97fa0fd276efe9cc31021388a86491744842bd30
+index 0000000000..97fa0fd276
 --- /dev/null
 +++ b/res/layout/prism_stack.xml
 @@ -0,0 +1,3 @@
@@ -831,7 +851,7 @@ index 0000000000000000000000000000000000000000..97fa0fd276efe9cc31021388a8649174
 +    android:gravity="center" android:padding="16dp" android:text="@string/prism_stack_hint" />
 diff --git a/res/values/prism_home.xml b/res/values/prism_home.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..2426ec721624fc19ac37b9094e18a56a60185ae0
+index 0000000000..2426ec7216
 --- /dev/null
 +++ b/res/values/prism_home.xml
 @@ -0,0 +1,50 @@
@@ -887,7 +907,7 @@ index 0000000000000000000000000000000000000000..2426ec721624fc19ac37b9094e18a56a
 +</resources>
 diff --git a/res/xml/prism_stack.xml b/res/xml/prism_stack.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..b1c22d68d46d6001fbb4e30bbb7740ef644a826c
+index 0000000000..b1c22d68d4
 --- /dev/null
 +++ b/res/xml/prism_stack.xml
 @@ -0,0 +1,6 @@
@@ -898,7 +918,7 @@ index 0000000000000000000000000000000000000000..b1c22d68d46d6001fbb4e30bbb7740ef
 +    android:resizeMode="horizontal|vertical" android:updatePeriodMillis="0"
 +    android:initialLayout="@layout/prism_stack" android:widgetCategory="home_screen" />
 diff --git a/src/com/android/launcher3/BubbleTextView.java b/src/com/android/launcher3/BubbleTextView.java
-index 0def97e9863834537f026be4eff8198c9056fba4..e5220f03523b0b23915174f6b329152128dda90e 100644
+index 0def97e986..e5220f0352 100644
 --- a/src/com/android/launcher3/BubbleTextView.java
 +++ b/src/com/android/launcher3/BubbleTextView.java
 @@ -193,8 +193,44 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
@@ -978,7 +998,7 @@ index 0def97e9863834537f026be4eff8198c9056fba4..e5220f03523b0b23915174f6b3291521
              int cellHeightPx = mIconSize + getCompoundDrawablePadding() +
                      (int) Math.ceil(fm.bottom - fm.top) * getCellSpecMaxTextLineCount();
 diff --git a/src/com/android/launcher3/Hotseat.java b/src/com/android/launcher3/Hotseat.java
-index 1fe1e931af532922420a7862d84bf238d99f2596..e5f863f520d3c9edcc3f47e8a3e7805ca6c2f359 100644
+index 1fe1e931af..e5f863f520 100644
 --- a/src/com/android/launcher3/Hotseat.java
 +++ b/src/com/android/launcher3/Hotseat.java
 @@ -112,6 +112,8 @@ public class Hotseat extends CellLayout implements Insettable {
@@ -991,7 +1011,7 @@ index 1fe1e931af532922420a7862d84bf238d99f2596..e5f863f520d3c9edcc3f47e8a3e7805c
                  ALPHA_CHANNEL_CHANNELS_COUNT);
          mIconsAlphaChannels.setUpdateVisibility(true);
 diff --git a/src/com/android/launcher3/Launcher.java b/src/com/android/launcher3/Launcher.java
-index 9d3341aa308553b5165417c9c26c497fd9fac67d..c072748c0af85be4f96f69478aa7b2b9f40aa6a6 100644
+index 9d3341aa30..c072748c0a 100644
 --- a/src/com/android/launcher3/Launcher.java
 +++ b/src/com/android/launcher3/Launcher.java
 @@ -2805,12 +2805,17 @@ public class Launcher extends StatefulActivity<LauncherState>
@@ -1015,7 +1035,7 @@ index 9d3341aa308553b5165417c9c26c497fd9fac67d..c072748c0af85be4f96f69478aa7b2b9
                  return Stream.of(APP_INFO, WIDGETS, INSTALL);
 diff --git a/src/com/android/launcher3/PrismLabels.java b/src/com/android/launcher3/PrismLabels.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..2b860e5987e7602462f0b05a5b268a228bf383d7
+index 0000000000..2b860e5987
 --- /dev/null
 +++ b/src/com/android/launcher3/PrismLabels.java
 @@ -0,0 +1,46 @@
@@ -1067,7 +1087,7 @@ index 0000000000000000000000000000000000000000..2b860e5987e7602462f0b05a5b268a22
 +}
 diff --git a/src/com/android/launcher3/PrismSize.java b/src/com/android/launcher3/PrismSize.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..bd09951295f537d8e2bd1a6c3cda134913560af2
+index 0000000000..bd09951295
 --- /dev/null
 +++ b/src/com/android/launcher3/PrismSize.java
 @@ -0,0 +1,65 @@
@@ -1137,7 +1157,7 @@ index 0000000000000000000000000000000000000000..bd09951295f537d8e2bd1a6c3cda1349
 +    }
 +}
 diff --git a/src/com/android/launcher3/Workspace.java b/src/com/android/launcher3/Workspace.java
-index 6e417053a9c5402339a5cb46abd93fae18fa7d3d..e6caa22a870858cc3dae0ee3220fd6af4fbeab33 100644
+index 6e417053a9..e6caa22a87 100644
 --- a/src/com/android/launcher3/Workspace.java
 +++ b/src/com/android/launcher3/Workspace.java
 @@ -2014,6 +2014,10 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
@@ -1169,7 +1189,7 @@ index 6e417053a9c5402339a5cb46abd93fae18fa7d3d..e6caa22a870858cc3dae0ee3220fd6af
          if (hotseat == null || !hotseat.isValidDropTarget(dragObject)) {
              return false;
 diff --git a/src/com/android/launcher3/allapps/ActivityAllAppsContainerView.java b/src/com/android/launcher3/allapps/ActivityAllAppsContainerView.java
-index b5d4b5de847f9ec13a5914d4aac7873c5d715ba2..b71458ce5a3f1267900b8f79a9f1b6642a5a50d1 100644
+index b5d4b5de84..b71458ce5a 100644
 --- a/src/com/android/launcher3/allapps/ActivityAllAppsContainerView.java
 +++ b/src/com/android/launcher3/allapps/ActivityAllAppsContainerView.java
 @@ -332,6 +332,10 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
@@ -1232,7 +1252,7 @@ index b5d4b5de847f9ec13a5914d4aac7873c5d715ba2..b71458ce5a3f1267900b8f79a9f1b664
                  // Remove all views and clear the pool, while keeping the data same. After this
                  // call, all the viewHolders will be recreated.
 diff --git a/src/com/android/launcher3/allapps/AlphabeticalAppsList.java b/src/com/android/launcher3/allapps/AlphabeticalAppsList.java
-index b0e467f94b91cb86ae5bd4b884d271fbfbcfa417..3af142757beed51bb2762cc8c72ab860f087e581 100644
+index b0e467f94b..3af142757b 100644
 --- a/src/com/android/launcher3/allapps/AlphabeticalAppsList.java
 +++ b/src/com/android/launcher3/allapps/AlphabeticalAppsList.java
 @@ -46,6 +46,7 @@ import com.android.launcher3.views.ActivityContext;
@@ -1339,7 +1359,7 @@ index b0e467f94b91cb86ae5bd4b884d271fbfbcfa417..3af142757beed51bb2762cc8c72ab860
                          || BaseAllAppsAdapter.isPrivateSpaceSysAppsDividerView(item.viewType)) {
                      numAppsInSection = 0;
 diff --git a/src/com/android/launcher3/allapps/BaseAllAppsAdapter.java b/src/com/android/launcher3/allapps/BaseAllAppsAdapter.java
-index d2e844951cfa92c207aef5388524c1396f019e58..b8ca6d3b4c6e9382d16b1dcd6ea48f9d26aa59b1 100644
+index d2e844951c..b8ca6d3b4c 100644
 --- a/src/com/android/launcher3/allapps/BaseAllAppsAdapter.java
 +++ b/src/com/android/launcher3/allapps/BaseAllAppsAdapter.java
 @@ -68,7 +68,8 @@ public abstract class BaseAllAppsAdapter
@@ -1443,7 +1463,7 @@ index d2e844951cfa92c207aef5388524c1396f019e58..b8ca6d3b4c6e9382d16b1dcd6ea48f9d
                  icon.setOnFocusChangeListener(mIconFocusListener);
                  icon.configureMinimalPopup(
 diff --git a/src/com/android/launcher3/dragndrop/DragController.java b/src/com/android/launcher3/dragndrop/DragController.java
-index 1bb9ca3d9f3c430deef9f6bb6cbfd2f4766ab837..1e30aa2936f5d8a846ada0f472f8d8c897d0a604 100644
+index 1bb9ca3d9f..1e30aa2936 100644
 --- a/src/com/android/launcher3/dragndrop/DragController.java
 +++ b/src/com/android/launcher3/dragndrop/DragController.java
 @@ -821,6 +821,16 @@ public class DragController implements DragDriver.EventListener, TouchController
@@ -1464,7 +1484,7 @@ index 1bb9ca3d9f3c430deef9f6bb6cbfd2f4766ab837..1e30aa2936f5d8a846ada0f472f8d8c8
          if (dropTarget != mLastDropTarget) {
              if (mLastDropTarget != null) {
 diff --git a/src/com/android/launcher3/folder/ClippedFolderIconLayoutRule.java b/src/com/android/launcher3/folder/ClippedFolderIconLayoutRule.java
-index 7e0a0debc8bb86a4e399f529d8823fbdfebcabad..d7df1ed5829ba7415aa2240461bf107a0642b064 100644
+index 7e0a0debc8..d7df1ed582 100644
 --- a/src/com/android/launcher3/folder/ClippedFolderIconLayoutRule.java
 +++ b/src/com/android/launcher3/folder/ClippedFolderIconLayoutRule.java
 @@ -137,7 +137,10 @@ public class ClippedFolderIconLayoutRule {
@@ -1480,7 +1500,7 @@ index 7e0a0debc8bb86a4e399f529d8823fbdfebcabad..d7df1ed5829ba7415aa2240461bf107a
  
          // We model the preview as a circle of items starting in the appropriate piece of the
 diff --git a/src/com/android/launcher3/folder/Folder.java b/src/com/android/launcher3/folder/Folder.java
-index 9d6c625fc458cfae1a063aedada55735a0c4b6ab..203c311ba3e4eb289f454fac95a9b02efeefeb83 100644
+index 9d6c625fc4..203c311ba3 100644
 --- a/src/com/android/launcher3/folder/Folder.java
 +++ b/src/com/android/launcher3/folder/Folder.java
 @@ -189,7 +189,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
@@ -1748,7 +1768,7 @@ index 9d6c625fc458cfae1a063aedada55735a0c4b6ab..203c311ba3e4eb289f454fac95a9b02e
              super.dispatchDraw(canvas);
          }
 diff --git a/src/com/android/launcher3/folder/FolderAnimationManager.java b/src/com/android/launcher3/folder/FolderAnimationManager.java
-index 51108768d372a9a9c4fcbc8af44a7121395a7ba8..a8838faf5f85d7235e218defa8e9c379af7cba9e 100644
+index 51108768d3..a8838faf5f 100644
 --- a/src/com/android/launcher3/folder/FolderAnimationManager.java
 +++ b/src/com/android/launcher3/folder/FolderAnimationManager.java
 @@ -20,7 +20,6 @@ import static android.view.View.ALPHA;
@@ -1792,7 +1812,7 @@ index 51108768d372a9a9c4fcbc8af44a7121395a7ba8..a8838faf5f85d7235e218defa8e9c379
                  R.interpolator.large_folder_preview_item_open_interpolator);
          mLargeFolderPreviewItemCloseInterpolator = AnimationUtils.loadInterpolator(mContext,
 diff --git a/src/com/android/launcher3/folder/FolderAnimationSpringBuilderManager.kt b/src/com/android/launcher3/folder/FolderAnimationSpringBuilderManager.kt
-index f7a3da01504092664c1bbe10579e8761e094375b..1d7a44866662f8295416433effd7ca8482f407ab 100644
+index f7a3da0150..1d7a448666 100644
 --- a/src/com/android/launcher3/folder/FolderAnimationSpringBuilderManager.kt
 +++ b/src/com/android/launcher3/folder/FolderAnimationSpringBuilderManager.kt
 @@ -25,7 +25,6 @@ import com.android.launcher3.LauncherAnimUtils.WORKSPACE_SCALE_PROPERTY_FACTORY
@@ -1813,7 +1833,7 @@ index f7a3da01504092664c1bbe10579e8761e094375b..1d7a44866662f8295416433effd7ca84
                  .previewItemsForPage(page, folder.iconsInReadingOrder)
          }
 diff --git a/src/com/android/launcher3/folder/FolderIcon.java b/src/com/android/launcher3/folder/FolderIcon.java
-index c426a7c52f2e0c10ab07ef4ed629a1e16db1d4d3..c39e78fe8df52296d3aa0e66f92934a4e473b867 100644
+index c426a7c52f..c39e78fe8d 100644
 --- a/src/com/android/launcher3/folder/FolderIcon.java
 +++ b/src/com/android/launcher3/folder/FolderIcon.java
 @@ -284,7 +284,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
@@ -1970,7 +1990,7 @@ index c426a7c52f2e0c10ab07ef4ed629a1e16db1d4d3..c39e78fe8df52296d3aa0e66f92934a4
  
      public void onItemsChanged(boolean animate) {
 diff --git a/src/com/android/launcher3/folder/FolderPagedView.java b/src/com/android/launcher3/folder/FolderPagedView.java
-index be52bfc4731f802f365c762799012e89c49d7ab5..c27b842fc2a291daf4d60548b21ea4644dd18a27 100644
+index be52bfc473..c27b842fc2 100644
 --- a/src/com/android/launcher3/folder/FolderPagedView.java
 +++ b/src/com/android/launcher3/folder/FolderPagedView.java
 @@ -87,7 +87,11 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
@@ -1987,7 +2007,7 @@ index be52bfc4731f802f365c762799012e89c49d7ab5..c27b842fc2a291daf4d60548b21ea464
  
      private int mAllocatedContentSize;
 diff --git a/src/com/android/launcher3/folder/FolderSpringAnimatorSet.kt b/src/com/android/launcher3/folder/FolderSpringAnimatorSet.kt
-index cc7a624b3f854cc1f1b555f84d03b6ae226153de..7c3019ed6b097222d8465aae27c741a5ae8d2907 100644
+index cc7a624b3f..7c3019ed6b 100644
 --- a/src/com/android/launcher3/folder/FolderSpringAnimatorSet.kt
 +++ b/src/com/android/launcher3/folder/FolderSpringAnimatorSet.kt
 @@ -42,6 +42,7 @@ import com.android.launcher3.folder.ClippedFolderIconLayoutRule.MAX_NUM_ITEMS_IN
@@ -2134,7 +2154,7 @@ index cc7a624b3f854cc1f1b555f84d03b6ae226153de..7c3019ed6b097222d8465aae27c741a5
                      endValue = 1f,
                      minVisibleChange = MIN_VISIBLE_CHANGE_SCALE,
 diff --git a/src/com/android/launcher3/folder/LauncherDelegate.java b/src/com/android/launcher3/folder/LauncherDelegate.java
-index d1f5d2c59b29c29ad2facb9110787baab4754d93..f2fa1ab69745dc04c9bfcb7ba64875403f2009d5 100644
+index d1f5d2c59b..f2fa1ab697 100644
 --- a/src/com/android/launcher3/folder/LauncherDelegate.java
 +++ b/src/com/android/launcher3/folder/LauncherDelegate.java
 @@ -15,20 +15,15 @@
@@ -2221,7 +2241,7 @@ index d1f5d2c59b29c29ad2facb9110787baab4754d93..f2fa1ab69745dc04c9bfcb7ba6487540
      }
  
 diff --git a/src/com/android/launcher3/icons/IconCache.kt b/src/com/android/launcher3/icons/IconCache.kt
-index d867171847a9f012a77528163b133adf59d29669..e3870e5c3f8001811652418e4988aeeb6fd8a973 100644
+index d867171847..e3870e5c3f 100644
 --- a/src/com/android/launcher3/icons/IconCache.kt
 +++ b/src/com/android/launcher3/icons/IconCache.kt
 @@ -581,6 +581,19 @@ constructor(
@@ -2245,7 +2265,7 @@ index d867171847a9f012a77528163b133adf59d29669..e3870e5c3f8001811652418e4988aeeb
          // Clear any previously set appTitle, if the packageOverride is no longer valid
          info.appTitle = null
 diff --git a/src/com/android/launcher3/model/LoaderCursor.kt b/src/com/android/launcher3/model/LoaderCursor.kt
-index e0606b90419fdd065f323d092dab685e34f11abc..2c53b736f695afd97c62bb13fab9264b4d1ab873 100644
+index e0606b9041..2c53b736f6 100644
 --- a/src/com/android/launcher3/model/LoaderCursor.kt
 +++ b/src/com/android/launcher3/model/LoaderCursor.kt
 @@ -15,6 +15,8 @@
@@ -2274,7 +2294,7 @@ index e0606b90419fdd065f323d092dab685e34f11abc..2c53b736f695afd97c62bb13fab9264b
              item.container == CONTAINER_DESKTOP && item.cellX < 0 ||
                  item.cellY < 0 ||
 diff --git a/src/com/android/launcher3/model/WorkspaceItemProcessor.kt b/src/com/android/launcher3/model/WorkspaceItemProcessor.kt
-index d10f8d17e71695f0fd3a5f8c9b1b194dfc06ca14..2324ba2802a86b897a52db7c206807652c25aacf 100644
+index d10f8d17e7..2324ba2802 100644
 --- a/src/com/android/launcher3/model/WorkspaceItemProcessor.kt
 +++ b/src/com/android/launcher3/model/WorkspaceItemProcessor.kt
 @@ -397,8 +397,13 @@ class WorkspaceItemProcessor(
@@ -2318,7 +2338,7 @@ index d10f8d17e71695f0fd3a5f8c9b1b194dfc06ca14..2324ba2802a86b897a52db7c20680765
       * 3) Committing any persistent modifications and deletions to the storage
       */
 diff --git a/src/com/android/launcher3/popup/SystemShortcut.java b/src/com/android/launcher3/popup/SystemShortcut.java
-index 2bfa140d89fd8890b2c7b0beb2524b53211e2fef..c197c5b79619a8245eb319e89260063419a18783 100644
+index 2bfa140d89..c197c5b796 100644
 --- a/src/com/android/launcher3/popup/SystemShortcut.java
 +++ b/src/com/android/launcher3/popup/SystemShortcut.java
 @@ -146,6 +146,55 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
@@ -2379,7 +2399,7 @@ index 2bfa140d89fd8890b2c7b0beb2524b53211e2fef..c197c5b79619a8245eb319e892600634
          if (packageUserKey == null) return null;
 diff --git a/src/com/android/launcher3/settings/PrismHomeSettings.java b/src/com/android/launcher3/settings/PrismHomeSettings.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..da255f6cb4f600cf40650d938cfed2a4774908d0
+index 0000000000..da255f6cb4
 --- /dev/null
 +++ b/src/com/android/launcher3/settings/PrismHomeSettings.java
 @@ -0,0 +1,88 @@
@@ -2472,7 +2492,7 @@ index 0000000000000000000000000000000000000000..da255f6cb4f600cf40650d938cfed2a4
 +    }
 +}
 diff --git a/src/com/android/launcher3/settings/SettingsActivity.java b/src/com/android/launcher3/settings/SettingsActivity.java
-index fdcdfda2de9964dab24f46552cc792eeafa3bb28..37c3ace76109cfc0ab4893982df1226c642c21c4 100644
+index fdcdfda2de..37c3ace761 100644
 --- a/src/com/android/launcher3/settings/SettingsActivity.java
 +++ b/src/com/android/launcher3/settings/SettingsActivity.java
 @@ -271,6 +271,7 @@ public class SettingsActivity extends FragmentActivity
@@ -2484,7 +2504,7 @@ index fdcdfda2de9964dab24f46552cc792eeafa3bb28..37c3ace76109cfc0ab4893982df1226c
  
          private boolean isKeyInPreferenceGroup(String targetKey, PreferenceGroup parent) {
 diff --git a/src/com/android/launcher3/widget/LauncherAppWidgetHostView.java b/src/com/android/launcher3/widget/LauncherAppWidgetHostView.java
-index ed7362d9337d390cc3acb146720f6e873b78c72f..486295c00cc94f421c9ab65c9f06641f2aed93b2 100644
+index ed7362d933..486295c00c 100644
 --- a/src/com/android/launcher3/widget/LauncherAppWidgetHostView.java
 +++ b/src/com/android/launcher3/widget/LauncherAppWidgetHostView.java
 @@ -140,6 +140,14 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
@@ -2504,7 +2524,7 @@ index ed7362d9337d390cc3acb146720f6e873b78c72f..486295c00cc94f421c9ab65c9f06641f
          super.setAppWidget(appWidgetId, info);
 diff --git a/src/com/android/launcher3/widget/PrismStack.java b/src/com/android/launcher3/widget/PrismStack.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..002f1d9d7c86846df037dadc4e1c9df6acb7ee74
+index 0000000000..002f1d9d7c
 --- /dev/null
 +++ b/src/com/android/launcher3/widget/PrismStack.java
 @@ -0,0 +1,326 @@

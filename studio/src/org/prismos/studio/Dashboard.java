@@ -85,10 +85,20 @@ final class Dashboard {
         search.setHint(R.string.find);
         search.setSingleLine();
         search.setImeOptions(EditorInfo.IME_ACTION_DONE);
-        search.setMinHeight(p.dp(52));
-        search.setTextSize(16);
+        search.setMinHeight(p.dp(50));
+        search.setTextSize(15);
         search.setTextColor(p.ink);
         search.setHintTextColor(p.secondary);
+        search.setPadding(p.dp(18), p.dp(10), p.dp(18), p.dp(10));
+        GradientDrawable searchBg = new GradientDrawable();
+        searchBg.setColor(p.surface);
+        searchBg.setCornerRadius(p.dp(999));
+        searchBg.setStroke(Math.max(1, p.dp(1)), p.border);
+        search.setBackground(searchBg);
+        LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(-1, -2);
+        searchLp.topMargin = p.dp(4);
+        searchLp.bottomMargin = p.dp(12);
+        search.setLayoutParams(searchLp);
         search.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             public void onTextChanged(CharSequence s, int start, int before, int count) {}
@@ -145,7 +155,8 @@ final class Dashboard {
         card.setTag(lookup.toString().toLowerCase(Locale.getDefault()));
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(page.surface);
-        shape.setCornerRadius(page.dp(22));
+        shape.setCornerRadius(page.dp(24));
+        shape.setStroke(Math.max(1, page.dp(1)), page.border);
         card.setBackground(new RippleDrawable(
                 ColorStateList.valueOf((page.accent & 0xffffff) | 0x24000000), shape, null));
         int padding = page.dp(18);
@@ -158,8 +169,13 @@ final class Dashboard {
             mark.setImageResource(icon);
             mark.setImageTintList(ColorStateList.valueOf(page.accent));
             mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            var box = new LinearLayout.LayoutParams(page.dp(24), page.dp(24));
-            box.bottomMargin = page.dp(14);
+            mark.setPadding(page.dp(7), page.dp(7), page.dp(7), page.dp(7));
+            GradientDrawable iconBg = new GradientDrawable();
+            iconBg.setColor((page.accent & 0x00FFFFFF) | 0x22000000);
+            iconBg.setCornerRadius(page.dp(12));
+            mark.setBackground(iconBg);
+            var box = new LinearLayout.LayoutParams(page.dp(38), page.dp(38));
+            box.bottomMargin = page.dp(12);
             card.addView(mark, box);
         }
         card.addView(page.label(page.getText(title), 18, page.ink));
@@ -171,7 +187,7 @@ final class Dashboard {
 
     private void filter(String query) {
         var config = page.getResources().getConfiguration();
-        int columns = config.screenWidthDp >= 380 && config.fontScale <= 1.15f ? 2 : 1;
+        int columns = config.screenWidthDp >= 320 && config.fontScale <= 1.25f ? 2 : 1;
         // The hero already opens Prism Glass. Supply a result card only while searching.
         hero.setVisibility(query.isEmpty() ? View.VISIBLE : View.GONE);
         grid.removeAllViews();
