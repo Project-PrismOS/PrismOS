@@ -101,7 +101,7 @@ require("GlassPolicy.SHADE_ENABLED" in studio and "drawPrismShade" in systemui
         "Missing shade control, keyguard fallback or cleanup")
 centre_ui = (studio_dir / "CentrePage.java").read_text()
 overview = ET.parse(root / "studio/res/values/overview.xml")
-for key, array, size in [("PANEL_STYLE", "panel_styles", 5), ("SLIDER_STYLE", "slider_styles", 4),
+for key, array, size in [("PANEL_STYLE", "panel_styles", 4), ("SLIDER_STYLE", "slider_styles", 4),
                          ("VOLUME_STYLE", "volume_styles", 5)]:
     setting = "Centre." + key
     style_items = overview.find(f"string-array[@name='{array}']")

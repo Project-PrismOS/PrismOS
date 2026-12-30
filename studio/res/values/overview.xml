@@ -56,12 +56,12 @@
     <string name="glass_volume">Volume panel</string>
     <string name="panel_style">Quick Settings card style</string>
     <string-array name="panel_styles">
-        <item>System</item>
         <item>Separated cards</item>
         <item>Framed controls</item>
         <item>Compact bottom controls</item>
-        <item>Control Centre · iOS style</item>
+        <item>Control Centre · ColorOS 17</item>
     </string-array>
+    <string name="split_shade_note">Swipe down from the top-left for Notifications, top-right for Control Centre.</string>
     <string name="slider_style">Brightness slider style</string>
     <string name="volume_style">Volume slider style</string>
     <string-array name="slider_styles">

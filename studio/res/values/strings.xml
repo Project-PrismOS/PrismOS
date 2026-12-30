@@ -31,13 +31,15 @@
     <string name="thanks">Special thanks</string>
     <string name="os" translatable="false">PrismOS</string>
     <string-array name="projects" translatable="false">
-        <item>Android Open Source Project</item>
-        <item>LineageOS base</item>
-        <item>Yash · Redmi 15C 5G (tornado) maintainer</item>
-        <item>GameSpace · crDroid, AxionOS and chaldeaprjkt</item>
+        <item>LineageOS</item>
+        <item>AOSP</item>
+        <item>PenguinOS</item>
+        <item>Happy Singh</item>
+        <item>Vishesh Mishra</item>
+        <item>Yash · Founder</item>
     </string-array>
     <string name="founder" translatable="false">Yash</string>
-    <string name="founder_role">Maintainer · Developer</string>
+    <string name="founder_role">Founder</string>
     <string name="github" translatable="false">GitHub</string>
     <string name="github_url" translatable="false">https://github.com/Project-PrismOS</string>
     <string name="telegram" translatable="false">Telegram</string>

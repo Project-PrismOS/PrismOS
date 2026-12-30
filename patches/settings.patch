@@ -69,6 +69,47 @@ index 00000000000..2cae0e78b16
 +<org.prismos.glass.PrismSettingsBanner xmlns:android="http://schemas.android.com/apk/res/android"
 +    android:layout_width="match_parent"
 +    android:layout_height="wrap_content" />
+diff --git a/res/layout/prism_settings_credits.xml b/res/layout/prism_settings_credits.xml
+new file mode 100644
+index 00000000000..2aa3684e768
+--- /dev/null
++++ b/res/layout/prism_settings_credits.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<org.prismos.glass.PrismSettingsCredits xmlns:android="http://schemas.android.com/apk/res/android"
++    android:layout_width="match_parent"
++    android:layout_height="wrap_content" />
+diff --git a/res/values-night/colors.xml b/res/values-night/colors.xml
+index 386a7630151..4871fc97e1c 100644
+--- a/res/values-night/colors.xml
++++ b/res/values-night/colors.xml
+@@ -18,16 +18,16 @@
+     xmlns:androidprv="http://schemas.android.com/apk/prv/res/android">
+ 
+     <!-- Dashboard/homepage icon colors -->
+-    <color name="homepage_blue_variant_bg">@color/m3_ref_palette_blue_variant80</color>
+-    <color name="homepage_blue_bg">@color/m3_ref_palette_blue80</color>
+-    <color name="homepage_pink_bg">@color/m3_ref_palette_pink80</color>
+-    <color name="homepage_orange_bg">@color/m3_ref_palette_orange80</color>
+-    <color name="homepage_yellow_bg">@color/m3_ref_palette_yellow80</color>
+-    <color name="homepage_green_bg">@color/m3_ref_palette_green80</color>
+-    <color name="homepage_grey_bg">@color/m3_ref_palette_grey80</color>
+-    <color name="homepage_cyan_bg">@color/m3_ref_palette_cyan80</color>
+-    <color name="homepage_red_bg">@color/m3_ref_palette_red80</color>
+-    <color name="homepage_purple_bg">@color/m3_ref_palette_purple80</color>
++    <color name="homepage_blue_variant_bg">@android:color/transparent</color>
++    <color name="homepage_blue_bg">@android:color/transparent</color>
++    <color name="homepage_pink_bg">@android:color/transparent</color>
++    <color name="homepage_orange_bg">@android:color/transparent</color>
++    <color name="homepage_yellow_bg">@android:color/transparent</color>
++    <color name="homepage_green_bg">@android:color/transparent</color>
++    <color name="homepage_grey_bg">@android:color/transparent</color>
++    <color name="homepage_cyan_bg">@android:color/transparent</color>
++    <color name="homepage_red_bg">@android:color/transparent</color>
++    <color name="homepage_purple_bg">@android:color/transparent</color>
+ 
+     <color name="contextual_card_background">@*android:color/material_grey_900</color>
+     <color name="notification_importance_button_unselected">#5F6368</color>
 diff --git a/res/values/cm_strings.xml b/res/values/cm_strings.xml
 index 8b8d9ffa110..0184109c68a 100644
 --- a/res/values/cm_strings.xml
@@ -82,6 +123,101 @@ index 8b8d9ffa110..0184109c68a 100644
  
      <!-- [CHAR LIMIT=NONE] Device Info screen. Countdown for user taps to enable development settings -->
      <string name="show_dev_countdown_cm">{count, plural,
+diff --git a/res/values/colors.xml b/res/values/colors.xml
+index 4d076e2b82d..3e3ed97169a 100644
+--- a/res/values/colors.xml
++++ b/res/values/colors.xml
+@@ -52,48 +52,48 @@
+     <color name="shortcut_background">#fff5f5f5</color>
+ 
+     <!-- Dashboard/homepage icon colors -->
+-    <color name="homepage_network_foreground">@color/homepage_blue_variant_fg</color>
+-    <color name="homepage_network_background">@color/homepage_blue_variant_bg</color>
+-    <color name="homepage_connected_device_foreground">@color/homepage_blue_variant_fg</color>
+-    <color name="homepage_connected_device_background">@color/homepage_blue_variant_bg</color>
+-    <color name="homepage_device_foreground">@color/homepage_blue_fg</color>
+-    <color name="homepage_device_background">@color/homepage_blue_bg</color>
+-    <color name="homepage_apps_foreground">@color/homepage_blue_fg</color>
+-    <color name="homepage_apps_background">@color/homepage_blue_bg</color>
+-    <color name="homepage_notification_foreground">@color/homepage_pink_fg</color>
+-    <color name="homepage_notification_background">@color/homepage_pink_bg</color>
+-    <color name="homepage_sound_foreground">@color/homepage_pink_fg</color>
+-    <color name="homepage_sound_background">@color/homepage_pink_bg</color>
+-    <color name="homepage_modes_foreground">@color/homepage_pink_fg</color>
+-    <color name="homepage_modes_background">@color/homepage_pink_bg</color>
+-    <color name="homepage_hub_mode_foreground">@color/homepage_orange_fg</color>
+-    <color name="homepage_hub_mode_background">@color/homepage_orange_bg</color>
+-    <color name="homepage_display_foreground">@color/homepage_orange_fg</color>
+-    <color name="homepage_display_background">@color/homepage_orange_bg</color>
+-    <color name="homepage_wallpaper_foreground">@color/homepage_orange_fg</color>
+-    <color name="homepage_wallpaper_background">@color/homepage_orange_bg</color>
+-    <color name="homepage_storage_foreground">@color/homepage_yellow_fg</color>
+-    <color name="homepage_storage_background">@color/homepage_yellow_bg</color>
+-    <color name="homepage_battery_foreground">@color/homepage_green_fg</color>
+-    <color name="homepage_battery_background">@color/homepage_green_bg</color>
+-    <color name="homepage_system_foreground">@color/homepage_grey_fg</color>
+-    <color name="homepage_system_background">@color/homepage_grey_bg</color>
+-    <color name="homepage_about_foreground">@color/homepage_grey_fg</color>
+-    <color name="homepage_about_background">@color/homepage_grey_bg</color>
+-    <color name="homepage_security_foreground">@color/homepage_cyan_fg</color>
+-    <color name="homepage_security_background">@color/homepage_cyan_bg</color>
+-    <color name="homepage_location_foreground">@color/homepage_cyan_fg</color>
+-    <color name="homepage_location_background">@color/homepage_cyan_bg</color>
+-    <color name="homepage_accounts_foreground">@color/homepage_cyan_fg</color>
+-    <color name="homepage_accounts_background">@color/homepage_cyan_bg</color>
+-    <color name="homepage_supervision_foreground">@color/homepage_cyan_fg</color>
+-    <color name="homepage_supervision_background">@color/homepage_cyan_bg</color>
+-    <color name="homepage_safety_foreground">@color/homepage_red_fg</color>
+-    <color name="homepage_safety_background">@color/homepage_red_bg</color>
+-    <color name="homepage_accessibility_foreground">@color/homepage_purple_fg</color>
+-    <color name="homepage_accessibility_background">@color/homepage_purple_bg</color>
+-    <color name="homepage_support_foreground">@color/homepage_purple_fg</color>
+-    <color name="homepage_support_background">@color/homepage_purple_bg</color>
++    <color name="homepage_network_foreground">#2F7CF6</color>
++    <color name="homepage_network_background">@android:color/transparent</color>
++    <color name="homepage_connected_device_foreground">#2B90D9</color>
++    <color name="homepage_connected_device_background">@android:color/transparent</color>
++    <color name="homepage_device_foreground">#2F7CF6</color>
++    <color name="homepage_device_background">@android:color/transparent</color>
++    <color name="homepage_apps_foreground">#6366F1</color>
++    <color name="homepage_apps_background">@android:color/transparent</color>
++    <color name="homepage_notification_foreground">#2F7CF6</color>
++    <color name="homepage_notification_background">@android:color/transparent</color>
++    <color name="homepage_sound_foreground">#22C55E</color>
++    <color name="homepage_sound_background">@android:color/transparent</color>
++    <color name="homepage_modes_foreground">#7C3AED</color>
++    <color name="homepage_modes_background">@android:color/transparent</color>
++    <color name="homepage_hub_mode_foreground">#F97316</color>
++    <color name="homepage_hub_mode_background">@android:color/transparent</color>
++    <color name="homepage_display_foreground">#EAB308</color>
++    <color name="homepage_display_background">@android:color/transparent</color>
++    <color name="homepage_wallpaper_foreground">#F97316</color>
++    <color name="homepage_wallpaper_background">@android:color/transparent</color>
++    <color name="homepage_storage_foreground">#F59E0B</color>
++    <color name="homepage_storage_background">@android:color/transparent</color>
++    <color name="homepage_battery_foreground">#22C55E</color>
++    <color name="homepage_battery_background">@android:color/transparent</color>
++    <color name="homepage_system_foreground">#64748B</color>
++    <color name="homepage_system_background">@android:color/transparent</color>
++    <color name="homepage_about_foreground">#2F7CF6</color>
++    <color name="homepage_about_background">@android:color/transparent</color>
++    <color name="homepage_security_foreground">#2F7CF6</color>
++    <color name="homepage_security_background">@android:color/transparent</color>
++    <color name="homepage_location_foreground">#22C55E</color>
++    <color name="homepage_location_background">@android:color/transparent</color>
++    <color name="homepage_accounts_foreground">#2B90D9</color>
++    <color name="homepage_accounts_background">@android:color/transparent</color>
++    <color name="homepage_supervision_foreground">#6366F1</color>
++    <color name="homepage_supervision_background">@android:color/transparent</color>
++    <color name="homepage_safety_foreground">#EF4444</color>
++    <color name="homepage_safety_background">@android:color/transparent</color>
++    <color name="homepage_accessibility_foreground">#14B8A6</color>
++    <color name="homepage_accessibility_background">@android:color/transparent</color>
++    <color name="homepage_support_foreground">#64748B</color>
++    <color name="homepage_support_background">@android:color/transparent</color>
+     <color name="homepage_generic_icon_background">#1A73E8</color>
+ 
+     <color name="homepage_blue_variant_fg">@color/m3_ref_palette_blue_variant30</color>
 diff --git a/res/values/config.xml b/res/values/config.xml
 index e3c45481d70..8b1dd83cb48 100644
 --- a/res/values/config.xml
@@ -186,7 +322,7 @@ index 9148a9d23f1..a23c0663585 100644
  
      <PreferenceCategory
 diff --git a/res/xml/top_level_settings.xml b/res/xml/top_level_settings.xml
-index 93f4c9fa963..d8e8ba7d838 100644
+index 93f4c9fa963..b70c67e7fa2 100644
 --- a/res/xml/top_level_settings.xml
 +++ b/res/xml/top_level_settings.xml
 @@ -20,6 +20,14 @@
@@ -212,8 +348,39 @@ index 93f4c9fa963..d8e8ba7d838 100644
          <com.android.settings.widget.HomepagePreference
              android:fragment="com.android.settings.applications.AppDashboardFragment"
              android:icon="@drawable/ic_apps_filled"
+@@ -170,6 +179,18 @@
+         android:order="-100"
+         android:key="top_level_security_privacy_category"
+         android:layout="@layout/settingslib_expressive_untitled_preference_category">
++        <com.android.settings.widget.HomepagePreference
++            android:icon="@drawable/ic_prism_studio"
++            android:key="top_level_prism_studio"
++            android:order="-200"
++            android:title="@string/prism_studio_title"
++            android:summary="Liquid Glass, Control Centre &amp; more">
++            <intent
++                android:action="android.intent.action.MAIN"
++                android:targetPackage="org.prismos.studio"
++                android:targetClass="org.prismos.studio.StudioActivity" />
++        </com.android.settings.widget.HomepagePreference>
++
+         <com.android.settings.widget.HomepagePreference
+             android:icon="@drawable/ic_settings_safety_center_filled"
+             android:key="top_level_safety_center"
+@@ -275,4 +296,10 @@
+             settings:controller="com.android.settings.support.SupportPreferenceController"/>
+     </PreferenceCategory>
+ 
++
++    <com.android.settingslib.widget.LayoutPreference
++        android:key="prism_settings_credits"
++        android:order="999"
++        android:layout="@layout/prism_settings_credits"
++        android:selectable="false"/>
+ </PreferenceScreen>
+\ No newline at end of file
 diff --git a/res/xml/top_level_settings_expressive.xml b/res/xml/top_level_settings_expressive.xml
-index 818c59b66f2..923333d2a7f 100644
+index 818c59b66f2..b23cd2cb2f4 100644
 --- a/res/xml/top_level_settings_expressive.xml
 +++ b/res/xml/top_level_settings_expressive.xml
 @@ -20,6 +20,14 @@
@@ -239,8 +406,39 @@ index 818c59b66f2..923333d2a7f 100644
          <com.android.settings.widget.HomepagePreference
              android:fragment="com.android.settings.applications.AppDashboardFragment"
              android:icon="@drawable/ic_homepage_apps"
+@@ -162,6 +171,18 @@
+         android:order="-100"
+         android:key="top_level_security_privacy_category"
+         android:layout="@layout/settingslib_expressive_untitled_preference_category">
++        <com.android.settings.widget.HomepagePreference
++            android:icon="@drawable/ic_prism_studio"
++            android:key="top_level_prism_studio"
++            android:order="-200"
++            android:title="@string/prism_studio_title"
++            android:summary="Liquid Glass, Control Centre &amp; more">
++            <intent
++                android:action="android.intent.action.MAIN"
++                android:targetPackage="org.prismos.studio"
++                android:targetClass="org.prismos.studio.StudioActivity" />
++        </com.android.settings.widget.HomepagePreference>
++
+         <com.android.settings.widget.HomepagePreference
+             android:icon="@drawable/ic_homepage_safety_center"
+             android:key="top_level_safety_center"
+@@ -270,5 +291,11 @@
+             settings:highlightableMenuKey="@string/menu_key_support"
+             settings:controller="com.android.settings.support.SupportPreferenceController"/>
+     </com.android.settingslib.widget.UntitledPreferenceCategory>
++
++    <com.android.settingslib.widget.LayoutPreference
++        android:key="prism_settings_credits"
++        android:order="999"
++        android:layout="@layout/prism_settings_credits"
++        android:selectable="false"/>
+ </PreferenceScreen>
+ 
 diff --git a/res/xml/top_level_settings_expressive_desktop.xml b/res/xml/top_level_settings_expressive_desktop.xml
-index 16335e2de93..8bdc3b0a453 100644
+index 16335e2de93..519cc490c1a 100644
 --- a/res/xml/top_level_settings_expressive_desktop.xml
 +++ b/res/xml/top_level_settings_expressive_desktop.xml
 @@ -65,6 +65,7 @@
@@ -251,6 +449,37 @@ index 16335e2de93..8bdc3b0a453 100644
          <com.android.settings.widget.HomepagePreference
              android:fragment="com.android.settings.applications.AppDashboardFragment"
              android:icon="@drawable/ic_homepage_apps"
+@@ -161,6 +162,18 @@
+         android:order="-100"
+         android:key="top_level_security_privacy_category"
+         android:layout="@layout/settingslib_expressive_untitled_preference_category">
++        <com.android.settings.widget.HomepagePreference
++            android:icon="@drawable/ic_prism_studio"
++            android:key="top_level_prism_studio"
++            android:order="-200"
++            android:title="@string/prism_studio_title"
++            android:summary="Liquid Glass, Control Centre &amp; more">
++            <intent
++                android:action="android.intent.action.MAIN"
++                android:targetPackage="org.prismos.studio"
++                android:targetClass="org.prismos.studio.StudioActivity" />
++        </com.android.settings.widget.HomepagePreference>
++
+         <com.android.settings.widget.HomepagePreference
+             android:icon="@drawable/ic_homepage_safety_center"
+             android:key="top_level_safety_center"
+@@ -265,5 +278,11 @@
+             settings:highlightableMenuKey="@string/menu_key_support"
+             settings:controller="com.android.settings.support.SupportPreferenceController"/>
+     </com.android.settingslib.widget.UntitledPreferenceCategory>
++
++    <com.android.settingslib.widget.LayoutPreference
++        android:key="prism_settings_credits"
++        android:order="999"
++        android:layout="@layout/prism_settings_credits"
++        android:selectable="false"/>
+ </PreferenceScreen>
+ 
 diff --git a/src/com/android/settings/applications/ClonedAppsPreferenceController.java b/src/com/android/settings/applications/ClonedAppsPreferenceController.java
 index d134ceccd88..ce254567c24 100644
 --- a/src/com/android/settings/applications/ClonedAppsPreferenceController.java
@@ -330,32 +559,26 @@ index 0e8da9568fd..7d03c4a8c6c 100644
              SearchIndexableData bundle) {
          final Indexable.SearchIndexProvider provider = bundle.getSearchIndexProvider();
 diff --git a/src/com/android/settings/widget/HomepagePreference.java b/src/com/android/settings/widget/HomepagePreference.java
-index 77101e537e7..5427c502ce6 100644
+index 77101e537e7..06697a69d11 100644
 --- a/src/com/android/settings/widget/HomepagePreference.java
 +++ b/src/com/android/settings/widget/HomepagePreference.java
-@@ -57,6 +57,41 @@ public class HomepagePreference extends Preference implements
+@@ -57,6 +57,52 @@ public class HomepagePreference extends Preference implements
      public void onBindViewHolder(PreferenceViewHolder holder) {
          super.onBindViewHolder(holder);
          mHelper.onBindViewHolder(holder);
-+        // Keep the row layout, original ripple, restrictions and search targets.
++        // ColorOS 17 row styling: borderless vibrant icons, crisp title, right chevron.
 +        android.view.View row = holder.itemView;
++        float density = row.getResources().getDisplayMetrics().density;
++        boolean night = (row.getResources().getConfiguration().uiMode
++                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
++                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
 +        android.widget.ImageView icon = row.findViewById(android.R.id.icon);
 +        if (icon != null) {
-+            android.graphics.drawable.Drawable d = icon.getDrawable();
-+            if (d != null && !(d instanceof android.graphics.drawable.LayerDrawable)) {
-+                float density = row.getResources().getDisplayMetrics().density;
-+                int size = icon.getLayoutParams().width;
-+                int pad = size > 0 ? Math.min(size / 6, Math.round(7 * density)) : Math.round(4 * density);
-+                icon.setPadding(pad, pad, pad, pad);
-+                icon.setBackgroundResource(com.android.settings.R.drawable.prism_homepage_icon_bg);
-+                boolean night = (row.getResources().getConfiguration().uiMode
-+                        & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
-+                        == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-+                icon.setColorFilter(row.getContext().getColor(night
-+                        ? android.R.color.system_accent2_100 : android.R.color.system_accent2_800));
++            icon.setBackground(null);
++            icon.setPadding(0, 0, 0, 0);
++            if ("top_level_prism_studio".equals(getKey())) {
++                icon.setColorFilter(0xFFF97316);
 +            } else {
-+                icon.setPadding(0, 0, 0, 0);
-+                icon.setBackground(null);
 +                icon.clearColorFilter();
 +            }
 +        }
@@ -363,14 +586,31 @@ index 77101e537e7..5427c502ce6 100644
 +        android.widget.TextView summary = row.findViewById(android.R.id.summary);
 +        if (title != null) {
 +            title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
-+            title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 17);
++            title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16.5f);
 +            title.setLetterSpacing(-0.01f);
 +        }
 +        if (summary != null) {
-+            summary.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
-+            summary.setLineSpacing(0, 1.08f);
++            summary.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13f);
++            summary.setLineSpacing(0, 1.05f);
 +        }
-+        int min = Math.round(68 * row.getResources().getDisplayMetrics().density);
++        if (row instanceof android.view.ViewGroup vg && vg.findViewWithTag("prism_cos_chev") == null) {
++            android.widget.ImageView chev = new android.widget.ImageView(row.getContext());
++            chev.setTag("prism_cos_chev");
++            chev.setImageResource(com.android.settings.R.drawable.ic_chevron_right_24dp);
++            chev.setColorFilter(night ? 0xFF636366 : 0xFFB0B5BC);
++            chev.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
++            android.view.ViewGroup.MarginLayoutParams lp = new android.view.ViewGroup.MarginLayoutParams(
++                    Math.round(18 * density), Math.round(18 * density));
++            lp.setMarginEnd(Math.round(14 * density));
++            if (row instanceof android.widget.LinearLayout) {
++                android.widget.LinearLayout.LayoutParams llp = new android.widget.LinearLayout.LayoutParams(
++                        Math.round(18 * density), Math.round(18 * density));
++                llp.gravity = android.view.Gravity.CENTER_VERTICAL;
++                llp.setMarginEnd(Math.round(14 * density));
++                vg.addView(chev, llp);
++            }
++        }
++        int min = Math.round(60 * density);
 +        row.setMinimumHeight(Math.max(min, row.getMinimumHeight()));
      }
  

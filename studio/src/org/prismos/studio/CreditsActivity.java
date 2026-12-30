@@ -1,6 +1,5 @@
 package org.prismos.studio;
 
-import org.prismos.glass.PrismMark;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.res.ColorStateList;
@@ -15,6 +14,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+/** Credits screen — intentionally omits PrismOS logo per branding guidelines. */
 public final class CreditsActivity extends Page {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -22,29 +22,18 @@ public final class CreditsActivity extends Page {
 
         LinearLayout hero = column();
         hero.setGravity(Gravity.CENTER_HORIZONTAL);
-        hero.setPadding(0, dp(20), 0, dp(20));
+        hero.setPadding(0, dp(18), 0, dp(16));
 
-        PrismMark logo = new PrismMark(this, null);
-        logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        hero.addView(logo, new LinearLayout.LayoutParams(dp(136), dp(136)));
-
-        TextView os = label(getText(R.string.os), 22, ink);
+        TextView os = label(getText(R.string.os), 26, ink);
         os.setGravity(Gravity.CENTER_HORIZONTAL);
-        os.setPadding(0, dp(12), 0, 0);
+        os.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         hero.addView(os);
 
-        String founder = getString(R.string.founder).trim();
-        if (!founder.isEmpty()) {
-            TextView name = label(founder, 16, ink);
-            name.setGravity(Gravity.CENTER_HORIZONTAL);
-            name.setPadding(0, dp(10), 0, 0);
-            hero.addView(name);
-
-            TextView role = label(getText(R.string.founder_role), 13, secondary);
-            role.setGravity(Gravity.CENTER_HORIZONTAL);
-            role.setPadding(0, dp(2), 0, 0);
-            hero.addView(role);
-        }
+        TextView founder = label("Yash · Founder", 14, accent);
+        founder.setGravity(Gravity.CENTER_HORIZONTAL);
+        founder.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        founder.setPadding(0, dp(6), 0, 0);
+        hero.addView(founder);
         body.addView(hero);
 
         LinearLayout names = group();
@@ -54,17 +43,31 @@ public final class CreditsActivity extends Page {
         thanks.setPadding(0, dp(2), 0, dp(8));
         names.addView(thanks);
 
-        int dividerColor = (secondary & 0x00FFFFFF) | 0x29000000;
-        String[] projects = getResources().getStringArray(R.array.projects);
-        for (int i = 0; i < projects.length; i++) {
+        int dividerColor = (secondary & 0x00FFFFFF) | 0x22000000;
+        String[][] entries = {
+            {"LineageOS",      "Base platform & device support"},
+            {"AOSP",           "Android Open Source Project"},
+            {"PenguinOS",      "Control Centre & UI inspiration"},
+            {"Happy Singh",    "Contributions & testing"},
+            {"Vishesh Mishra", "Contributions & support"},
+            {"Yash",           "Founder"},
+        };
+        for (int i = 0; i < entries.length; i++) {
             if (i > 0) {
                 View rule = new View(this);
                 rule.setBackgroundColor(dividerColor);
                 names.addView(rule, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1))));
             }
-            TextView item = label(projects[i], 16, secondary);
-            item.setPadding(0, dp(14), 0, dp(14));
-            names.addView(item);
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(0, dp(14), 0, dp(14));
+            TextView name = label(entries[i][0], 15, ink);
+            if (i == entries.length - 1) name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            row.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
+            TextView role = label(entries[i][1], 12, i == entries.length - 1 ? accent : secondary);
+            row.addView(role, new LinearLayout.LayoutParams(-2, -2));
+            names.addView(row);
         }
 
         String github = getString(R.string.github_url).trim();

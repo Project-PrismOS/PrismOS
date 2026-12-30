@@ -171,9 +171,9 @@ final class Dashboard {
         wpBtn.setGravity(Gravity.CENTER);
         GradientDrawable wpPill = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                new int[]{0xFF2B241B, 0xFF14110D});
+                new int[]{p.accent, 0xFF1D4ED8});
         wpPill.setCornerRadius(p.dp(18));
-        wpPill.setStroke(Math.max(1, p.dp(1)), 0x33D4BC8B);
+        wpPill.setStroke(Math.max(1, p.dp(1)), 0x33FFFFFF);
         wpBtn.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), wpPill, null));
         wpBtn.setPadding(0, p.dp(14), 0, p.dp(14));
         wpBtn.setOnClickListener(v -> launchSafe(p, new Intent(Intent.ACTION_SET_WALLPAPER)));
@@ -189,7 +189,7 @@ final class Dashboard {
         tpLbl.setPadding(0, p.dp(2), 0, p.dp(6));
         wp.addView(tpLbl);
 
-        TextView aBtn = p.label("Aa", 15, 0xFF1A150E);
+        TextView aBtn = p.label("Aa", 15, 0xFFFFFFFF);
         aBtn.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         aBtn.setGravity(Gravity.CENTER);
         GradientDrawable aBg = new GradientDrawable();
@@ -198,11 +198,11 @@ final class Dashboard {
         aBtn.setBackground(aBg);
         aBtn.setPadding(0, p.dp(8), 0, p.dp(8));
         aBtn.setOnClickListener(v -> launchSafe(p, new Intent(Settings.ACTION_DISPLAY_SETTINGS)));
-        TextView qsBtn = p.label("QS", 13, 0xFFF3E4C4);
+        TextView qsBtn = p.label("QS", 13, p.ink);
         qsBtn.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         qsBtn.setGravity(Gravity.CENTER);
         GradientDrawable qBg = new GradientDrawable();
-        qBg.setColor(0xFF2B241B);
+        qBg.setColor(p.paper);
         qBg.setCornerRadius(p.dp(16));
         qBg.setStroke(Math.max(1, p.dp(1)), p.border);
         qsBtn.setBackground(qBg);
@@ -221,30 +221,32 @@ final class Dashboard {
         top.addView(left, leftLp);
 
         // Right tall card: Live Lockscreen Clock preview
-        LinearLayout lock = bentoBox(p, 0xFF0E0C0A, 28);
+        LinearLayout lock = bentoBox(p, p.surface, 28);
         GradientDrawable lockBg = new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xFF1F1A14, 0xFF0E0C0A});
+                p.dark
+                        ? new int[]{0xFF1E222B, 0xFF141518}
+                        : new int[]{0xFFFFFFFF, 0xFFEBF2FF});
         lockBg.setCornerRadius(p.dp(28));
         lockBg.setStroke(Math.max(1, p.dp(1)), p.border);
-        lock.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33D4BC8B), lockBg, null));
+        lock.setBackground(new RippleDrawable(ColorStateList.valueOf(0x332F7CF6), lockBg, null));
         lock.setGravity(Gravity.CENTER);
         lock.setPadding(p.dp(14), p.dp(16), p.dp(14), p.dp(16));
-        TextView lockTag = p.label(p.getText(R.string.lock_screen), 12, 0xFFD4BC8B);
+        TextView lockTag = p.label(p.getText(R.string.lock_screen), 12, p.accent);
         lockTag.setLetterSpacing(0.04f);
         lockTag.setGravity(Gravity.CENTER);
         lock.addView(lockTag);
         TextClock clk = new TextClock(p);
         clk.setFormat12Hour("hh\nmm");
         clk.setFormat24Hour("HH\nmm");
-        clk.setTextColor(0xFFF5EFE6);
+        clk.setTextColor(p.ink);
         clk.setTextSize(TypedValue.COMPLEX_UNIT_SP, 42);
         clk.setGravity(Gravity.CENTER);
         clk.setLineSpacing(0f, 0.85f);
         clk.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         clk.setPadding(0, p.dp(12), 0, p.dp(12));
         lock.addView(clk);
-        TextView lockSub = p.label("Customize →", 11, 0xAAEEE4D2);
+        TextView lockSub = p.label("Customize >", 11, p.secondary);
         lockSub.setGravity(Gravity.CENTER);
         lock.addView(lockSub);
         lock.setOnClickListener(v -> p.showLock());

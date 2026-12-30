@@ -21,6 +21,21 @@ final class CentrePage {
         sample.addView(preview, new LinearLayout.LayoutParams(-1, host.dp(170)));
         sample.addView(host.label(host.getText(R.string.centre_note), 14, host.secondary));
         options = host.group();
+        Switch split = new Switch(host);
+        split.setText("Separate Notifications & Control Centre");
+        split.setMinHeight(host.dp(56));
+        split.setTextColor(host.ink);
+        split.setChecked(Settings.Secure.getInt(host.getContentResolver(), Centre.SPLIT_SHADE, 1) == 1);
+        split.setOnClickListener(v -> {
+            int val = split.isChecked() ? 1 : 0;
+            boolean ok = host.write(Centre.SPLIT_SHADE, val);
+            // Also sync Android 17 native Dual Shade setting
+            try { Settings.Secure.putInt(host.getContentResolver(), "dual_shade", val); }
+            catch (SecurityException ignored) {}
+            if (!ok) split.toggle();
+        });
+        options.addView(split);
+        hint(R.string.split_shade_note);
         choices(Centre.PANEL_STYLE, R.string.panel_style, R.array.panel_styles);
         choices(Centre.LAYOUT, R.string.panel_order, R.array.panel_orders);
         choices(Centre.GRID, R.string.qs_grid, R.array.qs_grids);
@@ -42,8 +57,12 @@ final class CentrePage {
         choices(GlassPolicy.GROUP_STYLE, R.string.notification_groups, R.array.group_styles);
         hint(R.string.group_info);
         host.body.addView(host.action(R.string.reset, () -> {
-            for (String key : new String[]{GlassPolicy.GROUP_STYLE, "prism_screenshot_mute", Centre.SLIDERS, Centre.GRID, Centre.SLIDER_STYLE, Centre.PANEL_STYLE, Centre.LAYOUT, Centre.SHAPE, Centre.CLOCK_CHIP, Centre.QS_TILE_ANIM, Centre.QS_HIDE_LABEL, Centre.VOLUME, Centre.VOLUME_STYLE, Centre.CLOCK, Centre.PLAYER, Centre.ISLAND})
+            for (String key : new String[]{GlassPolicy.GROUP_STYLE, "prism_screenshot_mute", Centre.SLIDERS, Centre.GRID, Centre.SLIDER_STYLE, Centre.LAYOUT, Centre.SHAPE, Centre.CLOCK_CHIP, Centre.QS_TILE_ANIM, Centre.QS_HIDE_LABEL, Centre.VOLUME, Centre.VOLUME_STYLE, Centre.CLOCK, Centre.PLAYER, Centre.ISLAND})
                 if (!host.write(key, 0)) break;
+            host.write(Centre.PANEL_STYLE, 4);
+            host.write(Centre.SPLIT_SHADE, 1);
+            try { Settings.Secure.putInt(host.getContentResolver(), "dual_shade", 1); }
+            catch (SecurityException ignored) {}
             reload.run();
         }));
     }
@@ -67,7 +86,9 @@ final class CentrePage {
         row.addView(label);
         row.addView(value);
         java.util.function.IntSupplier selection = () -> {
-            int index = Settings.Secure.getInt(host.getContentResolver(), key, 0);
+            int fallback = Centre.PANEL_STYLE.equals(key) ? 4 : 0;
+            int index = Settings.Secure.getInt(host.getContentResolver(), key, fallback);
+            if (Centre.PANEL_STYLE.equals(key)) return Centre.prismPanelStyle(index) - 1;
             return index >= 0 && index < names.length ? index : 0;
         };
         Runnable update = () -> {
@@ -80,7 +101,8 @@ final class CentrePage {
         row.setOnClickListener(view -> new AlertDialog.Builder(host)
                 .setTitle(title)
                 .setSingleChoiceItems(names, selection.getAsInt(), (dialog, index) -> {
-                    if (host.write(key, index)) update.run();
+                    int stored = Centre.PANEL_STYLE.equals(key) ? (index + 1) : index;
+                    if (host.write(key, stored)) update.run();
                     dialog.dismiss();
                 }).setNegativeButton(android.R.string.cancel, null).show());
         options.addView(row);

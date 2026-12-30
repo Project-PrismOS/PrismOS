@@ -21,13 +21,13 @@ abstract class Page extends Activity {
         super.onCreate(state);
         dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
-        // Modern warm-obsidian OLED aesthetic with soft golden Monet accent
-        paper = dark ? 0xFF0E0C09 : getColor(android.R.color.system_neutral1_50);
-        surface = dark ? 0xFF1B1813 : getColor(android.R.color.system_neutral1_0);
-        ink = dark ? 0xFFF7F2E9 : getColor(android.R.color.system_neutral1_900);
-        secondary = dark ? 0xFFB8AD99 : getColor(android.R.color.system_neutral2_700);
-        accent = dark ? 0xFFD4BC8B : getColor(android.R.color.system_accent1_700);
-        border = dark ? 0x24FFFFFF : 0x16000000;
+        // ColorOS 17 crisp Light / OLED Dark palette
+        paper = dark ? 0xFF000000 : 0xFFF5F6F8;
+        surface = dark ? 0xFF1C1C1E : 0xFFFFFFFF;
+        ink = dark ? 0xFFF5F5F7 : 0xFF111827;
+        secondary = dark ? 0xFF8E8E93 : 0xFF6B7280;
+        accent = dark ? 0xFF5B9BFF : 0xFF2F7CF6;
+        border = dark ? 0xFF2C2C2E : 0xFFE5E7EB;
 
         scroll = new ScrollView(this);
         scroll.setBackgroundColor(paper);

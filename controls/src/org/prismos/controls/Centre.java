@@ -38,10 +38,16 @@ public final class Centre {
     public static final String VOLUME_STYLE = "prism_volume_style";
     public static final String PANEL_STYLE = "prism_centre_panel_style";
     public static final String SLIDER_STYLE = "prism_centre_slider_style";
+    public static final String SPLIT_SHADE = "prism_split_shade";
     public static final int CONTROL_CENTRE = 6;
 
     public static int clampStyle(int value, int max) {
         return value >= 0 && value <= max ? value : 0;
+    }
+
+    /** Remap retired stock QS (0) to ColorOS 17 Control Centre (4). */
+    public static int prismPanelStyle(int raw) {
+        return (raw >= 1 && raw <= 4) ? raw : 4;
     }
 
     public static int panelOrder(int panel, int savedOrder) {

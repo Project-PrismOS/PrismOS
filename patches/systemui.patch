@@ -510,7 +510,7 @@ index 0fc0146120c5..b7b368f16888 100644
 +    }
 +}
 diff --git a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/ClockRegistry.kt b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/ClockRegistry.kt
-index 4d7ac8988419..31dec053a221 100644
+index 4d7ac8988419..a75d67872604 100644
 --- a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/ClockRegistry.kt
 +++ b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/ClockRegistry.kt
 @@ -113,6 +113,12 @@ open class ClockRegistry(
@@ -579,7 +579,7 @@ index 4d7ac8988419..31dec053a221 100644
      private fun createClock(ctx: Context, settings: ClockSettings): ClockController? {
 -        return availableClocks[settings.clockId]?.provider?.createClock(ctx, settings)
 +        // Apply a temporary style only when rendering the built-in face. Keep the picker JSON.
-+        val display = if (settings.clockId == DEFAULT_CLOCK_ID) {
++        val display = if (settings.clockId == null || settings.clockId == DEFAULT_CLOCK_ID || settings.clockId == FLEX_CLOCK_ID) {
 +            com.android.systemui.shared.clocks.controller.FlexClockController
 +                .prismStyle(settings, prismFace)
 +        } else settings
@@ -1721,7 +1721,7 @@ index 000000000000..5e48ad2f2500
 +    }
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt b/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt
-index 7e5adc5b30bf..39816ed692a5 100644
+index 7e5adc5b30bf..f448051e1ac1 100644
 --- a/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt
 +++ b/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt
 @@ -50,6 +50,19 @@ import androidx.compose.foundation.layout.padding
@@ -1748,7 +1748,7 @@ index 7e5adc5b30bf..39816ed692a5 100644
                              }
                          }
                          .let { state -> { state.value } }
-+                val prismPanel = Centre.clampStyle(viewModel.containerViewModel.prismPanelStyle, 4)
++                val prismPanel = Centre.prismPanelStyle(viewModel.containerViewModel.prismPanelStyle)
 +                val prismControlCentre = prismPanel == 4
 +                val prismTileShape = if (prismControlCentre) 3 else viewModel.containerViewModel.prismShape
                  val Tiles =
@@ -1783,7 +1783,7 @@ index 7e5adc5b30bf..39816ed692a5 100644
                                  .sysuiResTag(ResIdTags.qsScroll)
                      ) {
                          val containerViewModel = viewModel.containerViewModel
-+                        val prismPanel = Centre.clampStyle(containerViewModel.prismPanelStyle, 4)
++                        val prismPanel = Centre.prismPanelStyle(containerViewModel.prismPanelStyle)
 +                        val prismControlCentre = prismPanel == 4
 +                        val prismOrder = Centre.panelOrder(prismPanel, containerViewModel.prismLayout)
 +                        val prismTileShape = if (prismControlCentre) 3 else containerViewModel.prismShape
@@ -2506,6 +2506,25 @@ index d39425006979..3dcd932aa5f3 100644
                      player.await()?.start()
                  }
              } catch (e: IllegalStateException) {
+diff --git a/packages/SystemUI/src/com/android/systemui/shade/QuickSettingsControllerImpl.java b/packages/SystemUI/src/com/android/systemui/shade/QuickSettingsControllerImpl.java
+index aca00f2446cd..27a4254cb45f 100644
+--- a/packages/SystemUI/src/com/android/systemui/shade/QuickSettingsControllerImpl.java
++++ b/packages/SystemUI/src/com/android/systemui/shade/QuickSettingsControllerImpl.java
+@@ -763,7 +763,13 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
+         if (getExpanded()) {
+             return onHeader || (yDiff < 0 && isTouchInQsArea(x, y));
+         } else {
+-            return onHeader;
++            if (!onHeader) return false;
++            boolean splitOn = android.provider.Settings.Secure.getIntForUser(
++                    mQsFrame.getContext().getContentResolver(),
++                    "prism_split_shade", 1,
++                    android.os.UserHandle.USER_CURRENT) == 1;
++            if (!splitOn) return true;
++            return x >= mQsFrame.getX() + (mQsFrame.getWidth() * 0.5f);
+         }
+     }
+ 
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/KeyguardIndicationController.java b/packages/SystemUI/src/com/android/systemui/statusbar/KeyguardIndicationController.java
 index 78b0da52dfba..e1a2dfac41c1 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/KeyguardIndicationController.java

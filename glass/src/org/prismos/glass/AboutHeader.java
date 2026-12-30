@@ -44,11 +44,11 @@ public final class AboutHeader extends LinearLayout {
         return t;
     });
 
-    // Warm gold/sand Monet-friendly palette matching default theme
-    private static final int WARM_BG = 0xFF1A1712;
-    private static final int WARM_CARD = 0xFF231F19;
-    private static final int WARM_STROKE = 0x2EFFFFFF;
-    private static final int WARM_GOLD = 0xFFD4BC8B;
+    // ColorOS 17 crisp neutral palette (OLED dark / clean light)
+    private static final int WARM_BG = 0xFF1C1C1E;
+    private static final int WARM_CARD = 0xFF262629;
+    private static final int WARM_STROKE = 0xFF2C2C2E;
+    private static final int WARM_GOLD = 0xFF5B9BFF;
 
     private final boolean dark;
     private final int cardBg;
@@ -65,12 +65,12 @@ public final class AboutHeader extends LinearLayout {
         Configuration cfg = c.getResources().getConfiguration();
         dark = (cfg.uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
-        cardBg = dark ? WARM_BG : c.getColor(android.R.color.system_neutral1_50);
-        subCardBg = dark ? WARM_CARD : c.getColor(android.R.color.system_neutral1_0);
-        ink = dark ? 0xFFF7F2E9 : c.getColor(android.R.color.system_neutral1_900);
-        secondary = dark ? 0xFFC2B7A3 : c.getColor(android.R.color.system_neutral2_700);
-        accent = dark ? WARM_GOLD : c.getColor(android.R.color.system_accent1_700);
-        track = (accent & 0x00FFFFFF) | 0x2E000000;
+        cardBg = dark ? WARM_BG : 0xFFFFFFFF;
+        subCardBg = dark ? WARM_CARD : 0xFFF5F6F8;
+        ink = dark ? 0xFFF5F5F7 : 0xFF111827;
+        secondary = dark ? 0xFF8E8E93 : 0xFF6B7280;
+        accent = dark ? WARM_GOLD : 0xFF2F7CF6;
+        track = (accent & 0x00FFFFFF) | 0x26000000;
 
         setOrientation(VERTICAL);
         setPadding(0, dp(4), 0, dp(10));
@@ -83,10 +83,10 @@ public final class AboutHeader extends LinearLayout {
         GradientDrawable heroBg = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 dark
-                        ? new int[]{0xFF2B241A, 0xFF1F1B15, 0xFF473724}
-                        : new int[]{0xFFF4EDE0, 0xFFEDE3D1, 0xFFDDCBA9});
-        heroBg.setCornerRadius(dp(28));
-        heroBg.setStroke(Math.max(1, dp(1)), dark ? WARM_STROKE : 0x22000000);
+                        ? new int[]{0xFF1E222B, 0xFF1C1C1E, 0xFF18253A}
+                        : new int[]{0xFFFFFFFF, 0xFFF7FAFF, 0xFFEAF2FF});
+        heroBg.setCornerRadius(dp(24));
+        heroBg.setStroke(Math.max(1, dp(1)), dark ? WARM_STROKE : 0xFFE5E7EB);
         hero.setBackground(heroBg);
 
         // PrismOS Mark Logo
@@ -122,11 +122,11 @@ public final class AboutHeader extends LinearLayout {
         String prismVer = readOptionalString(c, "prism_os_version");
         if (prismVer.isEmpty()) prismVer = "v1.0";
 
-        pills.addView(makePill(c, releaseVer, accent, dark ? 0xFF1A150E : 0xFFFFFFFF, true));
+        pills.addView(makePill(c, releaseVer, accent, 0xFFFFFFFF, true));
         pills.addView(spacer(c, dp(8)));
-        pills.addView(makePill(c, buildType, dark ? 0xFF14120F : 0xFFE5DEC9, ink, true));
+        pills.addView(makePill(c, buildType, dark ? 0xFF2C2C2E : 0xFFEEF2F6, ink, true));
         pills.addView(spacer(c, dp(8)));
-        pills.addView(makePill(c, prismVer, dark ? 0x663A3227 : 0x44C8B48E, ink, false));
+        pills.addView(makePill(c, prismVer, dark ? 0xFF262629 : 0xFFF3F4F6, secondary, false));
         hero.addView(pills);
 
         // 2-Column Badges: [Yash / FOUNDER]  [<ro.prism.maintainer> / MAINTAINER]
@@ -171,8 +171,8 @@ public final class AboutHeader extends LinearLayout {
         devCard.setPadding(dp(16), dp(18), dp(16), dp(16));
         GradientDrawable devBg = new GradientDrawable();
         devBg.setColor(cardBg);
-        devBg.setCornerRadius(dp(28));
-        devBg.setStroke(Math.max(1, dp(1)), dark ? 0x1CFFFFFF : 0x18000000);
+        devBg.setCornerRadius(dp(24));
+        devBg.setStroke(Math.max(1, dp(1)), dark ? 0xFF2C2C2E : 0xFFE5E7EB);
         devCard.setBackground(devBg);
 
         LinearLayout devHeader = new LinearLayout(c);
@@ -236,9 +236,9 @@ public final class AboutHeader extends LinearLayout {
         box.setGravity(Gravity.CENTER);
         box.setPadding(dp(12), dp(12), dp(12), dp(12));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(dark ? 0x80261F17 : 0x99FFFFFF);
+        bg.setColor(dark ? 0xFF262629 : 0xFFFFFFFF);
         bg.setCornerRadius(dp(18));
-        bg.setStroke(Math.max(1, dp(1)), dark ? 0x28FFFFFF : 0x1A000000);
+        bg.setStroke(Math.max(1, dp(1)), dark ? 0xFF343438 : 0xFFE5E7EB);
         box.setBackground(bg);
 
         TextView t = text(c, topText, 14, ink, true);
