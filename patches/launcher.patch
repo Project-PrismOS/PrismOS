@@ -2746,7 +2746,7 @@ index a10dfd6760..c0f5a29af1 100644
  
 +        // Apply water-clear Liquid Glass to the home screen long-press options box.
 +        popup.setBackground(null);
-+        org.prismos.glass.GlassBackground.install(popup, org.prismos.glass.GlassPolicy.LAUNCHER);
++        org.prismos.glass.GlassBackground.install(popup, org.prismos.glass.GlassPolicy.FOLDERS);
          popup.show();
          return popup;
      }
