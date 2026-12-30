@@ -11,6 +11,7 @@ import android.graphics.Path;
 import android.media.AudioManager;
 import android.os.UserManager;
 import android.view.View;
+import android.view.MotionEvent;
 import android.widget.SeekBar;
 
 /** Local music stream only. Android retains route, safe-volume and volume-policy enforcement. */
@@ -24,6 +25,42 @@ public final class MediaVolumeSlider extends SeekBar {
     private boolean dragging;
     private boolean interactive;
     private boolean visible;
+    private boolean vertical;
+    private final Path outline = new Path();
+
+    public void setVerticalTrack(boolean enabled) {
+        if (vertical == enabled) return;
+        vertical = enabled;
+        invalidate();
+    }
+
+    @Override public boolean onTouchEvent(MotionEvent event) {
+        if (!vertical) return super.onTouchEvent(event);
+        if (!isEnabled() || getHeight() <= 0) return false;
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                dragging = true;
+                getParent().requestDisallowInterceptTouchEvent(true);
+                setPressed(true);
+                break;
+            case MotionEvent.ACTION_MOVE:
+                if (!dragging) return false;
+                break;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL:
+                if (event.getActionMasked() == MotionEvent.ACTION_UP) performClick();
+                setPressed(false);
+                dragging = false;
+                scheduleRead();
+                return true;
+            default:
+                return true;
+        }
+        float fraction = Math.max(0f, Math.min(1f, 1f - event.getY() / getHeight()));
+        setProgress(getMin() + Math.round(fraction * (getMax() - getMin())));
+        return true;
+    }
+
 
     public void setInteractive(boolean active) {
         if (interactive == active) return;
@@ -62,7 +99,7 @@ public final class MediaVolumeSlider extends SeekBar {
             }
             @Override public void onProgressChanged(SeekBar bar, int level, boolean user) {
                 invalidate();
-                if (!user || !isEnabled()) return;
+                if ((!user && !(vertical && dragging)) || !isEnabled()) return;
                 try {
                     audio.setStreamVolume(STREAM, level, 0);
                 } catch (SecurityException | IllegalArgumentException restricted) {
@@ -130,7 +167,7 @@ public final class MediaVolumeSlider extends SeekBar {
     @Override protected void onDraw(Canvas c) {
         int w = getWidth(), h = getHeight();
         float radius = h / 2f;
-        if (w < h || h <= 0) return;
+        if ((!vertical && w < h) || w <= 0 || h <= 0) return;
         float fraction = (getProgress() - getMin()) / (float) Math.max(1, getMax() - getMin());
         boolean dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
@@ -139,16 +176,33 @@ public final class MediaVolumeSlider extends SeekBar {
         int track = getContext().getColor(dark ? android.R.color.system_neutral2_800
                 : android.R.color.system_neutral2_100);
         c.save();
-        if (getLayoutDirection() == View.LAYOUT_DIRECTION_RTL) c.scale(-1, 1, w / 2f, radius);
         paint.setStyle(Paint.Style.FILL);
-        paint.setColor(track);
-        c.drawRoundRect(0, 0, w, h, radius, radius, paint);
-        float edge = h + (w - h) * fraction;
-        paint.setColor(fill);
-        c.drawRoundRect(0, 0, edge, h, radius, radius, paint);
-        paint.setColor(dark ? 0xff162027 : 0xffffffff);
-        c.translate(radius, radius);
-        c.scale(h / 48f, h / 48f);
+        if (vertical) {
+            radius = w / 2f;
+            outline.rewind();
+            outline.addRoundRect(0, 0, w, h, radius, radius, Path.Direction.CW);
+            c.clipPath(outline);
+            paint.setColor(track);
+            c.drawRect(0, 0, w, h, paint);
+            paint.setColor(fill);
+            c.drawRect(0, h * (1 - fraction), w, h, paint);
+            paint.setColor(getContext().getColor(dark ? android.R.color.system_neutral1_900
+                    : android.R.color.system_neutral1_0));
+            c.drawCircle(radius, h - radius, radius * .9f, paint);
+            c.translate(radius, h - radius);
+            paint.setColor(dark ? 0xffffffff : 0xff1a1b20);
+        } else {
+            if (getLayoutDirection() == View.LAYOUT_DIRECTION_RTL) c.scale(-1, 1, w / 2f, radius);
+            paint.setColor(track);
+            c.drawRoundRect(0, 0, w, h, radius, radius, paint);
+            float edge = h + (w - h) * fraction;
+            paint.setColor(fill);
+            c.drawRoundRect(0, 0, edge, h, radius, radius, paint);
+            paint.setColor(dark ? 0xff162027 : 0xffffffff);
+            c.translate(radius, radius);
+        }
+        float scale = (vertical ? w : h) / 48f;
+        c.scale(scale, scale);
         c.drawPath(speaker, paint);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeCap(Paint.Cap.ROUND);

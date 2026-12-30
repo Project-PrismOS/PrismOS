@@ -65,7 +65,7 @@
     <string name="panel_order">Panel order</string>
     <string name="tile_shape">Quick Settings tiles</string>
     <string name="volume_motion">Volume panel motion</string>
-    <string name="centre_note">Shows the expanded portrait layout. Media appears during playback. In landscape, tiles and media can share a row.</string>
+    <string name="centre_note">The iOS style pairs vertical controls with a clock and battery card. Small displays and large text use horizontal controls. System and Framed controls follow your panel order.</string>
     <string-array name="panel_orders">
         <item>Brightness · Tiles · Media</item>
         <item>Tiles · Brightness · Media</item>
@@ -179,9 +179,10 @@
         <item>Default</item><item>Two rows</item><item>Compact</item>
     </string-array>
     <string name="island">Prism Island</string>
-    <string name="island_note">Compact mode shows the icon after six seconds for supported activities. Tap for the usual controls. Privacy indicators keep their system style.</string>
+    <string name="island_note">Compact mode shows the icon after six seconds for supported activities. In expanded mode, hold a supported activity while unlocked to see details. Swipe up to close. A tap still opens its usual controls.</string>
     <string-array name="island_modes">
         <item>System</item><item>Rounded pill</item><item>Prism outline</item><item>Compact after six seconds</item>
+        <item>Expand on long press</item>
     </string-array>
     <string name="charging">Wired charging animation</string>
     <string name="charge_note">Custom ripples use wallpaper colors on devices with wired charging animations. Battery Saver and disabled animations suppress custom effects.</string>

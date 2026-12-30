@@ -27,14 +27,20 @@ index 9382f88c38efb5b8360e5622363814c33ac1d363..75338ef68b7359141001f3402eea788f
          "com.android.systemui.bundle.phone_api",
          "SystemUI-res",
 diff --git a/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt b/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt
-index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..fd2a02f9c76b803aa8e2ff8463a8404443c84228 100644
+index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..651ce3e604a6f82d87cfaa05310f9160d269a8cc 100644
 --- a/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt
 +++ b/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt
-@@ -16,8 +16,18 @@
+@@ -16,8 +16,26 @@
  
  package com.android.systemui.qs.ui.composable
  
 +import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.foundation.background
++import androidx.compose.foundation.border
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.ui.draw.clip
++import com.android.systemui.brightness.ui.compose.LocalPrismSliderStyle
 +import androidx.compose.runtime.key
 +import com.android.systemui.qs.panels.ui.compose.infinitegrid.LocalPrismTileShape
 +import org.prismos.controls.Centre
@@ -42,6 +48,8 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..fd2a02f9c76b803aa8e2ff8463a84044
  import androidx.compose.foundation.layout.Box
 +import androidx.compose.foundation.layout.BoxWithConstraints
 +import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.layout.fillMaxHeight
 +import androidx.compose.foundation.layout.height
 +import androidx.compose.ui.unit.dp
 +import androidx.compose.ui.platform.LocalConfiguration
@@ -49,15 +57,18 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..fd2a02f9c76b803aa8e2ff8463a84044
  import androidx.compose.foundation.layout.Column
  import androidx.compose.foundation.layout.Row
  import androidx.compose.foundation.layout.padding
-@@ -56,6 +66,7 @@ fun ContentScope.QuickSettingsContent(
+@@ -55,7 +73,10 @@ fun ContentScope.QuickSettingsContent(
+     modifier: Modifier = Modifier,
      mediaSquishiness: () -> Float = { 1f },
  ) {
++    val panel = Centre.clampStyle(viewModel.prismPanelStyle, 4)
++    val controlCentre = panel == 4
      QuickSettingsPanelLayout(
-+        layout = viewModel.prismLayout,
++        layout = Centre.panelOrder(panel, viewModel.prismLayout),
          brightness =
              @Composable {
                  if (viewModel.isBrightnessSliderVisible) {
-@@ -65,23 +76,27 @@ fun ContentScope.QuickSettingsContent(
+@@ -65,23 +86,33 @@ fun ContentScope.QuickSettingsContent(
                              .filterNotNull()
                              .collect { isBrightnessSliderInteractable = it >= .5f }
                      }
@@ -75,47 +86,55 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..fd2a02f9c76b803aa8e2ff8463a84044
 -                                Modifier.padding(
 -                                        vertical =
 -                                            dimensionResource(id = R.dimen.qs_brightness_margin_top)
--                                    )
++                        val frame = if (panel == 2) Modifier.prismCard().padding(10.dp) else Modifier
++                        Box(frame) {
++                            CompositionLocalProvider(LocalPrismSliderStyle provides viewModel.prismSliderStyle) {
++                                PrismSliders(controls, enabled, controlCentre && !mediaInRow) { vertical ->
++                                    BrightnessSliderContainer(
++                                        viewModel = viewModel.brightnessSliderViewModel,
++                                        prismVertical = vertical,
++                                        containerColors =
++                                            ContainerColors(
++                                                Color.Transparent,
++                                                ContainerColors.defaultContainerColor,
++                                            ),
++                                        modifier =
++                                            Modifier.padding(
++                                                    vertical =
++                                                        if (vertical) 0.dp else dimensionResource(id = R.dimen.qs_brightness_margin_top)
++                                                )
++                                                .thenIf(!isBrightnessSliderInteractable) {
++                                                    Modifier.gesturesDisabled()
++                                                },
+                                     )
 -                                    .thenIf(!isBrightnessSliderInteractable) {
 -                                        Modifier.gesturesDisabled()
 -                                    },
 -                        )
-+                        PrismSliders(controls, enabled) {
-+                            BrightnessSliderContainer(
-+                                viewModel.brightnessSliderViewModel,
-+                                containerColors =
-+                                    ContainerColors(
-+                                        Color.Transparent,
-+                                        ContainerColors.defaultContainerColor,
-+                                    ),
-+                                modifier =
-+                                    Modifier.padding(
-+                                            vertical =
-+                                                dimensionResource(id = R.dimen.qs_brightness_margin_top)
-+                                        )
-+                                        .thenIf(!isBrightnessSliderInteractable) {
-+                                            Modifier.gesturesDisabled()
-+                                        },
-+                            )
++                                }
++                            }
 +                        }
                      }
                  }
              },
-@@ -95,12 +110,18 @@ fun ContentScope.QuickSettingsContent(
+@@ -94,22 +125,34 @@ fun ContentScope.QuickSettingsContent(
+                     onStopOrDispose { listening = false }
                  }
  
-                 Box {
+-                Box {
 -                    GridAnchor()
 -                    TileGrid(
 -                        viewModel.tileGridViewModel,
 -                        listening = { listening },
 -                        modifier = Modifier.element(Elements.QuickSettingsTiles),
++                val frame = if (panel != 0) Modifier.prismCard().padding(8.dp) else Modifier
++                Box(frame) {
 +                    androidx.compose.ui.viewinterop.AndroidView(
 +                        modifier = Modifier.matchParentSize(),
 +                        factory = { context -> PrismPanel(context, viewModel.prismUsers) },
                      )
 +                    GridAnchor()
-+                    CompositionLocalProvider(LocalPrismTileShape provides viewModel.prismShape) {
++                    CompositionLocalProvider(LocalPrismTileShape provides (if (controlCentre) 3 else viewModel.prismShape)) {
 +                        TileGrid(
 +                            viewModel.tileGridViewModel,
 +                            listening = { listening },
@@ -125,12 +144,15 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..fd2a02f9c76b803aa8e2ff8463a84044
                  }
              },
          media =
-@@ -109,7 +130,11 @@ fun ContentScope.QuickSettingsContent(
-                     Element(key = Media.Elements.MediaCarousel, modifier = Modifier) {
+             @Composable {
+                 if (isAlwaysComposedContentVisible()) {
+-                    Element(key = Media.Elements.MediaCarousel, modifier = Modifier) {
++                    val frame = if (panel == 2 || controlCentre) Modifier.prismCard() else Modifier
++                    Element(key = Media.Elements.MediaCarousel, modifier = frame) {
                          Media(
                              viewModelFactory = viewModel.mediaViewModelFactory,
 -                            presentationStyle = MediaPresentationStyle.Default,
-+                            presentationStyle = when (viewModel.prismPlayer) {
++                            presentationStyle = when (if (controlCentre) 2 else viewModel.prismPlayer) {
 +                                1 -> MediaPresentationStyle.Compressed
 +                                2 -> MediaPresentationStyle.Compact
 +                                else -> MediaPresentationStyle.Default
@@ -138,45 +160,70 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..fd2a02f9c76b803aa8e2ff8463a84044
                              behavior = QuickSettingsContainerViewModel.mediaUiBehavior,
                              onDismissed = viewModel::onMediaSwipeToDismiss,
                              mediaSquishiness = mediaSquishiness,
-@@ -131,8 +156,50 @@ fun ContentScope.QuickSettingsContent(
+@@ -131,8 +174,75 @@ fun ContentScope.QuickSettingsContent(
      )
  }
  
 +@Composable
-+private fun PrismSliders(choice: Int, interactive: Boolean, brightness: @Composable () -> Unit) {
++private fun Modifier.prismCard(): Modifier {
++    val shape = RoundedCornerShape(26.dp)
++    return clip(shape)
++        .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = .56f), shape)
++        .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .25f), shape)
++}
++
++@Composable
++private fun PrismSliders(
++    choice: Int, interactive: Boolean, centre: Boolean, brightness: @Composable (Boolean) -> Unit,
++) {
 +    val context = LocalContext.current
 +    val audio = remember(context) { context.getSystemService(android.media.AudioManager::class.java) }
-+    if (choice == Centre.BRIGHTNESS_ONLY || audio == null || audio.isVolumeFixed) {
-+        brightness()
++    if ((!centre && choice == Centre.BRIGHTNESS_ONLY) || audio == null || audio.isVolumeFixed) {
++        brightness(false)
 +        return
 +    }
-+    val fontScale = LocalConfiguration.current.fontScale
++    val config = LocalConfiguration.current
 +    BoxWithConstraints(Modifier.fillMaxWidth()) {
-+        when (Centre.sliders(choice, maxWidth.value.toInt(), fontScale)) {
++        val width = maxWidth.value.toInt()
++        if (centre && Centre.verticalControls(Centre.CONTROL_CENTRE, width, config.screenHeightDp, config.fontScale)) {
++            Row(
++                Modifier.fillMaxWidth().height(156.dp),
++                horizontalArrangement = spacedBy(12.dp),
++                verticalAlignment = Alignment.CenterVertically,
++            ) {
++                androidx.compose.ui.viewinterop.AndroidView(
++                    modifier = Modifier.weight(1f).fillMaxHeight(),
++                    factory = { org.prismos.glass.CentreClock(it) },
++                )
++                Box(Modifier.width(58.dp).fillMaxHeight()) { brightness(true) }
++                PrismMediaVolume(interactive, Modifier.width(58.dp), vertical = true)
++            }
++        } else when (Centre.sliders(if (centre) Centre.PAIRED else choice, width, config.fontScale)) {
 +            Centre.PAIRED -> Row(
 +                modifier = Modifier.fillMaxWidth(),
 +                horizontalArrangement = spacedBy(12.dp),
 +                verticalAlignment = Alignment.CenterVertically,
 +            ) {
-+                Box(Modifier.weight(1f)) { brightness() }
++                Box(Modifier.weight(1f)) { brightness(false) }
 +                PrismMediaVolume(interactive, Modifier.weight(1f))
 +            }
 +            Centre.ROWS -> Column(verticalArrangement = spacedBy(6.dp)) {
-+                brightness()
++                brightness(false)
 +                PrismMediaVolume(interactive, Modifier.fillMaxWidth())
 +            }
-+            else -> brightness()
++            else -> brightness(false)
 +        }
 +    }
 +}
 +
 +@Composable
-+private fun PrismMediaVolume(interactive: Boolean, modifier: Modifier) {
++private fun PrismMediaVolume(interactive: Boolean, modifier: Modifier, vertical: Boolean = false) {
 +    val label = androidx.compose.ui.res.stringResource(com.android.internal.R.string.volume_icon_description_media)
 +    androidx.compose.ui.viewinterop.AndroidView(
-+        modifier = modifier.height(48.dp).thenIf(!interactive) { Modifier.gesturesDisabled() },
++        modifier = modifier.height(if (vertical) 156.dp else 48.dp).thenIf(!interactive) { Modifier.gesturesDisabled() },
 +        factory = { org.prismos.glass.MediaVolumeSlider(it) },
 +        update = {
++            it.setVerticalTrack(vertical)
 +            it.contentDescription = label
 +            it.setInteractive(interactive)
 +        },
@@ -189,7 +236,7 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..fd2a02f9c76b803aa8e2ff8463a84044
      brightness: @Composable () -> Unit,
      tiles: @Composable () -> Unit,
      media: @Composable () -> Unit,
-@@ -145,14 +212,17 @@ private fun QuickSettingsPanelLayout(
+@@ -145,14 +255,17 @@ private fun QuickSettingsPanelLayout(
              horizontalAlignment = Alignment.CenterHorizontally,
              modifier = modifier,
          ) {
@@ -210,7 +257,7 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..fd2a02f9c76b803aa8e2ff8463a84044
          }
      } else {
          Column(
-@@ -160,9 +230,47 @@ private fun QuickSettingsPanelLayout(
+@@ -160,9 +273,47 @@ private fun QuickSettingsPanelLayout(
              horizontalAlignment = Alignment.CenterHorizontally,
              modifier = modifier,
          ) {
@@ -227,9 +274,9 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..fd2a02f9c76b803aa8e2ff8463a84044
 +                    }
 +                }
 +            }
-+        }
-+    }
-+}
+         }
+     }
+ }
 +
 +/** Keep the display context and replace only the material layer when the active user changes. */
 +private class PrismPanel(
@@ -239,8 +286,8 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..fd2a02f9c76b803aa8e2ff8463a84044
 +    private val listener = object : com.android.systemui.settings.UserTracker.Callback {
 +        override fun onUserChanged(newUser: Int, userContext: android.content.Context) {
 +            if (isAttachedToWindow) bindMaterial(newUser)
-         }
-     }
++        }
++    }
 +
 +    override fun onAttachedToWindow() {
 +        super.onAttachedToWindow()
@@ -260,7 +307,7 @@ index 0fc0146120c5547b29e7eeb043548c8cdb9f129f..fd2a02f9c76b803aa8e2ff8463a84044
 +        org.prismos.glass.GlassBackground.install(layer, org.prismos.glass.GlassPolicy.PANEL)
 +        addView(layer, LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
 +    }
- }
++}
 diff --git a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/ClockRegistry.kt b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/ClockRegistry.kt
 index 4d7ac8988419bdb84666ea87aacb6b637f0ff6c6..31dec053a221f20f2f985a254958309ba2624124 100644
 --- a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/ClockRegistry.kt
@@ -434,6 +481,289 @@ index 01f1ace1ecb10bd47b6404a9136d329cd3948900..3aff746e77e6a55353f04a771c8477e3
 -        ScreenshotSoundControllerImpl(soundProvider, soundPolicy, scope, bgDispatcher)
 +        ScreenshotSoundControllerImpl(soundProvider, soundPolicy, scope, bgDispatcher, context)
  }
+diff --git a/packages/SystemUI/res/values/prism_island.xml b/packages/SystemUI/res/values/prism_island.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..f06bca8a7f2e9fe1ed7c6ed84b78fdb698c4122b
+--- /dev/null
++++ b/packages/SystemUI/res/values/prism_island.xml
+@@ -0,0 +1,9 @@
++<resources>
++    <string name="prism_island_expand">Expand activity</string>
++    <string name="prism_island_activity">Live activity</string>
++    <string name="prism_island_close">Collapse</string>
++    <string name="prism_island_play">Play</string>
++    <string name="prism_island_pause">Pause</string>
++    <string name="prism_island_previous">Previous</string>
++    <string name="prism_island_next">Next</string>
++</resources>
+diff --git a/packages/SystemUI/src/com/android/systemui/brightness/ui/compose/BrightnessSlider.kt b/packages/SystemUI/src/com/android/systemui/brightness/ui/compose/BrightnessSlider.kt
+index 9f143740c78a1a8ff4c49746262bd1814a4b0e7c..5907ec0494ed7f99022c3eb01c1df4d7f61996e4 100644
+--- a/packages/SystemUI/src/com/android/systemui/brightness/ui/compose/BrightnessSlider.kt
++++ b/packages/SystemUI/src/com/android/systemui/brightness/ui/compose/BrightnessSlider.kt
+@@ -37,7 +37,12 @@ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.material3.VerticalSlider
++import androidx.compose.material3.rememberSliderState
++import com.android.systemui.volume.ui.compose.slider.PrismLevelTrack
+ import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.shape.CircleShape
+@@ -49,10 +54,12 @@ import androidx.compose.material3.IconButton
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Slider
+ import androidx.compose.material3.SliderDefaults
++import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.ReadOnlyComposable
++import androidx.compose.runtime.compositionLocalOf
+ import androidx.compose.runtime.derivedStateOf
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableIntStateOf
+@@ -84,6 +91,7 @@ import androidx.compose.ui.platform.LocalContext
+ import androidx.compose.ui.res.colorResource
+ import androidx.compose.ui.res.painterResource
+ import androidx.compose.ui.res.stringResource
++import androidx.compose.ui.semantics.contentDescription
+ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.semantics.text
+ import androidx.compose.ui.text.AnnotatedString
+@@ -142,6 +150,7 @@ fun BrightnessSlider(
+     showToast: () -> Unit = {},
+     hapticsViewModelFactory: SliderHapticsViewModel.Factory,
+     dimensions: BrightnessSliderDimensions = BrightnessSliderDimensions.Default,
++    prismVertical: Boolean = false,
+ ) {
+     var value by remember(gammaValue) { mutableIntStateOf(gammaValue) }
+     val animatedValue by
+@@ -155,7 +164,7 @@ fun BrightnessSlider(
+             hapticsViewModelFactory.create(
+                 interactionSource,
+                 floatValueRange,
+-                Orientation.Horizontal,
++                if (prismVertical) Orientation.Vertical else Orientation.Horizontal,
+                 SliderHapticFeedbackConfig(
+                     maxVelocityToScale = 1f /* slider progress(from 0 to 1) per sec */
+                 ),
+@@ -212,6 +221,36 @@ fun BrightnessSlider(
+     }
+ 
+     val cr = context.contentResolver
++    val sliderStyle = LocalPrismSliderStyle.current
++    val effectiveDims =
++        when (sliderStyle) {
++            1,
++            3 ->
++                dimensions.copy(
++                    thumbHeight = 48.dp,
++                    thumbWidth = 1.dp,
++                    trackHeight = 48.dp,
++                    backgroundRoundedCorner = 24.dp,
++                )
++            2 ->
++                dimensions.copy(
++                    thumbHeight = 28.dp,
++                    thumbWidth = 10.dp,
++                    trackHeight = 20.dp,
++                    backgroundRoundedCorner = 12.dp,
++                )
++            else -> dimensions
++        }
++    val trackCorner =
++        when (sliderStyle) {
++            1,
++            3 -> 24.dp
++            2 -> 10.dp
++            else -> SliderTrackRoundedCorner
++        }
++    val thumbGap = if (sliderStyle == 1 || sliderStyle == 3) 0.dp else ThumbTrackGapSize
++    val span = (valueRange.last - valueRange.first).coerceAtLeast(1)
++    val percent = ((value - valueRange.first) * 100f / span).toInt().coerceIn(0, 100)
+     val hasAutoBrightness = context.resources.getBoolean(
+         com.android.internal.R.bool.config_automatic_brightness_available
+     )
+@@ -236,10 +275,66 @@ fun BrightnessSlider(
+         }
+     }
+ 
++    if (prismVertical && valueRange.last > valueRange.first) {
++        val canChange = enabled && !isRestricted && !overriddenByAppState
++        val track = rememberSliderState(value = value.toFloat(), valueRange = floatValueRange)
++        androidx.compose.runtime.SideEffect {
++            if (!track.isDragging) track.value = value.toFloat()
++        }
++        track.onValueChange = { next ->
++            if (canChange) {
++                track.value = next
++                value = next.toInt().coerceIn(valueRange)
++                hapticsViewModel.onValueChange(next)
++                onDrag(value)
++            }
++        }
++        track.onValueChangeFinished = {
++            if (canChange) {
++                hapticsViewModel.onValueChangeEnded()
++                onStop(value)
++            }
++        }
++        Box(
++            modifier = modifier.fillMaxSize()
++                .thenIf(isRestricted || overriddenByAppState) {
++                    Modifier.clickable {
++                        if (restriction is PolicyRestriction.Restricted) onRestrictedClick(restriction)
++                        else showToast()
++                    }
++                },
++            contentAlignment = Alignment.BottomCenter,
++        ) {
++            VerticalSlider(
++                state = track,
++                enabled = canChange,
++                reverseDirection = true,
++                interactionSource = interactionSource,
++                modifier = Modifier.fillMaxSize().semantics {
++                    this.contentDescription = contentDescription
++                },
++                thumb = { Spacer(Modifier.size(1.dp)) },
++                track = { state ->
++                    PrismLevelTrack(state, true, 58.dp, canChange, false) {
++                        Icon(painter = painter, contentDescription = null,
++                            tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
++                    }
++                },
++            )
++            if (hasAutoBrightness && showAutoBrightness && canChange) {
++                Box(Modifier.size(58.dp), contentAlignment = Alignment.Center) {
++                    drawAutoBrightnessButton(autoMode, onIconClick)
++                }
++            }
++        }
++        return
++    }
++
+     Row(
+         verticalAlignment = Alignment.CenterVertically,
+         modifier = modifier
+     ) {
++        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+         Slider(
+             value = animatedValue,
+             valueRange = floatValueRange,
+@@ -264,7 +359,7 @@ fun BrightnessSlider(
+             },
+             modifier =
+                 Modifier
+-                    .weight(1f)
++                    .fillMaxWidth()
+                     .sysuiResTag("slider")
+                     .semantics(mergeDescendants = true) {
+                         this.text = AnnotatedString(contentDescription)
+@@ -284,7 +379,7 @@ fun BrightnessSlider(
+             SliderDefaults.Thumb(
+                 interactionSource = interactionSource,
+                 enabled = enabled,
+-                thumbSize = DpSize(dimensions.thumbWidth, dimensions.thumbHeight),
++                thumbSize = DpSize(effectiveDims.thumbWidth, effectiveDims.thumbHeight),
+                 colors = colors,
+             )
+         },
+@@ -325,7 +420,7 @@ fun BrightnessSlider(
+                             iconInactiveAlphaAnimatable.value exportAs
+                                 BrightnessSliderMotionTestKeys.InactiveIconAlpha
+                         }
+-                        .height(dimensions.trackHeight)
++                        .height(effectiveDims.trackHeight)
+                         .drawWithContent {
+                             drawContent()
+ 
+@@ -333,8 +428,8 @@ fun BrightnessSlider(
+                             val activeTrackStart = 0f
+                             val activeTrackEnd =
+                                 size.width * sliderState.coercedValueAsFraction -
+-                                    ThumbTrackGapSize.toPx()
+-                            val inactiveTrackStart = activeTrackEnd + ThumbTrackGapSize.toPx() * 2
++                                    thumbGap.toPx()
++                            val inactiveTrackStart = activeTrackEnd + thumbGap.toPx() * 2
+                             val inactiveTrackEnd = size.width
+ 
+                             val activeTrackWidth = activeTrackEnd - activeTrackStart
+@@ -361,14 +456,23 @@ fun BrightnessSlider(
+                                 )
+                             }
+                         },
+-                trackCornerSize = SliderTrackRoundedCorner,
++                trackCornerSize = trackCorner,
+                 trackInsideCornerSize = 2.dp,
+                 drawStopIndicator = null,
+-                thumbTrackGapSize = ThumbTrackGapSize,
++                thumbTrackGapSize = thumbGap,
+                 colors = colors,
+             )
+         },
+     )
++        if (sliderStyle == 3) {
++            Text(
++                text = java.text.NumberFormat.getPercentInstance().format(percent / 100.0),
++                style = MaterialTheme.typography.labelMedium,
++                color = MaterialTheme.colorScheme.onSurfaceVariant,
++                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 42.dp),
++            )
++        }
++        }
+ 
+         if (hasAutoBrightness && showAutoBrightness) {
+             Spacer(modifier = Modifier.width(10.dp))
+@@ -459,6 +563,7 @@ fun BrightnessSliderContainer(
+     modifier: Modifier = Modifier,
+     containerColors: ContainerColors,
+     dimensions: BrightnessSliderDimensions = BrightnessSliderDimensions.Default,
++    prismVertical: Boolean = false,
+ ) {
+     val gamma = viewModel.currentBrightness.value
+     if (gamma == BrightnessSliderViewModel.initialValue.value) { // Ignore initial negative value.
+@@ -500,7 +605,7 @@ fun BrightnessSliderContainer(
+     Box(
+         modifier =
+             modifier
+-                .padding(vertical = { dimensions.verticalPadding.roundToPx() })
++                .padding(vertical = { if (prismVertical) 0 else dimensions.verticalPadding.roundToPx() })
+                 .fillMaxWidth()
+                 .sysuiResTag("brightness_slider")
+     ) {
+@@ -514,8 +619,8 @@ fun BrightnessSliderContainer(
+             restriction = restriction,
+             onRestrictedClick = viewModel::showPolicyRestrictionDialog,
+             onDrag = {
+-                viewModel.setIsDragging(true)
+-                dragging = true
++                if (!prismVertical) viewModel.setIsDragging(true)
++                dragging = !prismVertical
+                 coroutineScope.launch { viewModel.onDrag(Drag.Dragging(GammaBrightness(it))) }
+             },
+             onStop = {
+@@ -554,6 +659,7 @@ fun BrightnessSliderContainer(
+                 )
+             },
+             dimensions = dimensions,
++            prismVertical = prismVertical,
+         )
+     }
+ }
+@@ -598,6 +704,8 @@ private object InternalDimensions {
+     val ThumbTrackGapSize = 6.dp
+ }
+ 
++val LocalPrismSliderStyle = compositionLocalOf { 0 }
++
+ private object AnimationSpecs {
+     val IconAppearSpec = tween<Float>(durationMillis = 100, delayMillis = 33)
+     val IconDisappearSpec = tween<Float>(durationMillis = 50)
 diff --git a/packages/SystemUI/src/com/android/systemui/charging/WiredChargingRippleController.kt b/packages/SystemUI/src/com/android/systemui/charging/WiredChargingRippleController.kt
 index f45f3e08372f54228c4853c2abed3b6633fa84d4..c7ec975799273ad6a89ffda1ad0656f05438db8b 100644
 --- a/packages/SystemUI/src/com/android/systemui/charging/WiredChargingRippleController.kt
@@ -650,7 +980,7 @@ index 2d6145d17d761cb163bc8ddf90ad6ab350da2a3e..8a7a8814bb12a7c5f9116144e8111c9f
 +
 +internal val LocalPrismTileShape = compositionLocalOf { 0 }
 diff --git a/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModel.kt b/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModel.kt
-index 1b1ead78500cc460c7858b8c5372de924c46b852..17845a28562377cd17c0237cf1bc5e8b8e5e9300 100644
+index 1b1ead78500cc460c7858b8c5372de924c46b852..eec87e5e0b5f408a000c8ded7278e31d70e6a550 100644
 --- a/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModel.kt
 +++ b/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModel.kt
 @@ -16,6 +16,8 @@
@@ -662,7 +992,7 @@ index 1b1ead78500cc460c7858b8c5372de924c46b852..17845a28562377cd17c0237cf1bc5e8b
  import android.view.Display
  import com.android.systemui.brightness.ui.viewmodel.BrightnessSliderViewModel
  import com.android.systemui.display.data.repository.DisplayTypeRepository
-@@ -50,9 +52,16 @@ constructor(
+@@ -50,9 +52,18 @@ constructor(
      private val mediaCarouselInteractor: MediaCarouselInteractor,
      val mediaViewModelFactory: MediaViewModel.Factory,
      mediaInRowInLandscapeViewModelFactory: MediaInRowInLandscapeViewModel.Factory,
@@ -671,6 +1001,8 @@ index 1b1ead78500cc460c7858b8c5372de924c46b852..17845a28562377cd17c0237cf1bc5e8b
      @ShadeDisplayAware shadeDisplayTypeRepository: DisplayTypeRepository,
  ) : HydratedActivatable() {
  
++    val prismPanelStyle by prismSettings.intSetting(Centre.PANEL_STYLE).hydratedStateOf(initialValue = 0)
++    val prismSliderStyle by prismSettings.intSetting(Centre.SLIDER_STYLE).hydratedStateOf(initialValue = 0)
 +    val prismSliders by prismSettings.intSetting(Centre.SLIDERS).hydratedStateOf(initialValue = 0)
 +    val prismLayout by prismSettings.intSetting(Centre.LAYOUT).hydratedStateOf(initialValue = 0)
 +    val prismPlayer by prismSettings.intSetting(Centre.PLAYER).hydratedStateOf(initialValue = 0)
@@ -998,7 +1330,7 @@ index 0000000000000000000000000000000000000000..4b90e23a490f3aaff8770703110bc29b
 +    }
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/chips/ui/compose/OngoingActivityChip.kt b/packages/SystemUI/src/com/android/systemui/statusbar/chips/ui/compose/OngoingActivityChip.kt
-index c9e9f618ef622b155ad6570833997b553efc2e46..58eab845ffba14bbe218def69814dc5632b0e5d4 100644
+index c9e9f618ef622b155ad6570833997b553efc2e46..3e81877a5129eff5b79d8c1aff0054dd70b2e93a 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/chips/ui/compose/OngoingActivityChip.kt
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/chips/ui/compose/OngoingActivityChip.kt
 @@ -35,6 +35,9 @@ import androidx.compose.foundation.layout.widthIn
@@ -1011,7 +1343,7 @@ index c9e9f618ef622b155ad6570833997b553efc2e46..58eab845ffba14bbe218def69814dc56
  import androidx.compose.ui.Alignment
  import androidx.compose.ui.Modifier
  import androidx.compose.ui.graphics.Color
-@@ -77,8 +80,15 @@ fun OngoingActivityChip(
+@@ -77,8 +80,20 @@ fun OngoingActivityChip(
              null -> null
          }
  
@@ -1019,7 +1351,12 @@ index c9e9f618ef622b155ad6570833997b553efc2e46..58eab845ffba14bbe218def69814dc56
 -        model.colors.outline(LocalContext.current)?.let {
 +    val context = LocalContext.current
 +    val island = if (model.isImportantForPrivacy) 0 else prismIslandStyle(context)
-+    val pill = island in 1..3
++    val pill = island in 1..4
++    val expansion = if (island == 4 && !model.isHidden && !model.isScreenShareNotification &&
++        model.content !is OngoingActivityChipModel.Content.Countdown &&
++        model.content !is OngoingActivityChipModel.Content.IconOnly) {
++        prismExpansion(model)
++    } else Modifier
 +    val borderStroke = if (island == 2) {
 +        val ink = Color(model.colors.text(context))
 +        BorderStroke(1.dp, androidx.compose.ui.graphics.Brush.linearGradient(
@@ -1029,7 +1366,7 @@ index c9e9f618ef622b155ad6570833997b553efc2e46..58eab845ffba14bbe218def69814dc56
              BorderStroke(dimensionResource(R.dimen.ongoing_activity_chip_outline_width), Color(it))
          }
  
-@@ -97,6 +107,12 @@ fun OngoingActivityChip(
+@@ -97,6 +112,12 @@ fun OngoingActivityChip(
          }
      val onClickLabel = model.clickBehavior.customOnClickLabel?.let { stringResource(it) }
      val isClickable = onClick != null
@@ -1042,7 +1379,7 @@ index c9e9f618ef622b155ad6570833997b553efc2e46..58eab845ffba14bbe218def69814dc56
  
      val chipSidePaddingTotal = 20.dp
      val minWidth =
-@@ -112,10 +128,12 @@ fun OngoingActivityChip(
+@@ -112,10 +133,13 @@ fun OngoingActivityChip(
      Expandable(
          color = Color(model.colors.background(LocalContext.current).defaultColor),
          shape =
@@ -1051,12 +1388,13 @@ index c9e9f618ef622b155ad6570833997b553efc2e46..58eab845ffba14bbe218def69814dc56
 +            else RoundedCornerShape(dimensionResource(id = R.dimen.ongoing_activity_chip_corner_radius)),
          modifier =
              modifier
++                .then(expansion)
                  .wrapContentSize()
 +                .thenIf(pill) { Modifier.animateContentSize() }
                  .semantics {
                      if (contentDescription != null) {
                          this.contentDescription = contentDescription
-@@ -158,7 +176,10 @@ fun OngoingActivityChip(
+@@ -158,7 +182,10 @@ fun OngoingActivityChip(
          defaultMinSize = false,
          transitionControllerFactory = model.transitionManager?.controllerFactory,
      ) {
@@ -1068,7 +1406,7 @@ index c9e9f618ef622b155ad6570833997b553efc2e46..58eab845ffba14bbe218def69814dc56
      }
  }
  
-@@ -167,6 +188,7 @@ private fun ChipBody(
+@@ -167,6 +194,7 @@ private fun ChipBody(
      model: OngoingActivityChipModel.Active,
      iconViewStore: NotificationIconContainerViewBinder.IconViewStore?,
      minWidth: Dp,
@@ -1076,7 +1414,7 @@ index c9e9f618ef622b155ad6570833997b553efc2e46..58eab845ffba14bbe218def69814dc56
      modifier: Modifier = Modifier,
  ) {
      Row(
-@@ -196,7 +218,7 @@ private fun ChipBody(
+@@ -196,7 +224,7 @@ private fun ChipBody(
          }
  
          val isIconOnly = model.content is OngoingActivityChipModel.Content.IconOnly
@@ -1085,7 +1423,7 @@ index c9e9f618ef622b155ad6570833997b553efc2e46..58eab845ffba14bbe218def69814dc56
              ChipContent(
                  viewModel = model.content,
                  icon = model.icon,
-@@ -309,3 +331,65 @@ private const val TAG = "OngoingActivityChip"
+@@ -309,3 +337,65 @@ private const val TAG = "OngoingActivityChip"
  // Used for end-to-end tests - if changing this, be sure to change the status bar e2e tests also.
  private const val STATUS_BAR_CHIP_CONTENT_ID = "ongoing_activity_chip_content"
  @IdRes private val CUSTOM_ICON_VIEW_ID = R.id.ongoing_activity_chip_custom_icon
@@ -1150,6 +1488,311 @@ index c9e9f618ef622b155ad6570833997b553efc2e46..58eab845ffba14bbe218def69814dc56
 +            resolver.unregisterContentObserver(observer)
 +        }
 +    }.value
++}
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/chips/ui/compose/PrismIslandPopup.kt b/packages/SystemUI/src/com/android/systemui/statusbar/chips/ui/compose/PrismIslandPopup.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..dfbf4fbd4dc66aaea9e66dabe7982f65a9077120
+--- /dev/null
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/chips/ui/compose/PrismIslandPopup.kt
+@@ -0,0 +1,299 @@
++/*
++ * Copyright (C) 2026 Project PrismOS
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package com.android.systemui.statusbar.chips.ui.compose
++
++import android.app.KeyguardManager
++import android.content.BroadcastReceiver
++import android.content.Context
++import android.content.Intent
++import android.content.IntentFilter
++import android.media.MediaMetadata
++import android.media.session.MediaController
++import android.media.session.MediaSessionManager
++import android.media.session.PlaybackState
++import android.os.Handler
++import android.os.Looper
++import androidx.compose.animation.AnimatedVisibility
++import androidx.compose.animation.core.Spring
++import androidx.compose.animation.core.spring
++import androidx.compose.animation.fadeIn
++import androidx.compose.animation.scaleIn
++import androidx.compose.foundation.Canvas
++import androidx.compose.foundation.Image
++import androidx.compose.foundation.background
++import androidx.compose.foundation.border
++import androidx.compose.foundation.gestures.awaitEachGesture
++import androidx.compose.foundation.gestures.awaitFirstDown
++import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
++import androidx.compose.foundation.gestures.detectVerticalDragGestures
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.layout.widthIn
++import androidx.compose.foundation.shape.CircleShape
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material3.IconButton
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.DisposableEffect
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.Path
++import androidx.compose.ui.graphics.TransformOrigin
++import androidx.compose.ui.graphics.asImageBitmap
++import androidx.compose.ui.input.pointer.PointerEventPass
++import androidx.compose.ui.input.pointer.pointerInput
++import androidx.compose.ui.layout.ContentScale
++import androidx.compose.ui.platform.LocalContext
++import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.res.stringResource
++import androidx.compose.ui.semantics.contentDescription
++import androidx.compose.ui.semantics.onLongClick
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.text.style.TextOverflow
++import androidx.compose.ui.unit.IntOffset
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.window.Popup
++import androidx.compose.ui.window.PopupProperties
++import androidx.compose.ui.window.SecureFlagPolicy
++import com.android.systemui.res.R
++import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.withContext
++
++/** Ordinary taps still belong to SystemUI's Expandable. */
++@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
++@Composable
++internal fun prismExpansion(model: OngoingActivityChipModel.Active): Modifier {
++    val context = LocalContext.current
++    var expanded by remember(model.key) { mutableStateOf(false) }
++    val open: () -> Boolean = {
++        val unlocked = context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == false
++        expanded = unlocked
++        unlocked
++    }
++    if (expanded) {
++        PrismIslandPopup(model) { expanded = false }
++    }
++    val label = stringResource(R.string.prism_island_expand)
++    return Modifier.semantics { onLongClick(label) { open() } }
++        .pointerInput(model.key) {
++            awaitEachGesture {
++                val down = awaitFirstDown(requireUnconsumed = false)
++                val held = awaitLongPressOrCancellation(down.id)
++                if (held != null && open()) {
++                    // Consume the release before Expandable interprets it as a tap.
++                    held.consume()
++                    while (true) {
++                        val change = awaitPointerEvent(PointerEventPass.Initial)
++                            .changes.firstOrNull { it.id == held.id } ?: break
++                        change.consume()
++                        if (!change.pressed) break
++                    }
++                }
++            }
++        }
++}
++
++private fun matchingSession(context: Context, owner: String?): MediaController? {
++    if (owner.isNullOrBlank() ||
++        android.os.UserHandle.myUserId() != android.app.ActivityManager.getCurrentUser()) return null
++    return try {
++        context.getSystemService(MediaSessionManager::class.java)?.getActiveSessions(null)
++            ?.singleOrNull { it.packageName == owner }
++    } catch (_: SecurityException) {
++        null
++    }
++}
++
++@Composable
++private fun PrismIslandPopup(model: OngoingActivityChipModel.Active, onDismiss: () -> Unit) {
++    val context = LocalContext.current
++    var visible by remember { mutableStateOf(false) }
++    var controller by remember(model.managingPackageName) { mutableStateOf<MediaController?>(null) }
++    var metadata by remember(controller) { mutableStateOf<MediaMetadata?>(null) }
++    var playback by remember(controller) { mutableStateOf<PlaybackState?>(null) }
++    LaunchedEffect(model.managingPackageName) {
++        visible = true
++        controller = withContext(Dispatchers.IO) { matchingSession(context, model.managingPackageName) }
++    }
++    DisposableEffect(context) {
++        val receiver = object : BroadcastReceiver() {
++            override fun onReceive(c: Context, event: Intent) { onDismiss() }
++        }
++        context.registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_OFF).apply {
++            addAction(Intent.ACTION_USER_SWITCHED)
++            addAction(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)
++        }, Context.RECEIVER_NOT_EXPORTED)
++        onDispose { context.unregisterReceiver(receiver) }
++    }
++    val session = controller
++    DisposableEffect(session) {
++        val callback = object : MediaController.Callback() {
++            override fun onMetadataChanged(value: MediaMetadata?) { metadata = value }
++            override fun onPlaybackStateChanged(state: PlaybackState?) { playback = state }
++            override fun onSessionDestroyed() { onDismiss() }
++        }
++        session?.registerCallback(callback, Handler(Looper.getMainLooper()))
++        metadata = session?.metadata
++        playback = session?.playbackState
++        onDispose { session?.unregisterCallback(callback) }
++    }
++    val offset = with(LocalDensity.current) { 44.dp.roundToPx() }
++    Popup(
++        alignment = Alignment.TopCenter,
++        offset = IntOffset(0, offset),
++        onDismissRequest = onDismiss,
++        properties = PopupProperties(focusable = true, securePolicy = SecureFlagPolicy.SecureOn),
++    ) {
++        AnimatedVisibility(
++            visible = visible,
++            enter = fadeIn() + scaleIn(
++                initialScale = .86f,
++                transformOrigin = TransformOrigin(.5f, 0f),
++                animationSpec = spring(dampingRatio = .83f, stiffness = Spring.StiffnessMediumLow),
++            ),
++        ) {
++            Column(
++                Modifier.widthIn(max = 352.dp).fillMaxWidth(.92f)
++                    .clip(RoundedCornerShape(28.dp))
++                    .background(Color(0xFA101218))
++                    .border(1.dp, Color.White.copy(alpha = .16f), RoundedCornerShape(28.dp))
++                    .pointerInput(Unit) {
++                        var distance = 0f
++                        detectVerticalDragGestures(
++                            onDragStart = { distance = 0f },
++                            onDragEnd = { if (distance < -32.dp.toPx()) onDismiss() },
++                        ) { _, dy -> distance += dy }
++                    }
++                    .padding(start = 18.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
++            ) {
++                val info = metadata
++                val state = playback
++                val artwork = info?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
++                    ?: info?.getBitmap(MediaMetadata.METADATA_KEY_ART)
++                val title = info?.getString(MediaMetadata.METADATA_KEY_TITLE)
++                    ?: info?.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
++                val artist = info?.getString(MediaMetadata.METADATA_KEY_ARTIST)
++                Row(verticalAlignment = Alignment.CenterVertically) {
++                    if (artwork != null && !artwork.isRecycled && artwork.width <= 2048 &&
++                        artwork.height <= 2048) {
++                        Image(artwork.asImageBitmap(), contentDescription = null,
++                            contentScale = ContentScale.Crop,
++                            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)))
++                        Spacer(Modifier.width(12.dp))
++                    }
++                    Column(Modifier.weight(1f)) {
++                        val detail = when (val c = model.content) {
++                            is OngoingActivityChipModel.Content.Text -> c.text
++                            is OngoingActivityChipModel.Content.TextVariants -> c.textVariants.firstOrNull()
++                            else -> null
++                        }
++                        Text(title ?: detail ?: stringResource(R.string.prism_island_activity),
++                            color = Color.White, style = MaterialTheme.typography.titleMedium,
++                            fontWeight = FontWeight.SemiBold, maxLines = 2,
++                            overflow = TextOverflow.Ellipsis)
++                        if (!artist.isNullOrBlank()) {
++                            Text(artist, color = Color.White.copy(alpha = .72f),
++                                style = MaterialTheme.typography.bodySmall, maxLines = 1,
++                                overflow = TextOverflow.Ellipsis)
++                        } else if (model.content is OngoingActivityChipModel.Content.Timer ||
++                            model.content is OngoingActivityChipModel.Content.ShortTimeDelta) {
++                            Box(Modifier.padding(top = 4.dp).clip(CircleShape)
++                                .background(Color(model.colors.background(context).defaultColor))
++                                .padding(horizontal = 10.dp, vertical = 3.dp)) {
++                                ChipContent(model.content, null, model.colors)
++                            }
++                        }
++                    }
++                    IslandAction(R.string.prism_island_close, onDismiss)
++                }
++                if (session != null && state != null) {
++                    val playing = state.state == PlaybackState.STATE_PLAYING
++                    val toggle = if (playing) PlaybackState.ACTION_PAUSE else PlaybackState.ACTION_PLAY
++                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
++                        if (state.actions and PlaybackState.ACTION_SKIP_TO_PREVIOUS != 0L) {
++                            IslandAction(R.string.prism_island_previous) {
++                                session.transportControls.skipToPrevious()
++                            }
++                        }
++                        if (state.actions and (toggle or PlaybackState.ACTION_PLAY_PAUSE) != 0L) {
++                            IslandAction(if (playing) R.string.prism_island_pause else R.string.prism_island_play) {
++                                if (playing) session.transportControls.pause()
++                                else session.transportControls.play()
++                            }
++                        }
++                        if (state.actions and PlaybackState.ACTION_SKIP_TO_NEXT != 0L) {
++                            IslandAction(R.string.prism_island_next) { session.transportControls.skipToNext() }
++                        }
++                    }
++                }
++            }
++        }
++    }
++}
++
++@Composable
++private fun IslandAction(label: Int, action: () -> Unit) {
++    val description = stringResource(label)
++    IconButton(
++        onClick = { try { action() } catch (_: SecurityException) { /* session ended */ } },
++        modifier = Modifier.size(48.dp).semantics { contentDescription = description },
++    ) {
++        Canvas(Modifier.size(20.dp)) {
++            val ink = Color.White
++            val w = size.width
++            val h = size.height
++            val pen = w * .12f
++            if (label == R.string.prism_island_close) {
++                drawLine(ink, Offset(w*.2f, h*.2f), Offset(w*.8f, h*.8f), pen)
++                drawLine(ink, Offset(w*.8f, h*.2f), Offset(w*.2f, h*.8f), pen)
++            } else if (label == R.string.prism_island_pause) {
++                for (x in listOf(w*.32f, w*.68f)) drawLine(ink, Offset(x, h*.1f), Offset(x, h*.9f), pen*2)
++            } else {
++                val previous = label == R.string.prism_island_previous
++                val start = if (previous) .88f*w else .12f*w
++                val end = w - start
++                drawPath(Path().apply {
++                    moveTo(start, h*.08f)
++                    lineTo(end, h*.5f)
++                    lineTo(start, h*.92f)
++                    close()
++                }, ink)
++                if (label != R.string.prism_island_play) {
++                    drawLine(ink, Offset(end, h*.08f), Offset(end, h*.92f), pen)
++                }
++            }
++        }
++    }
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/collection/coordinator/StackCoordinator.kt b/packages/SystemUI/src/com/android/systemui/statusbar/notification/collection/coordinator/StackCoordinator.kt
 index c67c4a8c0d06b732fbf731e05dfda70434190703..a1a90cc5f72a87e87b2fa689487ff0a867761211 100644
@@ -1459,6 +2102,110 @@ index 0922292e6fe5894946d4d08bfc1bf1cdf5777b9a..96f384936ca76f5e2a2c8160565938f6
      }
  
      final void updateClock() {
+diff --git a/packages/SystemUI/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinder.kt b/packages/SystemUI/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinder.kt
+index 3b5a8e93db810891ebd805cb55f1e91ff1d0aa47..412ba4c53ab81abf69180d0252eaf261b56e229f 100644
+--- a/packages/SystemUI/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinder.kt
++++ b/packages/SystemUI/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinder.kt
+@@ -21,6 +21,10 @@ import androidx.compose.foundation.gestures.Orientation
+ import androidx.compose.foundation.interaction.DragInteraction
+ import androidx.compose.foundation.interaction.MutableInteractionSource
+ import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.Spacer
++import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
++import com.android.systemui.volume.ui.compose.slider.PrismLevelTrack
++import org.prismos.controls.Centre
+ import androidx.compose.material3.ExperimentalMaterial3Api
+ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+ import androidx.compose.material3.MaterialTheme
+@@ -64,6 +68,7 @@ constructor(
+     private val overscrollViewModel: VolumeDialogOverscrollViewModel,
+     private val hapticsViewModelFactory: SliderHapticsViewModel.Factory,
+     private val expandedAudioTileDetailsFeatureInteractor: ExpandedAudioTileDetailsFeatureInteractor,
++    private val prismSettings: SecureSettingsRepository,
+ ) {
+     fun bind(view: View) {
+         // Use horizontal volume dialog if the audio tile details view is enabled
+@@ -77,7 +82,11 @@ constructor(
+         val sliderComposeView: ComposeView = view.requireViewById(sliderComposeViewId)
+         sliderComposeView.setContent {
+             PlatformTheme {
++                val style by remember(prismSettings) {
++                    prismSettings.intSetting(Centre.VOLUME_STYLE)
++                }.collectAsStateWithLifecycle(initialValue = 0)
+                 VolumeDialogSlider(
++                    style = style,
+                     viewModel = viewModel,
+                     overscrollViewModel = overscrollViewModel,
+                     hapticsViewModelFactory = hapticsViewModelFactory,
+@@ -91,6 +100,7 @@ constructor(
+ @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+ @Composable
+ private fun VolumeDialogSlider(
++    style: Int,
+     viewModel: VolumeDialogSliderViewModel,
+     overscrollViewModel: VolumeDialogOverscrollViewModel,
+     hapticsViewModelFactory: SliderHapticsViewModel.Factory,
+@@ -103,6 +113,22 @@ private fun VolumeDialogSlider(
+             VolumeSliderDimensions.Horizontal
+         },
+ ) {
++    val trackWidth = when (style) {
++        1 -> if (isVolumeDialogVertical) 48.dp else 40.dp
++        2 -> 24.dp
++        3 -> if (isVolumeDialogVertical) 30.dp else 28.dp
++        else -> dimensions.trackSize
++    }
++    val radius = when (style) {
++        2 -> 12.dp
++        3 -> 15.dp
++        else -> 12.dp
++    }
++    val thumbSize = when (style) {
++        2 -> if (isVolumeDialogVertical) DpSize(36.dp, 3.dp) else DpSize(3.dp, 32.dp)
++        3 -> if (isVolumeDialogVertical) DpSize(32.dp, 4.dp) else DpSize(4.dp, 30.dp)
++        else -> DpSize(dimensions.thumbWidth, dimensions.thumbHeight)
++    }
+     val colors =
+         if (isVolumeDialogVertical) {
+             SliderDefaults.colors(
+@@ -165,7 +191,13 @@ private fun VolumeDialogSlider(
+             ),
+         stepDistance = 1f,
+         track = { sliderState ->
+-            SliderTrack(
++            if (Centre.filledVolume(style)) {
++                PrismLevelTrack(sliderState, isVolumeDialogVertical, trackWidth,
++                    !sliderStateModel.isDisabled, style == 4) {
++                    Icon(icon = sliderStateModel.icon, tint = MaterialTheme.colorScheme.onSurface,
++                        modifier = Modifier.size(dimensions.iconSize))
++                }
++            } else SliderTrack(
+                 sliderState,
+                 colors = colors,
+                 isEnabled = !sliderStateModel.isDisabled,
+@@ -194,16 +226,19 @@ private fun VolumeDialogSlider(
+                         isVisible = iconsState.isInactiveTrackEndIconVisible,
+                     )
+                 },
+-                trackSize = dimensions.trackSize,
++                trackSize = trackWidth,
++                trackCornerSize = radius,
+             )
+         },
+         thumb = { sliderState, interactions ->
+-            SliderDefaults.Thumb(
++            if (Centre.filledVolume(style)) {
++                Spacer(Modifier.size(1.dp))
++            } else SliderDefaults.Thumb(
+                 sliderState = sliderState,
+                 interactionSource = interactions,
+                 enabled = !sliderStateModel.isDisabled,
+                 colors = colors,
+-                thumbSize = DpSize(dimensions.thumbWidth, dimensions.thumbHeight),
++                thumbSize = thumbSize,
+             )
+         },
+         accessibilityParams = AccessibilityParams(contentDescription = sliderStateModel.label),
 diff --git a/packages/SystemUI/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinder.kt b/packages/SystemUI/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinder.kt
 index afc71ab220a0d563d5f8fe08eaf24f226fe748ea..027c7c5455596938266d2579643648ef8b393e3d 100644
 --- a/packages/SystemUI/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinder.kt
@@ -1560,6 +2307,78 @@ index afc71ab220a0d563d5f8fe08eaf24f226fe748ea..027c7c5455596938266d2579643648ef
          visibilityModel
              .conflate()
              .onEach {
+diff --git a/packages/SystemUI/src/com/android/systemui/volume/ui/compose/slider/PrismLevelTrack.kt b/packages/SystemUI/src/com/android/systemui/volume/ui/compose/slider/PrismLevelTrack.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..c991fc2d80d97dca86dd8269ce5f6ba99b82a0a8
+--- /dev/null
++++ b/packages/SystemUI/src/com/android/systemui/volume/ui/compose/slider/PrismLevelTrack.kt
+@@ -0,0 +1,66 @@
++package com.android.systemui.volume.ui.compose.slider
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.fillMaxHeight
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.shape.CircleShape
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material3.ExperimentalMaterial3Api
++import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.SliderState
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.alpha
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.draw.drawBehind
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Size
++import androidx.compose.ui.graphics.Brush
++import androidx.compose.ui.unit.Dp
++import androidx.compose.ui.unit.LayoutDirection
++import androidx.compose.ui.unit.dp
++
++/** Render the level in the slider's own track. The host retains semantics, haptics and input. */
++@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
++@Composable
++fun PrismLevelTrack(
++    state: SliderState,
++    vertical: Boolean,
++    thickness: Dp,
++    enabled: Boolean,
++    tinted: Boolean,
++    icon: @Composable () -> Unit,
++) {
++    val colors = MaterialTheme.colorScheme
++    val bounds = if (vertical) Modifier.fillMaxHeight().width(thickness)
++        else Modifier.fillMaxWidth().height(thickness)
++    val brush = Brush.linearGradient(listOf(colors.primary, colors.tertiary))
++    Box(
++        bounds.alpha(if (enabled) 1f else .45f)
++            .clip(RoundedCornerShape(50))
++            .background(colors.onSurface.copy(alpha = .14f))
++            .drawBehind {
++                val amount = state.coercedValueAsFraction.coerceIn(0f, 1f)
++                val w = if (vertical) size.width else size.width * amount
++                val h = if (vertical) size.height * amount else size.height
++                val left = if (!vertical && layoutDirection == LayoutDirection.Rtl) size.width - w else 0f
++                val start = Offset(left, size.height - h)
++                if (tinted) drawRect(brush, start, Size(w, h))
++                else drawRect(colors.primary, start, Size(w, h))
++            },
++        contentAlignment = if (vertical) Alignment.BottomCenter else Alignment.CenterStart,
++    ) {
++        Box(Modifier.size(thickness), contentAlignment = Alignment.Center) {
++            Box(
++                Modifier.size(thickness - 6.dp).background(colors.surface, CircleShape),
++                contentAlignment = Alignment.Center,
++            ) { icon() }
++        }
++    }
++}
 diff --git a/packages/SystemUI/tests/utils/src/com/android/systemui/qs/panels/domain/interactor/QSColumnsInteractorKosmos.kt b/packages/SystemUI/tests/utils/src/com/android/systemui/qs/panels/domain/interactor/QSColumnsInteractorKosmos.kt
 index 161f72af5e718a768b8d6a3c8aa1c75263518ac0..fa4ad06108b1aafc9ff33cc8ca50022b543087a2 100644
 --- a/packages/SystemUI/tests/utils/src/com/android/systemui/qs/panels/domain/interactor/QSColumnsInteractorKosmos.kt
@@ -1607,6 +2426,25 @@ index 6e1f96db7d55822a9bd7d0b493cc42d29670316a..18441c736a9c0514de88b79349d0f1c1
                      shadeDisplayTypeRepository = shadeDisplayTypeRepository,
                  )
              }
+diff --git a/packages/SystemUI/tests/utils/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinderKosmos.kt b/packages/SystemUI/tests/utils/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinderKosmos.kt
+index a24e88d7f74268f39c4414a36dad7c1e2848f835..6be8877c0992fe137fefa1aea9ed0f998ef9ad91 100644
+--- a/packages/SystemUI/tests/utils/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinderKosmos.kt
++++ b/packages/SystemUI/tests/utils/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinderKosmos.kt
+@@ -18,6 +18,7 @@ package com.android.systemui.volume.dialog.sliders.ui
+ 
+ import com.android.systemui.haptics.slider.sliderHapticsViewModelFactory
+ import com.android.systemui.kosmos.Kosmos
++import com.android.systemui.shared.settings.data.repository.secureSettingsRepository
+ import com.android.systemui.volume.dialog.domain.interactor.expandedAudioTileDetailsFeatureInteractor
+ import com.android.systemui.volume.dialog.sliders.ui.viewmodel.volumeDialogOverscrollViewModel
+ import com.android.systemui.volume.dialog.sliders.ui.viewmodel.volumeDialogSliderViewModel
+@@ -29,5 +30,6 @@ val Kosmos.volumeDialogSliderViewBinder by
+             volumeDialogOverscrollViewModel,
+             sliderHapticsViewModelFactory,
+             expandedAudioTileDetailsFeatureInteractor,
++            secureSettingsRepository,
+         )
+     }
 diff --git a/packages/SystemUI/tests/utils/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinderKosmos.kt b/packages/SystemUI/tests/utils/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinderKosmos.kt
 index ff459aba7371d902f36683a7e5a68259ad1aeaac..7eab50ac336f3d6acb675c1a5328ecd6567cac1b 100644
 --- a/packages/SystemUI/tests/utils/src/com/android/systemui/volume/dialog/ui/binder/VolumeDialogViewBinderKosmos.kt

@@ -21,12 +21,15 @@ final class CentrePage {
         sample.addView(preview, new LinearLayout.LayoutParams(-1, host.dp(170)));
         sample.addView(host.label(host.getText(R.string.centre_note), 14, host.secondary));
         options = host.group();
+        choices(Centre.PANEL_STYLE, R.string.panel_style, R.array.panel_styles);
         choices(Centre.LAYOUT, R.string.panel_order, R.array.panel_orders);
         choices(Centre.GRID, R.string.qs_grid, R.array.qs_grids);
         hint(R.string.grid_note);
         choices(Centre.SLIDERS, R.string.qs_sliders, R.array.qs_slider_modes);
+        choices(Centre.SLIDER_STYLE, R.string.slider_style, R.array.slider_styles);
         choices(Centre.SHAPE, R.string.tile_shape, R.array.tile_shapes);
         choices(Centre.VOLUME, R.string.volume_motion, R.array.volume_presets);
+        choices(Centre.VOLUME_STYLE, R.string.volume_style, R.array.volume_styles);
         choices("prism_screenshot_mute", R.string.capture_sound, R.array.sound_modes);
         choices(Centre.PLAYER, R.string.media_layout, R.array.media_layouts);
         choices(Centre.ISLAND, R.string.island, R.array.island_modes);
@@ -36,7 +39,7 @@ final class CentrePage {
         choices(GlassPolicy.GROUP_STYLE, R.string.notification_groups, R.array.group_styles);
         hint(R.string.group_info);
         host.body.addView(host.action(R.string.reset, () -> {
-            for (String key : new String[]{GlassPolicy.GROUP_STYLE, "prism_screenshot_mute", Centre.SLIDERS, Centre.GRID, Centre.LAYOUT, Centre.SHAPE, Centre.VOLUME, Centre.CLOCK, Centre.PLAYER, Centre.ISLAND})
+            for (String key : new String[]{GlassPolicy.GROUP_STYLE, "prism_screenshot_mute", Centre.SLIDERS, Centre.GRID, Centre.SLIDER_STYLE, Centre.PANEL_STYLE, Centre.LAYOUT, Centre.SHAPE, Centre.VOLUME, Centre.VOLUME_STYLE, Centre.CLOCK, Centre.PLAYER, Centre.ISLAND})
                 if (!host.write(key, 0)) break;
             reload.run();
         }));
@@ -90,11 +93,22 @@ final class CentrePage {
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         }
 
+        private int sliderStyle;
+
         private void bar(Canvas c, float x, float y, float width, float progress) {
-            block(c, x, y, width, 22, 11, page.paper);
+            float height = sliderStyle == 2 ? 14 : 22;
+            y += (22 - height) / 2;
+            block(c, x, y, width, height, height / 2, page.paper);
             float fill = width * progress;
-            block(c, x, y, fill, 22, 11, page.accent);
-            block(c, x + fill - 14, y + 5, 3, 12, 2, page.surface);
+            block(c, x, y, fill, height, height / 2, page.accent);
+            if (sliderStyle == 0 || sliderStyle == 2) {
+                block(c, x + fill - 9, y + 2, 3, height - 4, 2, page.surface);
+            } else if (sliderStyle == 3) {
+                paint.setColor(page.ink);
+                paint.setTextSize(10);
+                c.drawText(java.text.NumberFormat.getPercentInstance().format(progress),
+                        x + width - 32, y + 15, paint);
+            }
         }
 
         private void block(Canvas c, float x, float y, float w, float h, float r, int color) {
@@ -102,13 +116,52 @@ final class CentrePage {
             c.drawRoundRect(x, y, x+w, y+h, r, r, paint);
         }
 
+        private void column(Canvas c, float x, float amount) {
+            Path outline = new Path();
+            outline.addRoundRect(x, 4, x + 42, 100, 21, 21, Path.Direction.CW);
+            int save = c.save();
+            c.clipPath(outline);
+            c.drawColor(page.paper);
+            paint.setColor(page.accent);
+            c.drawRect(x, 100 - amount * 96, x + 42, 100, paint);
+            paint.setColor(page.surface);
+            c.drawCircle(x + 21, 80, 14, paint);
+            paint.setColor(page.ink);
+            if (x < 220) {
+                c.drawCircle(x + 21, 80, 5, paint);
+                for (int index = 0; index < 8; index++) {
+                    c.drawLine(x + 28, 80, x + 31, 80, paint);
+                    c.rotate(45, x + 21, 80);
+                }
+            } else {
+                Path speaker = new Path();
+                speaker.moveTo(x+13,77); speaker.lineTo(x+17,77); speaker.lineTo(x+22,73);
+                speaker.lineTo(x+22,87); speaker.lineTo(x+17,83); speaker.lineTo(x+13,83);
+                speaker.close();
+                c.drawPath(speaker, paint);
+                paint.setStyle(Paint.Style.STROKE);
+                c.drawArc(x+18,74,x+28,86,-60,120,false,paint);
+                paint.setStyle(Paint.Style.FILL);
+            }
+            c.restoreToCount(save);
+        }
+
         @Override protected void onDraw(Canvas c) {
             int style = Settings.Secure.getInt(page.getContentResolver(), Centre.LAYOUT, 0);
+            int panel = Settings.Secure.getInt(page.getContentResolver(), Centre.PANEL_STYLE, 0);
+            style = Centre.panelOrder(panel, style);
+            sliderStyle = Settings.Secure.getInt(page.getContentResolver(), Centre.SLIDER_STYLE, 0);
             int curve = Centre.cornerDp(Settings.Secure.getInt(page.getContentResolver(), Centre.SHAPE, 0));
             var config = getResources().getConfiguration();
             int sliders = Centre.sliders(Settings.Secure.getInt(page.getContentResolver(),
                     Centre.SLIDERS, 0), config.screenWidthDp - 32, config.fontScale);
-            float heightDp = sliders == Centre.ROWS ? 202 : 172;
+            boolean vertical = Centre.verticalControls(style, config.screenWidthDp - 32,
+                    config.screenHeightDp, config.fontScale);
+            if (style == Centre.CONTROL_CENTRE) {
+                curve = 50;
+                sliders = Centre.sliders(Centre.PAIRED, config.screenWidthDp - 32, config.fontScale);
+            }
+            float heightDp = vertical ? 226 : sliders == Centre.ROWS ? 202 : 172;
             float scale = Math.min(getWidth() / 276f, getHeight() / heightDp);
             c.translate((getWidth() - 276f * scale) / 2, (getHeight() - heightDp * scale) / 2);
             c.scale(scale, scale);
@@ -116,6 +169,19 @@ final class CentrePage {
             for (int slot : Centre.order(style)) {
                 switch (slot) {
                     case Centre.LIGHT:
+                        if (vertical) {
+                            block(c, 0, 4, 166, 96, 22, page.paper);
+                            paint.setColor(page.ink);
+                            paint.setTextSize(29);
+                            c.drawText(android.text.format.DateFormat.getTimeFormat(page)
+                                    .format(new java.util.Date()), 14, 60, paint);
+                            block(c, 14, 22, 66, 5, 2, page.secondary);
+                            block(c, 14, 75, 44, 5, 2, page.accent);
+                            column(c, 178, .64f);
+                            column(c, 234, .36f);
+                            y += 104;
+                            break;
+                        }
                         if (sliders == Centre.PAIRED) {
                             bar(c, 0, y, 134, .62f);
                             bar(c, 142, y, 134, .38f);
@@ -144,6 +210,7 @@ final class CentrePage {
                         break;
                     case Centre.MEDIA:
                         int player = Settings.Secure.getInt(page.getContentResolver(), Centre.PLAYER, 0);
+                        if (style == Centre.CONTROL_CENTRE) player = 2;
                         if (player == 1 || player == 2) {
                             int height = player == 2 ? 30 : 40;
                             block(c, 0, y, 276, height, 15, page.paper);

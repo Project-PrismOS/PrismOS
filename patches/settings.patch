@@ -10,6 +10,18 @@ index 7f51f2e7c61c50de0e0e486d14aa00da40cb67a2..b011469e79683cad2342b89eb0a99aac
          // External dependencies
          "androidx.compose.runtime_runtime-livedata",
          "androidx.lifecycle_lifecycle-livedata-ktx",
+diff --git a/res/drawable-night/prism_homepage_icon_bg.xml b/res/drawable-night/prism_homepage_icon_bg.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..c304d6f3f91564024771452987995d4e1fdcabdf
+--- /dev/null
++++ b/res/drawable-night/prism_homepage_icon_bg.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<shape xmlns:android="http://schemas.android.com/apk/res/android"
++    android:shape="rectangle">
++    <solid android:color="@android:color/system_accent2_800" />
++    <corners android:radius="13dp" />
++</shape>
 diff --git a/res/drawable/ic_prism_studio.xml b/res/drawable/ic_prism_studio.xml
 new file mode 100644
 index 0000000000000000000000000000000000000000..a49e46dc3f666260c27b5dfdb6383db3e0e78ba5
@@ -23,6 +35,18 @@ index 0000000000000000000000000000000000000000..a49e46dc3f666260c27b5dfdb6383db3
 +    <path android:fillColor="@android:color/white"
 +        android:pathData="M4,6 L11,2 L19,6.4 Q20,7 20,8.2 L20,11 L11,6 Z M3.5,10.2 L8.6,7.2 L8.6,12.4 L4.1,15 L4.1,22 L3.5,22 Z M4.6,16.2 L8.2,14 L8.2,19.5 L4.6,21.6 Z M8.7,13.7 L16.1,9.6 L19.8,11.6 Q19.5,12.1 19,12.4 L8.7,18 Z"/>
 +</vector>
+diff --git a/res/drawable/prism_homepage_icon_bg.xml b/res/drawable/prism_homepage_icon_bg.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..e9ff1590ac250ca5e674ad8c5a2dedf44005cb63
+--- /dev/null
++++ b/res/drawable/prism_homepage_icon_bg.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<shape xmlns:android="http://schemas.android.com/apk/res/android"
++    android:shape="rectangle">
++    <solid android:color="@android:color/system_accent2_100" />
++    <corners android:radius="13dp" />
++</shape>
 diff --git a/res/layout/prism_about_header.xml b/res/layout/prism_about_header.xml
 new file mode 100644
 index 0000000000000000000000000000000000000000..b6272f68e8c3652dfe1ef8b1eb3b76889bda77af
@@ -50,7 +74,7 @@ index e3c45481d70667cb3618ca71d4fce9c4836a0f41..8b1dd83cb48fc92a4c421cfe49afad16
      <bool name="config_privatespace_account_login_enabled">false</bool>
 diff --git a/res/values/prism.xml b/res/values/prism.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..57680828f9b46baf26e6c2bd0bce74f6e77e0b0f
+index 0000000000000000000000000000000000000000..012352f4af5c0b795cd6195b63268c46229f3ae3
 --- /dev/null
 +++ b/res/values/prism.xml
 @@ -0,0 +1,26 @@
@@ -66,7 +90,7 @@ index 0000000000000000000000000000000000000000..57680828f9b46baf26e6c2bd0bce74f6
 +    <string name="prism_find_motion">Fluid motion</string>
 +    <string name="prism_find_motion_terms">animations, spring, damping, duration</string>
 +    <string name="prism_find_centre">Control Centre</string>
-+    <string name="prism_find_centre_terms">Quick Settings, grid, columns, tiles, screenshot sound, volume, status bar, network speed, notification groups, layered cards, media player, Prism Island</string>
++    <string name="prism_find_centre_terms">Quick Settings, iOS style, cards, expanded Island, brightness slider, volume slider, grid, columns, tiles, screenshot sound, volume, status bar, network speed, notification groups, layered cards, media player, Prism Island</string>
 +    <string name="prism_find_recents">Recent apps</string>
 +    <string name="prism_find_recents_terms">stacked, floating window, clear all</string>
 +    <string name="prism_find_drawer">App drawer and folders</string>
@@ -280,15 +304,35 @@ index 0e8da9568fd7f32fc264cc100dc0baf92452bd18..7d03c4a8c6c1a803a040e5ebd892d7f8
              SearchIndexableData bundle) {
          final Indexable.SearchIndexProvider provider = bundle.getSearchIndexProvider();
 diff --git a/src/com/android/settings/widget/HomepagePreference.java b/src/com/android/settings/widget/HomepagePreference.java
-index 77101e537e74ddc013fc7b8bbc41b5d8b427819a..6bf34a38760076744a184ed8e635384f67cc39bc 100644
+index 77101e537e74ddc013fc7b8bbc41b5d8b427819a..5427c502ce6c657008834b56d9e9927e6403cf38 100644
 --- a/src/com/android/settings/widget/HomepagePreference.java
 +++ b/src/com/android/settings/widget/HomepagePreference.java
-@@ -57,6 +57,21 @@ public class HomepagePreference extends Preference implements
+@@ -57,6 +57,41 @@ public class HomepagePreference extends Preference implements
      public void onBindViewHolder(PreferenceViewHolder holder) {
          super.onBindViewHolder(holder);
          mHelper.onBindViewHolder(holder);
 +        // Keep the row layout, original ripple, restrictions and search targets.
 +        android.view.View row = holder.itemView;
++        android.widget.ImageView icon = row.findViewById(android.R.id.icon);
++        if (icon != null) {
++            android.graphics.drawable.Drawable d = icon.getDrawable();
++            if (d != null && !(d instanceof android.graphics.drawable.LayerDrawable)) {
++                float density = row.getResources().getDisplayMetrics().density;
++                int size = icon.getLayoutParams().width;
++                int pad = size > 0 ? Math.min(size / 6, Math.round(7 * density)) : Math.round(4 * density);
++                icon.setPadding(pad, pad, pad, pad);
++                icon.setBackgroundResource(com.android.settings.R.drawable.prism_homepage_icon_bg);
++                boolean night = (row.getResources().getConfiguration().uiMode
++                        & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
++                        == android.content.res.Configuration.UI_MODE_NIGHT_YES;
++                icon.setColorFilter(row.getContext().getColor(night
++                        ? android.R.color.system_accent2_100 : android.R.color.system_accent2_800));
++            } else {
++                icon.setPadding(0, 0, 0, 0);
++                icon.setBackground(null);
++                icon.clearColorFilter();
++            }
++        }
 +        android.widget.TextView title = row.findViewById(android.R.id.title);
 +        android.widget.TextView summary = row.findViewById(android.R.id.summary);
 +        if (title != null) {

@@ -99,8 +99,19 @@ require("GlassPolicy.VOLUME_ENABLED" in studio and "bindPrismVolume" in systemui
 require("GlassPolicy.SHADE_ENABLED" in studio and "drawPrismShade" in systemui
         and "mAmbientState.isOnKeyguard()" in systemui and "releaseShade()" in systemui,
         "Missing shade control, keyguard fallback or cleanup")
+centre_ui = (studio_dir / "CentrePage.java").read_text()
+overview = ET.parse(root / "studio/res/values/overview.xml")
+for key, array, size in [("PANEL_STYLE", "panel_styles", 5), ("SLIDER_STYLE", "slider_styles", 4),
+                         ("VOLUME_STYLE", "volume_styles", 5)]:
+    setting = "Centre." + key
+    items = overview.find(f"string-array[@name='{array}']")
+    require(items is not None and len(items) == size and setting in centre_ui and setting in systemui,
+            "Missing style or disconnected UI for " + key)
+require("singleOrNull { it.packageName == owner }" in systemui
+        and "SecureFlagPolicy.SecureOn" in systemui and "isKeyguardLocked" in systemui
+        and "onSessionDestroyed()" in systemui, "Expanded Island needs session and lock safeguards")
 modes = ET.parse(root / "studio/res/values/strings.xml").find("string-array[@name='island_modes']")
-require(modes is not None and len(modes) == 4 and "prismCompact(model)" in systemui
+require(modes is not None and len(modes) == 5 and "prismExpansion(model)" in systemui and "prismCompact(model)" in systemui
         and "model.isImportantForPrivacy" in systemui and "!model.isScreenShareNotification" in systemui,
         "Prism Island controls and privacy exclusions disagree")
 routes = (root / "patches/settings.patch").read_text()

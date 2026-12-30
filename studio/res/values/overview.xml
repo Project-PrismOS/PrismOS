@@ -54,4 +54,27 @@
         <item>Off</item><item>Lock screen</item><item>Lock screen and always-on display</item>
     </string-array>
     <string name="glass_volume">Volume panel</string>
+    <string name="panel_style">Quick Settings card style</string>
+    <string-array name="panel_styles">
+        <item>System</item>
+        <item>Separated cards</item>
+        <item>Framed controls</item>
+        <item>Compact bottom controls</item>
+        <item>Control Centre · iOS style</item>
+    </string-array>
+    <string name="slider_style">Brightness slider style</string>
+    <string name="volume_style">Volume slider style</string>
+    <string-array name="slider_styles">
+        <item>System</item>
+        <item>Full pill</item>
+        <item>Slim handle</item>
+        <item>Pill with percentage</item>
+    </string-array>
+    <string-array name="volume_styles">
+        <item>System</item>
+        <item>Full capsule</item>
+        <item>Slim bar</item>
+        <item>Compact rounded</item>
+        <item>Two-tone capsule</item>
+    </string-array>
 </resources>

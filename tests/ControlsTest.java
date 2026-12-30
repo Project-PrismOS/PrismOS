@@ -108,6 +108,20 @@ public final class ControlsTest {
             Arrays.sort(order);
             assert Arrays.equals(order, new int[]{Centre.LIGHT, Centre.TILES, Centre.MEDIA});
         }
+        assert Centre.clampStyle(-1, 3) == 0;
+        assert Centre.clampStyle(2, 3) == 2;
+        assert Centre.clampStyle(4, 3) == 0;
+        assert Centre.panelOrder(1, 0) == 4 && Centre.panelOrder(3, 0) == 1;
+        assert Centre.panelOrder(4, 1) == Centre.CONTROL_CENTRE;
+        assert Centre.panelOrder(2, 5) == 5 && Centre.panelOrder(0, 6) == 0;
+        assert Centre.filledVolume(1) && Centre.filledVolume(4);
+        assert !Centre.filledVolume(2) && !Centre.filledVolume(99);
+        assert Centre.verticalControls(6, 346, 700, 1f);
+        assert !Centre.verticalControls(6, 295, 700, 1f);
+        assert !Centre.verticalControls(6, 346, 500, 1f);
+        assert !Centre.verticalControls(6, 346, 700, 1.4f);
+        assert !Centre.verticalControls(0, 346, 700, 1f);
+        assert Arrays.equals(Centre.order(6), new int[]{Centre.LIGHT, Centre.MEDIA, Centre.TILES});
         assert Centre.mediaFirst(4) && !Centre.sliderBelow(4);
         assert Centre.mediaFirst(5) && Centre.sliderBelow(5);
         assert Recents.strength(-5) == .4f && Recents.strength(110) == 1f;

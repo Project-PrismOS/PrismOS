@@ -5,7 +5,7 @@
 | V12 | Present in this branch | Still open |
 |---|---|---|
 | 1 Multitasking | Recents, Clear all exceptions, freeform launch sizes, EdgeGo task minimization, File Dock with multiple-file sharing, per-app media and game gain, Android clone profiles for five packages | Clone lifecycle, audio compatibility, concurrent playback and task restore tests |
-| 2 Premium UI | Glass preview, About phone and dock backgrounds, QS panel order, layered backing cards for collapsed notification groups, portrait grid columns, optional media-volume slider, screenshot mute where allowed, tile corners, status clock, traffic meter, volume springs and a glass volume background, three QS media layouts and Prism Island chip styles and timed compact mode | Full shade layouts, notifications, expanded live activities and volume panel design |
+| 2 Premium UI | Glass preview, About phone and dock backgrounds, QS panel order, layered backing cards for collapsed notification groups, portrait grid columns, optional media-volume slider, screenshot mute where allowed, tile corners, status clock, traffic meter, glass volume panel with four alternative slider styles, three QS media layouts, compact Island and optional long-press expansion with matching media controls | Shade and notification layout review, wider activity support, volume and media device tests |
 | 3 Lock screen | Three presets and a four-axis editor with a live clock sample, thin and condensed always-on styles, charging ripples, battery readings, notification edge lighting, sleep reveal choices and Now Bar activity labels on the lock screen and AOD | Depth, parallax, additional clocks, widgets, Now Bar, AOD, notification pulse and sleep transition tests |
 | 4 Launcher | Motion, portrait Recents, folder grids, 2 × 2 and 3 × 3 home folders with app shortcuts, 2 × 2 Super Icons, alphabetical list, grouped and paged personal drawers, home widget stacks, resizable Prism Clock, personal app labels, drawer favorites, folder motion, folder glass, drag protection and one-app folders | Gesture tests, widget restore and rotation tests, visual review |
 | 5 Gaming | Stock LineageOS behavior | Custom gaming features dropped by request |
@@ -13,7 +13,7 @@
 | 7 Xiaomi apps | Deferred | Successful baseline boot, authorized packages and rights review first |
 | 8 Infinity X | Source manifest identified | Verify each of the 35 selections, including exclusions and preferred donors |
 | 9 PenguinOS | Framework branch identified | Verify the 16 selections, dependencies, licences and shader behavior |
-| 10 Shared features | Six panel orders and four Recents choices, card size and effect strength with swipe preview | Named donor layouts, drawer styles and single-service ownership checks |
+| 10 Shared features | Six panel orders, card styles, iOS-style Control Centre with a clock, battery and vertical sliders, three horizontal brightness styles and four Recents choices, card size and effect strength with swipe preview | Named donor layouts, drawer styles and single-service ownership checks |
 | 11 Setup | Animated Hello and Prism OS introduction, direct completion on eligible personal Lineage builds | Device verification, Google-owned setup and managed flows |
 | 12 Phone and contacts | Upstream | Verify donor, calling UI, multi-SIM, IMS, emergency and routing tests |
 | 13 Miscellaneous | No changes to integrity checks | Verify project identity and review compatible utilities |
@@ -25,7 +25,7 @@
 | 19 Brand | Approved monochrome reference | Vector master, asset clearance and remaining brand surfaces |
 | 20 Boot | Five-layer logo entrance, repeating light sweep and product hook | Display scaling, boot handoff, frame pacing and memory testing |
 | 21 Prism Studio | Searchable adaptive dashboard, installed app shortcuts, material, Control Centre, motion and Recents previews with resets, category icons and ten Settings search destinations | Search and navigation tests, remaining categories and layout review |
-| 22 Settings | Three homepage routes, row typography, theme spacing, About phone model, storage usage, processor, memory, battery, display and an optional updater link | Complete secondary screens, alternate metadata routes and visual review |
+| 22 Settings | Three homepage routes, themed home icons, row typography, theme spacing, About phone model, storage usage, processor, memory, battery, display and an optional updater link | Complete secondary screens, alternate metadata routes and visual review |
 | 23 Credits | Logo, project list, GitHub and optional founder and Telegram rows | Confirm founder display name and audit actual donors before release |
 | 24 Design review | Pending | Compare reference images with device captures and review code and assets |
 
@@ -107,6 +107,8 @@ Test portrait paging in both layout directions. Check the running task, dismiss,
 
 * From a personal task on the main display, choose **Minimize to EdgeGo**. Reopen from EdgeGo, then check long-press removal, two tasks from the same app, dismissal from Recents, switching profiles and reboot. The last 12 selections are kept until reboot. Dismissing a task can remove it from the panel. Test with Prism Launcher as default home.
 * In **Per-app volume**, test a player at 30%, a second app at 100% and Reset. Test mute, a route change and interruptions from a call or alarm. The gain applies to compatible media and game players. The audio focus policy still determines concurrent playback. Shared UIDs are skipped.
+* In **Prism Studio → Control Centre → Quick Settings card style**, select **Control Centre · iOS style**. Verify the date, time, battery and both vertical sliders in portrait. Test a narrow screen, large text and fixed-volume output. Check horizontal brightness styles with **System** selected. Try each volume style with the hardware keys.
+* For **Prism Island → Expand on long press**, play music while a different app has a timer running. Holding the timer should show the timer without the other app’s playback controls. Check that short taps still open the app and long presses only expand the chip. Verify dismissal on screen off and user switch.
 * In **Control Centre**, compare Default, Two rows and Compact while playing music. Check **Prism Island** with an ongoing activity. In compact mode a clickable chip with an icon should shrink after six seconds. Text changes should reveal new information. Screen sharing, countdowns, privacy indicators and accessibility services retain their text. Verify tap actions, privacy indicators, narrow screens and accessibility.
 * For **Wired charging animation**, test the port pulse, center wave and Off while locked and unlocked. Check rotation, disabled animations, Battery Saver, wireless charging and a loose cable.
 * On the lock screen, try each **Charging information** mode. Check small screens and large fonts, unplug, full charge, protection warnings, unsupported sensors and user changes. Power is estimated from battery voltage and net positive current. An unplugged or dozing display should show no extra readings.

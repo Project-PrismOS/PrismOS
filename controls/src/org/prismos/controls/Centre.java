@@ -32,6 +32,32 @@ public final class Centre {
 
     public static final String SHAPE = "prism_centre_tile_shape";
     public static final String VOLUME = "prism_volume_motion";
+    public static final String VOLUME_STYLE = "prism_volume_style";
+    public static final String PANEL_STYLE = "prism_centre_panel_style";
+    public static final String SLIDER_STYLE = "prism_centre_slider_style";
+    public static final int CONTROL_CENTRE = 6;
+
+    public static int clampStyle(int value, int max) {
+        return value >= 0 && value <= max ? value : 0;
+    }
+
+    public static int panelOrder(int panel, int savedOrder) {
+        switch (panel) {
+            case 1: return 4;
+            case 3: return 1;
+            case 4: return CONTROL_CENTRE;
+            default: return clampStyle(savedOrder, 5);
+        }
+    }
+
+    public static boolean verticalControls(int style, int width, int height, float scale) {
+        return style == CONTROL_CENTRE && width >= 296 && height >= 520 && scale <= 1.3f;
+    }
+
+    public static boolean filledVolume(int style) {
+        return style == 1 || style == 4;
+    }
+
     public static final int LIGHT = 0, TILES = 1, MEDIA = 2;
     private static final int[][] ORDER = {
         {LIGHT, TILES, MEDIA},
@@ -39,7 +65,8 @@ public final class Centre {
         {MEDIA, LIGHT, TILES},
         {TILES, MEDIA, LIGHT},
         {LIGHT, MEDIA, TILES},
-        {MEDIA, TILES, LIGHT}
+        {MEDIA, TILES, LIGHT},
+        {LIGHT, MEDIA, TILES}
     };
 
     public static int[] order(int style) {
@@ -47,7 +74,7 @@ public final class Centre {
     }
 
     public static boolean sliderBelow(int style) { return style == 1 || style == 3 || style == 5; }
-    public static boolean mediaFirst(int style) { return style == 2 || style == 4 || style == 5; }
+    public static boolean mediaFirst(int style) { return style == 2 || style == 4 || style == 5 || style == CONTROL_CENTRE; }
     public static int cornerDp(int shape) {
         switch (shape) {
             case 1: return 12;
