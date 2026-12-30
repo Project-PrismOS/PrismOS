@@ -28,9 +28,9 @@ final class CentrePage {
         choices(Centre.SLIDERS, R.string.qs_sliders, R.array.qs_slider_modes);
         choices(Centre.SLIDER_STYLE, R.string.slider_style, R.array.slider_styles);
         choices(Centre.SHAPE, R.string.tile_shape, R.array.tile_shapes);
-        choice(options, preview, Centre.CLOCK_CHIP, R.string.clock_chip, R.array.clock_chips);
-        choice(options, preview, Centre.QS_TILE_ANIM, R.string.qs_tile_anim, R.array.qs_tile_anims);
-        choice(options, preview, Centre.QS_HIDE_LABEL, R.string.qs_hide_label, R.array.qs_hide_labels);
+        choices(Centre.CLOCK_CHIP, R.string.clock_chip, R.array.clock_chips);
+        choices(Centre.QS_TILE_ANIM, R.string.qs_tile_anim, R.array.qs_tile_anims);
+        choices(Centre.QS_HIDE_LABEL, R.string.qs_hide_label, R.array.qs_hide_labels);
         choices(Centre.VOLUME, R.string.volume_motion, R.array.volume_presets);
         choices(Centre.VOLUME_STYLE, R.string.volume_style, R.array.volume_styles);
         choices("prism_screenshot_mute", R.string.capture_sound, R.array.sound_modes);
@@ -42,7 +42,7 @@ final class CentrePage {
         choices(GlassPolicy.GROUP_STYLE, R.string.notification_groups, R.array.group_styles);
         hint(R.string.group_info);
         host.body.addView(host.action(R.string.reset, () -> {
-            for (String key : new String[]{GlassPolicy.GROUP_STYLE, "prism_screenshot_mute", Centre.SLIDERS, Centre.GRID, Centre.SLIDER_STYLE, Centre.PANEL_STYLE, Centre.LAYOUT, Centre.SHAPE, Centre.VOLUME, Centre.VOLUME_STYLE, Centre.CLOCK, Centre.PLAYER, Centre.ISLAND})
+            for (String key : new String[]{GlassPolicy.GROUP_STYLE, "prism_screenshot_mute", Centre.SLIDERS, Centre.GRID, Centre.SLIDER_STYLE, Centre.PANEL_STYLE, Centre.LAYOUT, Centre.SHAPE, Centre.CLOCK_CHIP, Centre.QS_TILE_ANIM, Centre.QS_HIDE_LABEL, Centre.VOLUME, Centre.VOLUME_STYLE, Centre.CLOCK, Centre.PLAYER, Centre.ISLAND})
                 if (!host.write(key, 0)) break;
             reload.run();
         }));

@@ -222,10 +222,10 @@ index 9382f88c38ef..75338ef68b73 100644
          "com.android.systemui.bundle.phone_api",
          "SystemUI-res",
 diff --git a/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt b/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt
-index 0fc0146120c5..651ce3e604a6 100644
+index 0fc0146120c5..b7b368f16888 100644
 --- a/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt
 +++ b/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsContent.kt
-@@ -16,8 +16,26 @@
+@@ -16,8 +16,28 @@
  
  package com.android.systemui.qs.ui.composable
  
@@ -238,6 +238,8 @@ index 0fc0146120c5..651ce3e604a6 100644
 +import com.android.systemui.brightness.ui.compose.LocalPrismSliderStyle
 +import androidx.compose.runtime.key
 +import com.android.systemui.qs.panels.ui.compose.infinitegrid.LocalPrismTileShape
++import com.android.systemui.qs.panels.ui.compose.infinitegrid.LocalPrismTileAnim
++import com.android.systemui.qs.panels.ui.compose.infinitegrid.LocalPrismHideLabel
 +import org.prismos.controls.Centre
  import androidx.compose.foundation.layout.Arrangement.spacedBy
  import androidx.compose.foundation.layout.Box
@@ -252,7 +254,7 @@ index 0fc0146120c5..651ce3e604a6 100644
  import androidx.compose.foundation.layout.Column
  import androidx.compose.foundation.layout.Row
  import androidx.compose.foundation.layout.padding
-@@ -55,7 +73,10 @@ fun ContentScope.QuickSettingsContent(
+@@ -55,7 +75,10 @@ fun ContentScope.QuickSettingsContent(
      modifier: Modifier = Modifier,
      mediaSquishiness: () -> Float = { 1f },
  ) {
@@ -263,7 +265,7 @@ index 0fc0146120c5..651ce3e604a6 100644
          brightness =
              @Composable {
                  if (viewModel.isBrightnessSliderVisible) {
-@@ -65,23 +86,33 @@ fun ContentScope.QuickSettingsContent(
+@@ -65,23 +88,33 @@ fun ContentScope.QuickSettingsContent(
                              .filterNotNull()
                              .collect { isBrightnessSliderInteractable = it >= .5f }
                      }
@@ -312,7 +314,7 @@ index 0fc0146120c5..651ce3e604a6 100644
                      }
                  }
              },
-@@ -94,22 +125,34 @@ fun ContentScope.QuickSettingsContent(
+@@ -94,22 +127,38 @@ fun ContentScope.QuickSettingsContent(
                      onStopOrDispose { listening = false }
                  }
  
@@ -329,7 +331,11 @@ index 0fc0146120c5..651ce3e604a6 100644
 +                        factory = { context -> PrismPanel(context, viewModel.prismUsers) },
                      )
 +                    GridAnchor()
-+                    CompositionLocalProvider(LocalPrismTileShape provides (if (controlCentre) 3 else viewModel.prismShape)) {
++                    CompositionLocalProvider(
++                        LocalPrismTileShape provides (if (controlCentre) 3 else viewModel.prismShape),
++                        LocalPrismTileAnim provides viewModel.prismTileAnim,
++                        LocalPrismHideLabel provides viewModel.prismHideLabel,
++                    ) {
 +                        TileGrid(
 +                            viewModel.tileGridViewModel,
 +                            listening = { listening },
@@ -355,7 +361,7 @@ index 0fc0146120c5..651ce3e604a6 100644
                              behavior = QuickSettingsContainerViewModel.mediaUiBehavior,
                              onDismissed = viewModel::onMediaSwipeToDismiss,
                              mediaSquishiness = mediaSquishiness,
-@@ -131,8 +174,75 @@ fun ContentScope.QuickSettingsContent(
+@@ -131,8 +180,75 @@ fun ContentScope.QuickSettingsContent(
      )
  }
  
@@ -431,7 +437,7 @@ index 0fc0146120c5..651ce3e604a6 100644
      brightness: @Composable () -> Unit,
      tiles: @Composable () -> Unit,
      media: @Composable () -> Unit,
-@@ -145,14 +255,17 @@ private fun QuickSettingsPanelLayout(
+@@ -145,14 +261,17 @@ private fun QuickSettingsPanelLayout(
              horizontalAlignment = Alignment.CenterHorizontally,
              modifier = modifier,
          ) {
@@ -452,7 +458,7 @@ index 0fc0146120c5..651ce3e604a6 100644
          }
      } else {
          Column(
-@@ -160,9 +273,47 @@ private fun QuickSettingsPanelLayout(
+@@ -160,9 +279,47 @@ private fun QuickSettingsPanelLayout(
              horizontalAlignment = Alignment.CenterHorizontally,
              modifier = modifier,
          ) {
@@ -1655,7 +1661,7 @@ index c68e02c5b59d..b9e94d5ad2e2 100644
              }
              .stateIn(scope, SharingStarted.WhileSubscribed(), repo.defaultColumns)
 diff --git a/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt b/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt
-index 2d6145d17d76..10afb8a50ee1 100644
+index 2d6145d17d76..4ae31e5abe0c 100644
 --- a/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt
 +++ b/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt
 @@ -18,6 +18,9 @@
@@ -1681,14 +1687,37 @@ index 2d6145d17d76..10afb8a50ee1 100644
  import androidx.compose.foundation.ExperimentalFoundationApi
  import androidx.compose.foundation.background
  import androidx.compose.foundation.clickable
-@@ -233,6 +241,29 @@ fun ContentScope.Tile(
+@@ -169,7 +177,8 @@ fun ContentScope.Tile(
+                 tile.state.collect { value = it.toIconProvider() }
+             }
+ 
+-        val colors = TileDefaults.getColorForState(uiState, iconOnly)
++        val effectiveIconOnly = iconOnly || LocalPrismHideLabel.current == 1
++        val colors = TileDefaults.getColorForState(uiState, effectiveIconOnly)
+         val hapticsViewModel: TileHapticsViewModel =
+             rememberViewModel(traceName = "TileHapticsViewModel") {
+                 tileHapticsViewModelFactory.create(tile)
+@@ -180,6 +189,13 @@ fun ContentScope.Tile(
+         val animatedColor by animateColorAsState(colors.background, label = "QSTileBackgroundColor")
+         val isDualTarget = uiState.handlesToggleClick
+         val interactionSource = remember { MutableInteractionSource() }
++        val bounceContainer = uiState.isToggleable && (effectiveIconOnly || !isDualTarget)
++        val animMode = Centre.clampStyle(LocalPrismTileAnim.current, 3)
++        val pressSource = when {
++            bounceContainer -> interactionSource
++            animMode != 0 -> remember { MutableInteractionSource() }
++            else -> null
++        }
+ 
+         val surfaceRevealModifier: Modifier
+         val contentRevealModifier: Modifier
+@@ -233,6 +249,28 @@ fun ContentScope.Tile(
                          )
                          .sysuiResTag("tile_expandable")
                          .fillMaxWidth()
 +                        .let { base ->
-+                            val animMode = LocalPrismTileAnim.current
-+                            if (animMode == 0) base else {
-+                                val pressed by interactionSource.collectIsPressedAsState()
++                            if (animMode == 0 || pressSource == null) base else {
++                                val pressed by pressSource.collectIsPressedAsState()
 +                                val targetScale = if (!pressed) 1f else when (animMode) {
 +                                    1 -> 0.92f // Bounce
 +                                    2 -> 0.86f // Squish
@@ -1711,17 +1740,50 @@ index 2d6145d17d76..10afb8a50ee1 100644
                          .bounceable(
                              currentBounceableInfo.bounceable,
                              currentBounceableInfo.previousTile,
-@@ -266,7 +297,8 @@ fun ContentScope.Tile(
+@@ -244,7 +282,7 @@ fun ContentScope.Tile(
+             ) { expandable ->
+                 // Use main click on long press for small, available dual target tiles.
+                 // Open settings otherwise.
+-                val useLongClickToSettings = !(iconOnly && isDualTarget && isClickable)
++                val useLongClickToSettings = !(effectiveIconOnly && isDualTarget && isClickable)
+                 val longClick: (() -> Unit)? =
+                     {
+                             hapticsViewModel.setTileInteractionState(
+@@ -266,13 +304,12 @@ fun ContentScope.Tile(
  
                  // Bounce the tile's container if it is toggleable and is not a large
                  // dual target tile. These don't toggle on main click.
 -                val bounceContainer = uiState.isToggleable && (iconOnly || !isDualTarget)
-+                val effectiveIconOnly = iconOnly || LocalPrismHideLabel.current == 1
-+        val bounceContainer = uiState.isToggleable && (effectiveIconOnly || !isDualTarget)
                  TileContainer(
-                     interactionSource = interactionSource.takeIf { bounceContainer },
+-                    interactionSource = interactionSource.takeIf { bounceContainer },
++                    interactionSource = pressSource,
                      onClick = onClick@{
-@@ -309,7 +341,7 @@ fun ContentScope.Tile(
+                             if (!isClickable) return@onClick
+ 
+-                            if (iconOnly && isDualTarget) {
++                            if (effectiveIconOnly && isDualTarget) {
+                                 tile.toggleClick()
+                             } else {
+                                 val hasDetails =
+@@ -294,22 +331,22 @@ fun ContentScope.Tile(
+                                 // Bounce the content of the tile if we're not animating the
+                                 // container.
+                                 if (!bounceContainer) {
+-                                    currentBounceableInfo.bounceable.animateContentBounce(iconOnly)
++                                    currentBounceableInfo.bounceable.animateContentBounce(effectiveIconOnly)
+                                 }
+                             }
+-                            if (uiState.isToggleable && iconOnly) {
++                            if (uiState.isToggleable && effectiveIconOnly) {
+                                 // And show footer text feedback for icons
+                                 requestToggleTextFeedback(tile.spec)
+                             }
+                         },
+                     onLongClick = longClick,
+                     accessibilityUiState = uiState.accessibilityUiState,
+-                    iconOnly = iconOnly,
++                    iconOnly = effectiveIconOnly,
+                     isDualTarget = isDualTarget,
                      modifier = contentRevealModifier,
                  ) {
                      val iconProvider: Context.() -> Icon = { getTileIcon(icon = icon) }
@@ -1730,7 +1792,7 @@ index 2d6145d17d76..10afb8a50ee1 100644
                          SmallTileContent(
                              iconProvider = iconProvider,
                              color = colors.icon,
-@@ -540,7 +572,7 @@ private object TileDefaults {
+@@ -540,7 +577,7 @@ private object TileDefaults {
      @ReadOnlyComposable
      fun activeDualTargetTileColors(): TileColors =
          TileColors(
@@ -1739,7 +1801,7 @@ index 2d6145d17d76..10afb8a50ee1 100644
              iconBackground = MaterialTheme.colorScheme.primary,
              label = MaterialTheme.colorScheme.onSurface,
              secondaryLabel = MaterialTheme.colorScheme.onSurface,
-@@ -551,8 +583,8 @@ private object TileDefaults {
+@@ -551,8 +588,8 @@ private object TileDefaults {
      @ReadOnlyComposable
      fun inactiveDualTargetTileColors(): TileColors =
          TileColors(
@@ -1750,7 +1812,7 @@ index 2d6145d17d76..10afb8a50ee1 100644
              label = MaterialTheme.colorScheme.onSurface,
              secondaryLabel = MaterialTheme.colorScheme.onSurface,
              icon = MaterialTheme.colorScheme.onSurface,
-@@ -562,7 +594,7 @@ private object TileDefaults {
+@@ -562,7 +599,7 @@ private object TileDefaults {
      @ReadOnlyComposable
      fun inactiveTileColors(): TileColors =
          TileColors(
@@ -1759,7 +1821,7 @@ index 2d6145d17d76..10afb8a50ee1 100644
              iconBackground = Color.Transparent,
              label = MaterialTheme.colorScheme.onSurface,
              secondaryLabel = MaterialTheme.colorScheme.onSurface,
-@@ -618,6 +650,8 @@ private object TileDefaults {
+@@ -618,6 +655,8 @@ private object TileDefaults {
  
      @Composable
      fun tileRadius(uiState: TileUiState): Dp {
@@ -1768,7 +1830,7 @@ index 2d6145d17d76..10afb8a50ee1 100644
          return when (uiState.visualState) {
              STATE_ACTIVE -> ActiveTileCornerRadius
              STATE_INACTIVE -> InactiveTileCornerRadius
-@@ -635,6 +669,13 @@ private object TileDefaults {
+@@ -635,6 +674,13 @@ private object TileDefaults {
  
      @Composable
      fun animateTileShapeAsState(uiState: TileUiState): State<RoundedCornerShape> {
@@ -1782,7 +1844,7 @@ index 2d6145d17d76..10afb8a50ee1 100644
          return animateShapeAsState(targetValue = tileRadius(uiState), label = "QSTileCornerRadius")
      }
  
-@@ -664,3 +705,7 @@ private fun resources(): Resources {
+@@ -664,3 +710,7 @@ private fun resources(): Resources {
      LocalConfiguration.current
      return LocalResources.current
  }

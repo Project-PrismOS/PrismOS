@@ -96,8 +96,7 @@ public final class PrismSettingsBanner extends LinearLayout {
         title.setPadding(0, dp(2), 0, dp(3));
         texts.addView(title);
 
-        TextView desc = text(c, "Liquid Glass, Control Centre,
-Status bar & more", 12, subInk, false);
+        TextView desc = text(c, "Liquid Glass, Control Centre,\nStatus bar & more", 12, subInk, false);
         desc.setLineSpacing(0f, 1.15f);
         texts.addView(desc);
 
