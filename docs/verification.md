@@ -1,6 +1,8 @@
 # Source and test records
 
-Prism's patches adapt LineageOS files directly. The manifest pins the five inputs below. Git history and licence headers in the original projects remain in place. No other ROM's implementation is bundled.
+The manifest pins the five LineageOS inputs below and [crDroid GameSpace](https://github.com/crdroidandroid/android_packages_apps_GameSpace/tree/c027b60e38dccf926f3a89cb8f0d26748c4504b0). Git history and licence headers remain in the original projects.
+
+`patches/gamespace.patch` connects GameSpace’s existing persistent process to foreground task events and the per-user library. The app uses platform task permissions for its in-game overlay. Controls that depend on unavailable services are hidden, including gesture lock, three-finger suppression, pulse bass, Smart Pixels and crDroid screen recording. To omit the app, remove its product entry and prepare step together with its manifest project after undoing the patches.
 
 | LineageOS project · lineage-24.0 | Integration | Revert |
 |---|---|---|
@@ -26,7 +28,7 @@ For every port, record the feature, original author, licence, public commit URL,
 ## Checks completed
 
 * Android Repo initialized the project manifest and selectively synced the Prism project. Termux needed a local scratch path for Repo's temporary socket directory. No Android project tree was synced in full.
-* LineageOS source files used in the patch checks matched the pinned Git blobs. All four patches applied, were recognized on a repeat run and reversed on those files.
+* LineageOS source files used in the patch checks matched the pinned Git blobs. All five patches applied, were recognized on a repeat run and reversed in isolated checkouts. GameSpace resources compiled with AAPT2. Host-side Java tests exercised discovery, exclusions, saved modes and user filtering. The full app and its live overlay still need an Android build and device tests.
 * AAPT2 linked Studio and widget stack resources. Java checks used Android 17 public and system stubs. This does not exercise Android 17 Soong, Quickstep compilation, signed permissions or the runtime shader.
 * The host renderer produced a stored ZIP with 239 PNGs at 60 fps. The last entrance frame and both endpoints of the light sweep matched byte for byte.
 

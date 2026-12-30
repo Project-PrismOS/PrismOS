@@ -7,6 +7,8 @@ check = runpy.run_path("tools/device-check")["check"]
 studio = "org.prismos.studio"
 resolve = "cmd package resolve-activity --brief --user 10"
 data = {
+    f"{resolve} -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p com.crdroid.gamespace":
+        "com.crdroid.gamespace/.settings.SettingsActivity",
     "getprop ro.build.version.sdk": "37",
     "getprop sys.boot_completed": "1",
     "getenforce": "Enforcing",

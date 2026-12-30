@@ -104,8 +104,8 @@ overview = ET.parse(root / "studio/res/values/overview.xml")
 for key, array, size in [("PANEL_STYLE", "panel_styles", 5), ("SLIDER_STYLE", "slider_styles", 4),
                          ("VOLUME_STYLE", "volume_styles", 5)]:
     setting = "Centre." + key
-    items = overview.find(f"string-array[@name='{array}']")
-    require(items is not None and len(items) == size and setting in centre_ui and setting in systemui,
+    style_items = overview.find(f"string-array[@name='{array}']")
+    require(style_items is not None and len(style_items) == size and setting in centre_ui and setting in systemui,
             "Missing style or disconnected UI for " + key)
 require("singleOrNull { it.packageName == owner }" in systemui
         and "SecureFlagPolicy.SecureOn" in systemui and "isKeyguardLocked" in systemui
@@ -118,8 +118,19 @@ routes = (root / "patches/settings.patch").read_text()
 indexed = set(re.findall(r'addPrismResult\(context, rawList, "([A-Z]+)"', routes))
 handled = set(re.findall(r'case "org.prismos.studio.SHOW_([A-Z]+)"', studio))
 require(indexed == handled and len(indexed) == 10 and "APPS" in indexed, "Settings search destinations disagree")
+game = next((n for n in items if n.get("path") == "packages/apps/GameSpace"), {})
+game_patch = (root / "patches/gamespace.patch").read_text()
+require(game.get("name") == "crdroidandroid/android_packages_apps_GameSpace"
+        and game.get("revision") == "c027b60e38dccf926f3a89cb8f0d26748c4504b0"
+        and game.get("upstream") == "refs/heads/17.0"
+        and "PRODUCT_PACKAGES += GameSpace" in (root / "product.mk").read_text()
+        and '("packages/apps/GameSpace", "gamespace")' in (root / "tools/prepare").read_text(),
+        "Check GameSpace revision, product and preparation")
 require("SHOW_GAMES" not in studio and "prism_find_games" not in routes
-        and "TaskFpsCallback" not in systemui, "Keep gaming on LineageOS")
+        and "TaskFpsCallback" not in systemui, "Keep GameSpace standalone")
+require(all(item in game_patch for item in ("GameMonitor(this).start()", "ApplicationInfo.CATEGORY_GAME",
+        "gamespace_denied_list", "SessionService.ACTION_START", "context.stopService(intent)",
+        "isKeyguardLocked()", "task.userId", "java/**/*.java")), "Check GameSpace detection and sessions")
 manifest = ET.parse(root / "studio/AndroidManifest.xml")
 android = "{http://schemas.android.com/apk/res/android}"
 activities = {tag.get(android + "name"): tag for tag in manifest.iter("activity")}
@@ -152,6 +163,10 @@ for p in (root / "patches").glob("*.patch"):
                 "src/com/android/settings/applications/ClonedAppsPreferenceController.java"):
             continue
         if p.name == "launcher.patch" and path == "AndroidManifest-common.xml":
+            continue
+        if p.name == "gamespace.patch":
+            require(path.startswith("app/src/main/") and ".." not in Path(path).parts,
+                    "Unexpected GameSpace target " + path)
             continue
         if p.name == "welcome.patch":
             require(path in ("app/Android.bp", "app/src/main/java/org/lineageos/setupwizard/WelcomeActivity.kt"), "Unexpected wizard patch")

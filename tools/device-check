@@ -32,6 +32,9 @@ def check(shell, wait, interval):
     pkg = shell(f"dumpsys package {STUDIO}")
     record("Studio WRITE_SECURE_SETTINGS", "android.permission.WRITE_SECURE_SETTINGS: granted=true" in pkg)
     resolve = f"cmd package resolve-activity --brief --user {user}"
+    games = "com.crdroid.gamespace"
+    record("Game Space launcher", shell(f"{resolve} -a android.intent.action.MAIN "
+           f"-c android.intent.category.LAUNCHER -p {games}").startswith(games + "/"))
     for activity in ("StudioActivity", "CreditsActivity", "EdgeGesture", "AppVolumeActivity"):
         result = shell(f"{resolve} -n {STUDIO}/.{activity}")
         record(activity, any(line in (f"{STUDIO}/.{activity}", f"{STUDIO}/{STUDIO}.{activity}")

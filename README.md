@@ -48,8 +48,10 @@ python3 vendor/prism/tools/prepare
 python3 vendor/prism/tools/check
 ```
 
-Preparation checks all four patch sets before modifying any project. It renders the boot animation locally and applies the SetupWizard, SystemUI, Settings and Quickstep changes to the working tree. It does not create commits or launch a build. The Studio package is selected when the Settings integration is present. For a lightweight manifest test, sync only `vendor/prism` and run `tools/check` from that directory. Skip preparation until frameworks/base, SetupWizard, Settings, Launcher3 and vendor/lineage are available.
+Preparation checks all five patch sets before modifying any project. It renders the boot animation locally and applies the SetupWizard, SystemUI, GameSpace, Settings and Quickstep changes to the working tree. It does not create commits or launch a build. The Studio package is selected when the Settings integration is present. For a lightweight manifest test, sync only `vendor/prism` and run `tools/check` from that directory. Skip preparation until frameworks/base, SetupWizard, Settings, GameSpace, Launcher3 and vendor/lineage are available.
 
-Before a later sync, save your edits and run `python3 vendor/prism/tools/prepare --undo`. This reverses the four source patches. Run preparation again after syncing. The generated ZIP is ignored by Git. Move it out of `vendor/prism/artwork/` to restore the upstream animation.
+Open **Game Space** from the app drawer. Games are detected from their Android category, and **Add game** accepts manual selections. Inside a registered game, tap the edge handle and then the dashboard icon. The panel has its own quick controls. The regular Quick Settings shade stays separate.
+
+Before a later sync, save your edits and run `python3 vendor/prism/tools/prepare --undo`. This reverses the five source patches. Run preparation again after syncing. The generated ZIP is ignored by Git. Move it out of `vendor/prism/artwork/` to restore the upstream animation.
 
 [Upstream inputs](docs/upstream.md) · [Source and test records](docs/verification.md)

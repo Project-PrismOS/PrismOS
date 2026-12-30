@@ -33,6 +33,7 @@
     <string-array name="projects" translatable="false">
         <item>Android Open Source Project</item>
         <item>LineageOS</item>
+        <item>GameSpace · crDroid, AxionOS and chaldeaprjkt</item>
     </string-array>
     <string name="founder" translatable="false"></string>
     <string name="founder_role">Founder</string>

@@ -14,6 +14,9 @@
   <extend-project name="LineageOS/android_vendor_lineage"
                   revision="39b0e18717003d60942340aa9de88c89c1103424" upstream="refs/heads/lineage-24.0" />
 
+  <project name="crdroidandroid/android_packages_apps_GameSpace" path="packages/apps/GameSpace"
+           remote="github" revision="c027b60e38dccf926f3a89cb8f0d26748c4504b0" upstream="refs/heads/17.0" />
+
   <remote name="prism" fetch="https://github.com/Project-PrismOS" />
   <project name="PrismOS" path="vendor/prism" remote="prism" revision="refs/heads/prism-17">
     <linkfile src="product.mk" dest="vendor/extra/product.mk" />

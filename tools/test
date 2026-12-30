@@ -11,6 +11,14 @@ javac -d "$tmp" glass/src/org/prismos/glass/{GlassPolicy,ChargeReading,NowBarPol
 java -ea -cp "$tmp" GlassPolicyTest
 echo 'Glass policy passed'
 java -ea -cp "$tmp" ControlsTest
+(
+    root=$PWD
+    cd "$tmp"
+    library=app/src/main/java/com/crdroid/gamespace/GameLibrary.java
+    git apply --include="$library" "$root/patches/gamespace.patch"
+    javac -d . "$library" "$root/tests/GameLibraryTest.java"
+    java -ea com.crdroid.gamespace.GameLibraryTest
+)
 if [ "$#" -gt 0 ]; then
     api=$(realpath "$1")
     root=$PWD

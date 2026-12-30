@@ -10,6 +10,7 @@ CHANGES = (
     ("packages/apps/SetupWizard", "welcome"),
     ("frameworks/base", "systemui"),
     ("packages/apps/Launcher3", "launcher"),
+    ("packages/apps/GameSpace", "gamespace"),
     ("packages/apps/Settings", "settings"),
 )
 

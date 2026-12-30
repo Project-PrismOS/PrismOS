@@ -1,0 +1,980 @@
+diff --git a/app/src/main/Android.bp b/app/src/main/Android.bp
+index 8efe3772ba9a66d2ba51a3b7bb004bfbfcfc1ffa..115e3f21c29a3c9a66209caeed824d10e987a0a9 100644
+--- a/app/src/main/Android.bp
++++ b/app/src/main/Android.bp
+@@ -11,6 +11,7 @@ android_app {
+     ],
+     srcs: [
+         "kotlin/**/*.kt",
++        "java/**/*.java",
+     ],
+     static_libs: [
+         "androidx.core_core-ktx",
+@@ -23,7 +24,6 @@ android_app {
+         "gson",
+         "hilt_android",
+         "org.lineageos.platform.internal",
+-        "com.crdroid.apps.resources",
+         "androidx.activity_activity-compose",
+         "androidx.compose.animation_animation",
+         "androidx.compose.animation_animation-core",
+@@ -34,7 +34,6 @@ android_app {
+         "kotlinx-coroutines-core",
+         "androidx.lifecycle_lifecycle-runtime-ktx",
+         "PlatformComposeSceneTransitionLayout",
+-        "commonutils",
+         "vendor.lineage.powershare-V1-java",
+     ],
+ 
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index a4553546fa8f69091f86a54b2d6360069b3105b8..5a98b2ceb1a1eda2c1c55dba64269456ccf69c25 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -19,14 +19,13 @@
+     package="com.crdroid.gamespace"
+     android:sharedUserId="android.uid.system">
+ 
+-    <uses-permission android:name="android.permission.GET_TASKS" />
++    <uses-permission android:name="android.permission.REAL_GET_TASKS" />
++    <uses-permission android:name="android.permission.MANAGE_ACTIVITY_TASKS" />
+     <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS" />
+     <uses-permission android:name="android.permission.MANAGE_GAME_MODE" />
+     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+     <uses-permission android:name="android.permission.READ_DEVICE_CONFIG" />
+     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+-    <uses-permission android:name="com.android.systemui.permission.SCREEN_RECORDING" />
+-    <uses-permission android:name="com.android.systemui.permission.SELF" />
+     <uses-permission android:name="android.permission.WAKE_LOCK" />
+     <uses-permission android:name="android.permission.ACCESS_FPS_COUNTER" />
+     <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
+@@ -85,10 +84,6 @@
+             android:exported="false"
+             android:configChanges="orientation|screenSize" />
+ 
+-        <service
+-            android:name=".gamebar.ThreeFingerStateService"
+-            android:exported="false" />
+-
+         <service
+             android:name=".gamebar.InGameCallRouteService"
+             android:permission="android.permission.BIND_INCALL_SERVICE"
+diff --git a/app/src/main/java/com/crdroid/gamespace/GameLibrary.java b/app/src/main/java/com/crdroid/gamespace/GameLibrary.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..76464f7afd3337b9479269252e387c5080191ee5
+--- /dev/null
++++ b/app/src/main/java/com/crdroid/gamespace/GameLibrary.java
+@@ -0,0 +1,49 @@
++// SPDX-License-Identifier: Apache-2.0
++package com.crdroid.gamespace;
++
++import java.util.Arrays;
++import java.util.HashSet;
++import java.util.LinkedHashMap;
++import java.util.Map;
++import java.util.Set;
++
++/** Preserve GameSpace's package=mode order and explicit removals during discovery. */
++final class GameLibrary {
++    private final Map<String, String> entries = new LinkedHashMap<>();
++
++    GameLibrary(String saved) {
++        if (saved == null) return;
++        for (String row : saved.split(";")) {
++            int index = row.indexOf('=');
++            String name = index < 0 ? row : row.substring(0, index);
++            if (!name.isEmpty()) entries.put(name, row);
++        }
++    }
++
++    boolean discover(Iterable<String> games, String excluded) {
++        Set<String> denied = new HashSet<>();
++        if (excluded != null) denied.addAll(Arrays.asList(excluded.split(";")));
++        int count = entries.size();
++        for (String name : games) {
++            if (!denied.contains(name)) entries.putIfAbsent(name, name + "=1");
++        }
++        return entries.size() != count;
++    }
++
++    boolean remove(String name) {
++        return entries.remove(name) != null;
++    }
++
++    String encode() {
++        return String.join(";", entries.values());
++    }
++
++    String selected(String topPackage, boolean visible, int taskUser, int currentUser) {
++        return visible && taskUser == currentUser && entries.containsKey(topPackage)
++                ? topPackage : null;
++    }
++
++    boolean isEmpty() {
++        return entries.isEmpty();
++    }
++}
+diff --git a/app/src/main/java/com/crdroid/gamespace/GameMonitor.java b/app/src/main/java/com/crdroid/gamespace/GameMonitor.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..56e30dfc232fff983f1675ad2a2ac28af8ee9e6a
+--- /dev/null
++++ b/app/src/main/java/com/crdroid/gamespace/GameMonitor.java
+@@ -0,0 +1,192 @@
++// SPDX-License-Identifier: Apache-2.0
++package com.crdroid.gamespace;
++
++import android.app.ActivityManager;
++import android.app.ActivityTaskManager;
++import android.app.KeyguardManager;
++import android.app.TaskStackListener;
++import android.content.BroadcastReceiver;
++import android.content.ContentResolver;
++import android.content.Context;
++import android.content.Intent;
++import android.content.IntentFilter;
++import android.content.pm.ApplicationInfo;
++import android.content.pm.ResolveInfo;
++import android.database.ContentObserver;
++import android.net.Uri;
++import android.os.Handler;
++import android.os.HandlerThread;
++import android.os.PowerManager;
++import android.os.UserHandle;
++import android.os.UserManager;
++import android.provider.Settings;
++import android.util.Log;
++import android.view.Display;
++
++import com.crdroid.gamespace.gamebar.SessionService;
++
++import java.util.ArrayList;
++import java.util.List;
++import java.util.Objects;
++
++/** Runs in GameSpace's existing persistent app process. No polling or exported entry point. */
++final class GameMonitor {
++    private static final String TAG = "GameMonitor";
++    private static final String LIST = "gamespace_game_list";
++    private static final String AUTO = "gamespace_auto_game_detect";
++    private static final String DENIED = "gamespace_denied_list";
++    private final Context context;
++    private final ContentResolver resolver;
++    private final Handler handler;
++    private final int user = UserHandle.myUserId();
++    private final ActivityTaskManager tasks = ActivityTaskManager.getInstance();
++    private GameLibrary games = new GameLibrary(null);
++    private boolean listening;
++    private String active;
++
++    GameMonitor(Context context) {
++        this.context = context;
++        resolver = context.getContentResolver();
++        HandlerThread thread = new HandlerThread(TAG, android.os.Process.THREAD_PRIORITY_BACKGROUND);
++        thread.start();
++        handler = new Handler(thread.getLooper());
++    }
++
++    void start() {
++        IntentFilter events = new IntentFilter();
++        events.addAction(Intent.ACTION_SCREEN_ON);
++        events.addAction(Intent.ACTION_SCREEN_OFF);
++        events.addAction(Intent.ACTION_USER_PRESENT);
++        events.addAction(Intent.ACTION_USER_UNLOCKED);
++        events.addAction(Intent.ACTION_USER_BACKGROUND);
++        events.addAction(Intent.ACTION_USER_FOREGROUND);
++        context.registerReceiver(receiver, events, null, handler, Context.RECEIVER_NOT_EXPORTED);
++        IntentFilter packages = new IntentFilter();
++        packages.addAction(Intent.ACTION_PACKAGE_ADDED);
++        packages.addAction(Intent.ACTION_PACKAGE_REMOVED);
++        packages.addDataScheme("package");
++        context.registerReceiver(receiver, packages, null, handler, Context.RECEIVER_NOT_EXPORTED);
++        ContentObserver observer = new ContentObserver(handler) {
++            @Override public void onChange(boolean selfChange, Uri uri) {
++                reload(Settings.System.getUriFor(AUTO).equals(uri), null);
++            }
++        };
++        resolver.registerContentObserver(Settings.System.getUriFor(LIST), false, observer);
++        resolver.registerContentObserver(Settings.System.getUriFor(AUTO), false, observer);
++        handler.post(() -> reload(true, null));
++    }
++
++    private final BroadcastReceiver receiver = new BroadcastReceiver() {
++        @Override public void onReceive(Context unused, Intent event) {
++            String action = event.getAction();
++            if (Intent.ACTION_USER_BACKGROUND.equals(action)) {
++                switchTo(null);
++                setListening(false);
++            } else if (Intent.ACTION_SCREEN_OFF.equals(action)) {
++                switchTo(null);
++            } else if (Intent.ACTION_PACKAGE_REMOVED.equals(action)) {
++                if (!event.getBooleanExtra(Intent.EXTRA_REPLACING, false) && event.getData() != null) {
++                    reload(false, event.getData().getSchemeSpecificPart());
++                }
++            } else if (Intent.ACTION_PACKAGE_ADDED.equals(action)
++                    || Intent.ACTION_USER_UNLOCKED.equals(action)
++                    || Intent.ACTION_USER_FOREGROUND.equals(action)) {
++                reload(true, null);
++            } else {
++                schedule();
++            }
++        }
++    };
++
++    private final TaskStackListener listener = new TaskStackListener() {
++        @Override public void onTaskStackChanged() { schedule(); }
++        @Override public void onTaskFocusChanged(int taskId, boolean focused) { schedule(); }
++    };
++
++    private final Runnable update = this::refresh;
++
++    private void schedule() {
++        if (!handler.hasCallbacks(update)) handler.postDelayed(update, 100);
++    }
++
++    private String read(String key) {
++        return Settings.System.getStringForUser(resolver, key, user);
++    }
++
++    private void reload(boolean scan, String removed) {
++        try {
++            if (!context.getSystemService(UserManager.class).isUserUnlocked()) return;
++            List<String> found = new ArrayList<>();
++            if (scan && Settings.System.getIntForUser(resolver, AUTO, 1, user) == 1) {
++                Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
++                for (ResolveInfo entry : context.getPackageManager().queryIntentActivities(launcher, 0)) {
++                    if (entry.activityInfo == null) continue;
++                    ApplicationInfo app = entry.activityInfo.applicationInfo;
++                    if (app.category == ApplicationInfo.CATEGORY_GAME) found.add(app.packageName);
++                }
++            }
++            games = new GameLibrary(read(LIST));
++            boolean changed = removed != null && games.remove(removed);
++            if (!found.isEmpty()) changed |= games.discover(found, read(DENIED));
++            if (changed && !Settings.System.putStringForUser(resolver, LIST, games.encode(), user)) {
++                games = new GameLibrary(read(LIST));
++            }
++            boolean needed = !games.isEmpty() && user == ActivityManager.getCurrentUser();
++            setListening(needed);
++            refresh();
++        } catch (RuntimeException e) {
++            Log.w(TAG, "Unable to refresh game library", e);
++            switchTo(null);
++        }
++    }
++
++    private void setListening(boolean needed) {
++        if (needed == listening) return;
++        try {
++            if (needed) tasks.registerTaskStackListener(listener);
++            else tasks.unregisterTaskStackListener(listener);
++            listening = needed;
++        } catch (RuntimeException e) {
++            Log.w(TAG, "Task listener unavailable", e);
++        }
++    }
++
++    private void refresh() {
++        String selected = null;
++        try {
++            if (listening && user == ActivityManager.getCurrentUser()
++                    && context.getSystemService(PowerManager.class).isInteractive()
++                    && !context.getSystemService(KeyguardManager.class).isKeyguardLocked()) {
++                List<ActivityManager.RunningTaskInfo> top =
++                        tasks.getTasks(1, false, false, Display.DEFAULT_DISPLAY);
++                if (!top.isEmpty()) {
++                    ActivityManager.RunningTaskInfo task = top.get(0);
++                    if (task.topActivity != null) {
++                        selected = games.selected(task.topActivity.getPackageName(),
++                                task.isVisible && task.isFocused, task.userId, user);
++                    }
++                }
++            }
++        } catch (RuntimeException e) {
++            Log.w(TAG, "Unable to read foreground game", e);
++        }
++        switchTo(selected);
++    }
++
++    private void switchTo(String game) {
++        if (Objects.equals(active, game)) return;
++        Intent intent = new Intent(context, SessionService.class);
++        try {
++            if (game == null) {
++                context.stopService(intent);
++            } else {
++                intent.setAction(SessionService.ACTION_START);
++                intent.putExtra(SessionService.EXTRA_PACKAGE_NAME, game);
++                if (context.startService(intent) == null) return;
++            }
++            active = game;
++        } catch (RuntimeException e) {
++            Log.w(TAG, "Unable to change game session", e);
++        }
++    }
++}
+diff --git a/app/src/main/kotlin/com/android/crdroid/utils/IconTinterUtils.kt b/app/src/main/kotlin/com/android/crdroid/utils/IconTinterUtils.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..19a2956b2f38bab75b677395714fe9211c081985
+--- /dev/null
++++ b/app/src/main/kotlin/com/android/crdroid/utils/IconTinterUtils.kt
+@@ -0,0 +1,35 @@
++/*
++ * Copyright (C) 2026 crDroid Android Project
++ * Copyright (C) 2026 PrismOS
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++package com.android.crdroid.utils
++
++import android.content.Context
++import android.graphics.drawable.Drawable
++import android.util.TypedValue
++import androidx.core.graphics.drawable.DrawableCompat
++
++object IconTinterUtils {
++    @JvmStatic
++    fun tintDrawable(drawable: Drawable?, key: String?, context: Context): Drawable? {
++        if (drawable == null) return null
++        val wrapped = DrawableCompat.wrap(drawable.mutate())
++        val tv = TypedValue()
++        if (context.theme.resolveAttribute(android.R.attr.colorAccent, tv, true)) {
++            DrawableCompat.setTint(wrapped, tv.data)
++        }
++        return wrapped
++    }
++}
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/GameSpace.kt b/app/src/main/kotlin/com/crdroid/gamespace/GameSpace.kt
+index 582146455c8321da6dda14efd4803759aefd3788..e1368e48fffac8a8ea05b589281de3c2d6587a0f 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/GameSpace.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/GameSpace.kt
+@@ -30,5 +30,6 @@ class GameSpace : Hilt_GameSpace() {
+         super.onCreate()
+         // Restore settings left behind if the process died mid-session.
+         session.unregister()
++        GameMonitor(this).start()
+     }
+ }
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/data/GameSession.kt b/app/src/main/kotlin/com/crdroid/gamespace/data/GameSession.kt
+index 79be563b29160deeb2b6e409b0a59d568fb19bb2..c116c6b5e9d3b41798f30705795dbcdcf1a8421a 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/data/GameSession.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/data/GameSession.kt
+@@ -59,9 +59,7 @@ class GameSession @Inject constructor(
+         val saved = SessionState(packageName = sessionName)
+         if (appSettings.noAutoBrightness) {
+             saved.autoBrightness = systemSettings.autoBrightness
+-            saved.statusbarBrightness = systemSettings.statusbarBrightness
+             systemSettings.autoBrightness = false
+-            systemSettings.statusbarBrightness = false
+         }
+         if (appSettings.danmakuNotification) {
+             saved.headsup = systemSettings.headsup
+@@ -71,10 +69,6 @@ class GameSession @Inject constructor(
+             saved.ringerMode = audioManager.ringerModeInternal
+             audioManager.ringerModeInternal = appSettings.ringerMode
+         }
+-        if (appSettings.noPulseBassHaptics) {
+-            saved.pulseBassHaptics = systemSettings.pulseBassHaptics
+-            systemSettings.pulseBassHaptics = 0
+-        }
+         if (appSettings.noDoubleTapToSleep) {
+             saved.doubleTapToSleep = systemSettings.doubleTapToSleep
+             systemSettings.doubleTapToSleep = false
+@@ -104,10 +98,8 @@ class GameSession @Inject constructor(
+         systemSettings.stayAwake = false
+         val orig = state ?: return
+         orig.autoBrightness?.let { systemSettings.autoBrightness = it }
+-        orig.statusbarBrightness?.let { systemSettings.statusbarBrightness = it }
+         orig.headsup?.let { systemSettings.headsup = it }
+         orig.ringerMode?.let { audioManager.ringerModeInternal = it }
+-        orig.pulseBassHaptics?.let { systemSettings.pulseBassHaptics = it }
+         orig.doubleTapToSleep?.let { systemSettings.doubleTapToSleep = it }
+         orig.highTouchPollingRate?.let { systemSettings.highTouchPollingRate = it }
+         orig.fastChargeMode?.let { systemSettings.fastChargeMode = it }
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/data/SystemSettings.kt b/app/src/main/kotlin/com/crdroid/gamespace/data/SystemSettings.kt
+index 67460aa098e2ab13b2c66fff95464ce89abc99c5..a6a55cab9aa5b263a37e5862205c78143c32345c 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/data/SystemSettings.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/data/SystemSettings.kt
+@@ -54,7 +54,7 @@ class SystemSettings @Inject constructor(
+                 resolver,
+                 Settings.System.SCREEN_BRIGHTNESS_MODE,
+                 Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC,
+-                UserHandle.USER_CURRENT
++                UserHandle.myUserId()
+             ) ==
+                     Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
+         set(auto) {
+@@ -63,32 +63,19 @@ class SystemSettings @Inject constructor(
+                 Settings.System.SCREEN_BRIGHTNESS_MODE,
+                 if (auto) Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
+                 else Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
+-                UserHandle.USER_CURRENT
+-            )
+-        }
+-
+-    var statusbarBrightness
+-        get() =
+-            Settings.System.getIntForUser(
+-                resolver, Settings.System.STATUS_BAR_BRIGHTNESS_CONTROL, 0,
+-                UserHandle.USER_CURRENT
+-            ) == 1
+-        set(value) {
+-            Settings.System.putIntForUser(
+-                resolver, Settings.System.STATUS_BAR_BRIGHTNESS_CONTROL,
+-                if (value) 1 else 0, UserHandle.USER_CURRENT
++                UserHandle.myUserId()
+             )
+         }
+ 
+     var highTouchPollingRate
+         get() = LineageSettings.System.getIntForUser(
+             resolver, LineageSettings.System.HIGH_TOUCH_POLLING_RATE_ENABLE, 0,
+-            UserHandle.USER_CURRENT
++            UserHandle.myUserId()
+         ) == 1
+         set(value) {
+             LineageSettings.System.putIntForUser(
+                 resolver, LineageSettings.System.HIGH_TOUCH_POLLING_RATE_ENABLE,
+-                if (value) 1 else 0, UserHandle.USER_CURRENT
++                if (value) 1 else 0, UserHandle.myUserId()
+             )
+         }
+ 
+@@ -121,12 +108,12 @@ class SystemSettings @Inject constructor(
+         get() =
+             Settings.System.getIntForUser(
+                 resolver, "bypass_charge_enabled", 0,
+-                UserHandle.USER_CURRENT
++                UserHandle.myUserId()
+             ) == 1
+         set(value) {
+             Settings.System.putIntForUser(
+                 resolver, "bypass_charge_enabled",
+-                if (value) 1 else 0, UserHandle.USER_CURRENT
++                if (value) 1 else 0, UserHandle.myUserId()
+             )
+         }
+ 
+@@ -145,7 +132,7 @@ class SystemSettings @Inject constructor(
+         get() =
+             Settings.System.getStringForUser(
+                 resolver, "gamespace_game_list",
+-                UserHandle.USER_CURRENT
++                UserHandle.myUserId()
+             )
+                 ?.split(";")
+                 ?.toList()?.filter { it.isNotEmpty() }
+@@ -156,7 +143,7 @@ class SystemSettings @Inject constructor(
+                 "gamespace_game_list",
+                 if (games.isEmpty()) "" else
+                     games.joinToString(";") { it.toString() },
+-                UserHandle.USER_CURRENT
++                UserHandle.myUserId()
+             )
+             gameModeUtils.setupBatteryMode(games.isNotEmpty())
+         }
+@@ -165,12 +152,12 @@ class SystemSettings @Inject constructor(
+         get() =
+             Settings.System.getIntForUser(
+                 resolver, "gamespace_auto_game_detect", 1,
+-                UserHandle.USER_CURRENT
++                UserHandle.myUserId()
+             ) == 1
+         set(value) {
+             Settings.System.putIntForUser(
+                 resolver, "gamespace_auto_game_detect",
+-                if (value) 1 else 0, UserHandle.USER_CURRENT
++                if (value) 1 else 0, UserHandle.myUserId()
+             )
+         }
+ 
+@@ -178,25 +165,12 @@ class SystemSettings @Inject constructor(
+         get() =
+             LineageSettings.System.getIntForUser(
+                 resolver, LineageSettings.System.DOUBLE_TAP_SLEEP_GESTURE, 1,
+-                UserHandle.USER_CURRENT
++                UserHandle.myUserId()
+             ) == 1
+         set(value) {
+             LineageSettings.System.putIntForUser(
+                 resolver, LineageSettings.System.DOUBLE_TAP_SLEEP_GESTURE,
+-                value.toInt(), UserHandle.USER_CURRENT
+-            )
+-        }
+-
+-    var pulseBassHaptics
+-        get() =
+-            Settings.Secure.getIntForUser(
+-                resolver, Settings.Secure.PULSE_BASS_HAPTICS, 0,
+-                UserHandle.USER_CURRENT
+-            )
+-        set(value) {
+-            Settings.Secure.putIntForUser(
+-                resolver, Settings.Secure.PULSE_BASS_HAPTICS,
+-                value, UserHandle.USER_CURRENT
++                value.toInt(), UserHandle.myUserId()
+             )
+         }
+ 
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/data/UserGame.kt b/app/src/main/kotlin/com/crdroid/gamespace/data/UserGame.kt
+index 2ab502c5983dfdd34958f22297a0cfc329254c4c..5194912b1c760aef80e0216853960eeb1f1526ac 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/data/UserGame.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/data/UserGame.kt
+@@ -24,7 +24,7 @@ data class UserGame(val packageName: String, val mode: Int = GameManager.GAME_MO
+     companion object {
+         fun fromSettings(data: String) =
+             data.split("=").takeIf { it.size == 2 }
+-                ?.run { UserGame(first(), last().toInt()) }
++                ?.run { UserGame(first(), last().toIntOrNull() ?: GameManager.GAME_MODE_STANDARD) }
+                 ?: UserGame(data)
+     }
+ }
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GameBarView.kt b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GameBarView.kt
+index 6cd940c46719faa8dedf9bb67a45173a455a63bb..2c83f75e3284e1dcc6aefc60130b0cff17b7e980 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GameBarView.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GameBarView.kt
+@@ -87,13 +87,11 @@ private const val DRAG_THRESHOLD_DP = 12
+ fun GameBarView(
+     showFps: Boolean,
+     fpsText: String,
+-    isLocked: Boolean,
+     isIdle: Boolean,
+     idleAlpha: Float,
+     dockedOnLeft: Boolean,
+     mapperEnabled: Boolean,
+     onShowPanel: () -> Unit,
+-    onToggleLock: () -> Unit,
+     onMapControls: () -> Unit,
+     pillExpanded: Boolean,
+     barTopPx: Int,
+@@ -202,13 +200,11 @@ fun GameBarView(
+             }
+             scene(GameBarScenes.VerticalPill) {
+                 VerticalPill(
+-                    isLocked = isLocked,
+                     mapperEnabled = mapperEnabled,
+                     dockedOnLeft = dockedOnLeft,
+                     showFps = showFps,
+                     onToggleFps = onToggleFps,
+                     onShowPanel = onShowPanel,
+-                    onToggleLock = onToggleLock,
+                     onMapControls = onMapControls,
+                     modifier = Modifier.element(GameBarElements.VerticalPillContent),
+                 )
+@@ -316,13 +312,11 @@ private fun PillTab(
+ 
+ @Composable
+ private fun VerticalPill(
+-    isLocked: Boolean,
+     mapperEnabled: Boolean,
+     dockedOnLeft: Boolean,
+     showFps: Boolean,
+     onToggleFps: () -> Unit,
+     onShowPanel: () -> Unit,
+-    onToggleLock: () -> Unit,
+     onMapControls: () -> Unit,
+     modifier: Modifier = Modifier,
+ ) {
+@@ -351,13 +345,6 @@ private fun VerticalPill(
+             contentDescription = stringResource(R.string.settings_title),
+             onClick = onShowPanel,
+         )
+-        PillButton(
+-            icon = if (isLocked) R.drawable.ic_lock
+-            else R.drawable.ic_lock_open,
+-            contentDescription = stringResource(R.string.lock_gesture_title),
+-            checked = isLocked,
+-            onClick = onToggleLock,
+-        )
+         if (mapperEnabled) {
+             PillButton(
+                 icon = R.drawable.ic_sports_esports,
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GameSideBar.kt b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GameSideBar.kt
+index d588ae17971bbd5783ccb240aec8bbd15ffe6c7c..533d3056fd6245221820d9ea2c57be5c2b54847e 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GameSideBar.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GameSideBar.kt
+@@ -25,8 +25,6 @@ import android.graphics.PixelFormat
+ import android.graphics.Rect
+ import android.os.Handler
+ import android.os.Process
+-import android.os.UserHandle
+-import android.provider.Settings
+ import android.view.*
+ import androidx.activity.OnBackPressedDispatcher
+ import androidx.activity.OnBackPressedDispatcherOwner
+@@ -107,7 +105,6 @@ class GameSidebar(
+ 
+     private val showFpsState = mutableStateOf(false)
+     private val fpsTextState = mutableStateOf("")
+-    private val isLockedState = mutableStateOf(false)
+     private val isIdleState = mutableStateOf(true)
+     private val collapseRequestState = mutableIntStateOf(0)
+     private var pillExpanded = false
+@@ -141,17 +138,12 @@ class GameSidebar(
+                             GameBarView(
+                                 showFps = showFpsState.value,
+                                 fpsText = fpsTextState.value,
+-                                isLocked = isLockedState.value,
+                                 isIdle = isIdleState.value,
+                                 idleAlpha = (appSettings.iconIdleAlpha / 100f).coerceAtLeast(0.05f),
+                                 dockedOnLeft = dockedOnLeftState.value,
+                                 mapperEnabled = BuildFlags.MAPPER_ENABLED,
+                                 onShowPanel = { handler.post { showPanel() } },
+                                 onMapControls = { handler.post { enterMapperEdit() } },
+-                                onToggleLock = {
+-                                    setGestureLock(!isLockedState.value)
+-                                    scheduleIdle()
+-                                },
+                                 onToggleFps = {
+                                     showFpsState.value = !showFpsState.value
+                                     appSettings.showFps = showFpsState.value
+@@ -229,26 +221,14 @@ class GameSidebar(
+ 
+     fun onGameLeave() {
+         mapperController.onGameLeave()
+-        tileRepository.stopScreenRecord()
+         stopFpsTracking()
+         shouldClose = true
+         screenshotPending = false
+-        setGestureLock(false)
+         handler.removeCallbacksAndMessages(null)
+         forceRemovePanel()
+         runCatching { wm.removeViewImmediate(gameBarView) }
+     }
+ 
+-    fun setGestureLock(value: Boolean) {
+-        isLockedState.value = value
+-        Settings.Secure.putIntForUser(
+-            context.contentResolver,
+-            "ax_gaming_gesture_lock",
+-            if (value) 1 else 0,
+-            UserHandle.USER_CURRENT
+-        )
+-    }
+-
+     fun onConfigurationChanged(newConfig: Configuration) {
+         mapperController.onConfigurationChanged(newConfig)
+         updateScreenMetrics()
+@@ -525,7 +505,6 @@ class GameSidebar(
+         runCatching { wm.updateViewLayout(gameBarView, gameBarLayoutParam) }
+         showFpsState.value = appSettings.showFps
+         updateFpsTracking()
+-        setGestureLock(appSettings.lockGesture)
+         scheduleIdle()
+     }
+ 
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/SessionService.kt b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/SessionService.kt
+index 658068b5405d319714bb35fee792e22bb72a763a..13d1cbee3e271bb406fb8bd15be8c4ae9c5091bd 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/SessionService.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/SessionService.kt
+@@ -64,9 +64,6 @@ class SessionService : Hilt_SessionService() {
+ 
+     private var currentPackage: String? = null
+     private val preferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+-        if (key == AppSettings.KEY_3SCREENSHOT_DISABLE && currentPackage != null) {
+-            ThreeFingerStateService.notifyChanged(this)
+-        }
+         if (key == AppSettings.KEY_FPS_GRAPH_ENABLED && currentPackage != null) {
+             fpsInteractor.setGraphTracking(appSettings.fpsGraphEnabled)
+         }
+@@ -164,7 +161,6 @@ class SessionService : Hilt_SessionService() {
+         
+         Log.i(TAG, "Starting game session for $packageName")
+         currentPackage = packageName
+-        ThreeFingerStateService.update(this, packageName)
+         
+         session.register(packageName)
+         sessionSummary.start(packageName)
+@@ -198,7 +194,6 @@ class SessionService : Hilt_SessionService() {
+         restoreAutoDnd()
+ 
+         currentPackage = null
+-        ThreeFingerStateService.update(this, null)
+     }
+ 
+     private fun applyAutoDnd() {
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/SystemToggles.kt b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/SystemToggles.kt
+index 1907db5419af7fdfc86e500cbd8857b56a84c064..81422bb950d5d68589a388183de493010926b3af 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/SystemToggles.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/SystemToggles.kt
+@@ -83,8 +83,6 @@ object Feature {
+     const val VPN = "vpn"
+     const val CAST = "cast"
+     const val PROFILES = "profiles"
+-    const val SMART_PIXELS = "smart_pixels"
+-    const val SCREEN_RECORD = "screen_record"
+     const val SCREENSHOT = "screenshot"
+ }
+ 
+@@ -123,7 +121,6 @@ class SystemToggles(private val context: Context) {
+     private var torchOn = false
+     private var usbTethering = false
+     private var vpnActive = false
+-    private var recording = false
+     private var dataSubId = SubscriptionManager.INVALID_SUBSCRIPTION_ID
+     private var syncHandle: Any? = null
+ 
+@@ -151,7 +148,6 @@ class SystemToggles(private val context: Context) {
+             Feature.COLOR_CORRECTION -> secureBool(Settings.Secure.ACCESSIBILITY_DISPLAY_DALTONIZER_ENABLED)
+             Feature.REDUCE_BRIGHTNESS -> secureBool(SETTING_REDUCE_BRIGHT)
+             Feature.ONE_HANDED_MODE -> secureBool(SETTING_ONE_HANDED)
+-            Feature.SMART_PIXELS -> secureBool(SETTING_SMART_PIXELS)
+             Feature.HEADS_UP -> globalBool(Settings.Global.HEADS_UP_NOTIFICATIONS_ENABLED)
+             Feature.AUTO_SYNC -> ContentResolver.getMasterSyncAutomatically()
+             Feature.CAMERA_PRIVACY -> sensorBlocked(SensorPrivacyManager.Sensors.CAMERA)
+@@ -165,7 +161,6 @@ class SystemToggles(private val context: Context) {
+             Feature.PROFILES -> LineageSettings.System.getIntForUser(
+                 resolver, LineageSettings.System.SYSTEM_PROFILES_ENABLED, 1, UserHandle.USER_CURRENT
+             ) == 1
+-            Feature.SCREEN_RECORD -> recording
+             else -> false
+         }
+     }.getOrDefault(false)
+@@ -202,7 +197,6 @@ class SystemToggles(private val context: Context) {
+                     putSecure(Settings.Secure.ACCESSIBILITY_DISPLAY_DALTONIZER_ENABLED, !active)
+                 Feature.REDUCE_BRIGHTNESS -> putSecure(SETTING_REDUCE_BRIGHT, !active)
+                 Feature.ONE_HANDED_MODE -> putSecure(SETTING_ONE_HANDED, !active)
+-                Feature.SMART_PIXELS -> putSecure(SETTING_SMART_PIXELS, !active)
+                 Feature.HEADS_UP -> Settings.Global.putInt(
+                     resolver, Settings.Global.HEADS_UP_NOTIFICATIONS_ENABLED, if (active) 0 else 1
+                 )
+@@ -221,14 +215,12 @@ class SystemToggles(private val context: Context) {
+                     resolver, LineageSettings.System.SYSTEM_PROFILES_ENABLED,
+                     if (active) 0 else 1, UserHandle.USER_CURRENT
+                 )
+-                Feature.SCREEN_RECORD -> sendScreenRecord(ACTION_RECORD_TOGGLE)
+             }
+             Unit
+         }.onFailure { Log.w(TAG, "Toggle $feature failed", it) }
+         scheduleChange()
+     }
+ 
+-    fun stopScreenRecord() = sendScreenRecord(ACTION_RECORD_STOP)
+ 
+     fun takeScreenshot(onDone: () -> Unit) {
+         handler.postDelayed({
+@@ -246,11 +238,6 @@ class SystemToggles(private val context: Context) {
+         context.registerReceiver(receiver, receiverFilter, Context.RECEIVER_EXPORTED)
+         context.registerReceiver(null, IntentFilter(UsbManager.ACTION_USB_STATE))
+             ?.let { receiver.onReceive(context, it) }
+-        context.registerReceiver(
+-            recordReceiver, IntentFilter(ACTION_RECORD_STATE),
+-            SYSTEMUI_PERMISSION, handler, Context.RECEIVER_EXPORTED
+-        )
+-        sendScreenRecord(ACTION_RECORD_QUERY)
+         syncHandle = ContentResolver.addStatusChangeListener(
+             ContentResolver.SYNC_OBSERVER_TYPE_SETTINGS
+         ) { scheduleChange() }
+@@ -285,7 +272,6 @@ class SystemToggles(private val context: Context) {
+         handler.removeCallbacks(notifyChange)
+         runCatching { resolver.unregisterContentObserver(settingsObserver) }
+         runCatching { context.unregisterReceiver(receiver) }
+-        runCatching { context.unregisterReceiver(recordReceiver) }
+         syncHandle?.let { ContentResolver.removeStatusChangeListener(it) }
+         syncHandle = null
+         runCatching { camera.unregisterTorchCallback(torchCallback) }
+@@ -374,10 +360,6 @@ class SystemToggles(private val context: Context) {
+         }
+     }
+ 
+-    private fun sendScreenRecord(action: String) {
+-        context.sendBroadcast(Intent(action).setPackage(SYSTEMUI_PACKAGE))
+-    }
+-
+     private val settingsUris = listOf(
+         Settings.System.getUriFor(Settings.System.ACCELEROMETER_ROTATION),
+         Settings.Global.getUriFor(Settings.Global.ZEN_MODE),
+@@ -388,7 +370,6 @@ class SystemToggles(private val context: Context) {
+         Settings.Secure.getUriFor(Settings.Secure.ACCESSIBILITY_DISPLAY_DALTONIZER_ENABLED),
+         Settings.Secure.getUriFor(SETTING_REDUCE_BRIGHT),
+         Settings.Secure.getUriFor(SETTING_ONE_HANDED),
+-        Settings.Secure.getUriFor(SETTING_SMART_PIXELS),
+         LineageSettings.System.getUriFor(LineageSettings.System.SYSTEM_PROFILES_ENABLED),
+     )
+ 
+@@ -424,13 +405,6 @@ class SystemToggles(private val context: Context) {
+         }
+     }
+ 
+-    private val recordReceiver = object : BroadcastReceiver() {
+-        override fun onReceive(context: Context, intent: Intent) {
+-            recording = intent.getBooleanExtra(EXTRA_RECORDING, false)
+-            scheduleChange()
+-        }
+-    }
+-
+     private val torchCallback = object : CameraManager.TorchCallback() {
+         override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
+             if (cameraId != torchCameraId) return
+@@ -488,15 +462,8 @@ class SystemToggles(private val context: Context) {
+     private companion object {
+         const val TAG = "GameSpaceToggles"
+         const val SYSTEMUI_PACKAGE = "com.android.systemui"
+-        const val SYSTEMUI_PERMISSION = "com.android.systemui.permission.SELF"
+-        const val ACTION_RECORD_TOGGLE = "com.android.systemui.screenrecord.action.TOGGLE"
+-        const val ACTION_RECORD_STOP = "com.android.systemui.screenrecord.action.STOP"
+-        const val ACTION_RECORD_QUERY = "com.android.systemui.screenrecord.action.QUERY"
+-        const val ACTION_RECORD_STATE = "com.android.systemui.screenrecord.action.STATE"
+-        const val EXTRA_RECORDING = "recording"
+         const val SETTING_REDUCE_BRIGHT = "reduce_bright_colors_activated"
+         const val SETTING_ONE_HANDED = "one_handed_mode_enabled"
+-        const val SETTING_SMART_PIXELS = "smart_pixel_filter_enabled"
+         const val SCREENSHOT_DELAY_MS = 250L
+         const val CHANGE_DELAY_MS = 150L
+     }
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/TileRepository.kt b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/TileRepository.kt
+index b01f1e22bed8dc7353d4d7bd5d2ddac451bf57f3..faeed57244f0075f7a418ce9c232ff002516fd84 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/TileRepository.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/TileRepository.kt
+@@ -184,7 +184,6 @@ class TileRepository @Inject constructor(
+         }
+     }
+ 
+-    fun stopScreenRecord() = toggles.stopScreenRecord()
+ 
+     var onScreenshot: (() -> Unit)? = null
+ 
+@@ -507,18 +506,6 @@ class TileRepository @Inject constructor(
+             R.drawable.ic_qs_tile_profiles,
+             context.getString(R.string.tile_profiles),
+         ))
+-        add(platformTile(
+-            Feature.SMART_PIXELS,
+-            R.drawable.ic_qs_tile_smart_pixels,
+-            context.getString(R.string.tile_smart_pixels),
+-            iconOffRes = R.drawable.ic_qs_tile_smart_pixels_off,
+-        ))
+-        add(platformTile(
+-            Feature.SCREEN_RECORD,
+-            R.drawable.ic_qs_tile_screen_record,
+-            context.getString(R.string.tile_screen_record),
+-            iconOffRes = R.drawable.ic_qs_tile_screen_record_off,
+-        ))
+         add(FixedActionTile(
+             id = Feature.SCREENSHOT,
+             label = context.getString(R.string.tile_screenshot),
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/settings/SettingsScreen.kt b/app/src/main/kotlin/com/crdroid/gamespace/settings/SettingsScreen.kt
+index beece796810cb436eefdd15260ab993e4df3846c..8abf43c961ef7b55832bb6c30ae4a955b902cf63 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/settings/SettingsScreen.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/settings/SettingsScreen.kt
+@@ -109,7 +109,6 @@ private fun InGameSettings(viewModel: SettingsViewModel, prefs: SharedPreference
+     val noAutoBrightness by prefs.booleanState(AppSettings.KEY_AUTO_BRIGHTNESS_DISABLE, true)
+     val stayAwake by prefs.booleanState(AppSettings.KEY_STAY_AWAKE, false)
+     val refreshRate by prefs.stringState(AppSettings.KEY_REFRESH_RATE_LOCK, "0")
+-    val noPulseHaptics by prefs.booleanState(AppSettings.KEY_PULSE_BASS_DISABLE, true)
+     val noDoubleTapSleep by prefs.booleanState(AppSettings.KEY_DOUBLE_TAP_SLEEP_DISABLE, true)
+     val sessionSummary by prefs.booleanState(AppSettings.KEY_SESSION_SUMMARY, true)
+     val highTouchPolling by prefs.booleanState(AppSettings.KEY_HIGH_TOUCH_POLLING_RATE, false)
+@@ -197,17 +196,6 @@ private fun InGameSettings(viewModel: SettingsViewModel, prefs: SharedPreference
+                 )
+             }
+         }
+-        if (viewModel.hasVibrator) {
+-            item {
+-                SwitchPreference(
+-                    title = stringResource(R.string.pulse_bass_haptics_disabled_title),
+-                    summary = stringResource(R.string.pulse_bass_haptics_disabled_summary),
+-                    icon = R.drawable.ic_vibration,
+-                    checked = noPulseHaptics,
+-                    onCheckedChange = { prefs.edit { putBoolean(AppSettings.KEY_PULSE_BASS_DISABLE, it) } },
+-                )
+-            }
+-        }
+         item {
+             SwitchPreference(
+                 title = stringResource(R.string.double_tap_sleep_disabled_title),
+@@ -354,8 +342,6 @@ private fun CallSettings(prefs: SharedPreferences) {
+ 
+ @Composable
+ private fun OverlaySettings(viewModel: SettingsViewModel, prefs: SharedPreferences) {
+-    val noThreeFinger by prefs.booleanState(AppSettings.KEY_3SCREENSHOT_DISABLE, false)
+-    val lockGesture by prefs.booleanState(AppSettings.KEY_LOCK_GESTURE, false)
+     val idleAlpha by prefs.observe(AppSettings.KEY_ICON_IDLE_ALPHA) {
+         getInt(AppSettings.KEY_ICON_IDLE_ALPHA, 25)
+     }
+@@ -363,24 +349,6 @@ private fun OverlaySettings(viewModel: SettingsViewModel, prefs: SharedPreferenc
+     var showQuickStart by rememberSaveable { mutableStateOf(false) }
+ 
+     PreferenceGroup(title = stringResource(R.string.gestures_overlay_title)) {
+-        item {
+-            SwitchPreference(
+-                title = stringResource(R.string.three_screenshot_disabled_title),
+-                summary = stringResource(R.string.three_screenshot_disabled_summary),
+-                icon = R.drawable.ic_swipe,
+-                checked = noThreeFinger,
+-                onCheckedChange = { prefs.edit { putBoolean(AppSettings.KEY_3SCREENSHOT_DISABLE, it) } },
+-            )
+-        }
+-        item {
+-            SwitchPreference(
+-                title = stringResource(R.string.lock_gesture_title),
+-                summary = stringResource(R.string.lock_gesture_summary),
+-                icon = R.drawable.ic_gesture,
+-                checked = lockGesture,
+-                onCheckedChange = { prefs.edit { putBoolean(AppSettings.KEY_LOCK_GESTURE, it) } },
+-            )
+-        }
+         item {
+             SliderPreference(
+                 title = stringResource(R.string.icon_idle_opacity_title),
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/ui/viewmodel/SettingsViewModel.kt b/app/src/main/kotlin/com/crdroid/gamespace/ui/viewmodel/SettingsViewModel.kt
+index 99ffaf1d123031fed4fbc3f8a33979db29440c1c..1c00f2a6d6579fe9c849890e80eb25be854e45e6 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/ui/viewmodel/SettingsViewModel.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/ui/viewmodel/SettingsViewModel.kt
+@@ -10,7 +10,6 @@ import android.content.Intent
+ import android.content.pm.ApplicationInfo
+ import android.content.pm.PackageManager
+ import android.graphics.drawable.Drawable
+-import android.os.Build
+ import android.os.SystemProperties
+ import android.os.UserHandle
+ import android.os.Vibrator
+@@ -87,8 +86,7 @@ class SettingsViewModel @Inject constructor(
+     private val _bypassCharge = MutableStateFlow(systemSettings.bypassChargeEnabled)
+     val bypassCharge = _bypassCharge.asStateFlow()
+ 
+-    val bypassChargeSupported = Build.MANUFACTURER.equals("Google", ignoreCase = true) ||
+-            SystemProperties.getBoolean("persist.sys.battery_bypass_supported", false)
++    val bypassChargeSupported = SystemProperties.getBoolean("persist.sys.battery_bypass_supported", false)
+ 
+     val fastChargeSupported = systemSettings.isFastChargeSupported
+ 
+@@ -202,7 +200,7 @@ class SettingsViewModel @Inject constructor(
+     }
+ 
+     private fun deniedList(): MutableSet<String> =
+-        Settings.System.getStringForUser(context.contentResolver, KEY_DENIED_LIST, UserHandle.USER_CURRENT)
++        Settings.System.getStringForUser(context.contentResolver, KEY_DENIED_LIST, UserHandle.myUserId())
+             ?.split(';')
+             ?.map { it.trim() }
+             ?.filter { it.isNotEmpty() }
+@@ -211,7 +209,7 @@ class SettingsViewModel @Inject constructor(
+ 
+     private fun writeDeniedList(set: Set<String>) {
+         Settings.System.putStringForUser(
+-            context.contentResolver, KEY_DENIED_LIST, set.joinToString(";"), UserHandle.USER_CURRENT
++            context.contentResolver, KEY_DENIED_LIST, set.joinToString(";"), UserHandle.myUserId()
+         )
+     }
+ 
+diff --git a/app/src/main/privapp_whitelist_com.crdroid.gamespace.xml b/app/src/main/privapp_whitelist_com.crdroid.gamespace.xml
+index 08d5d0801c920163d5d4aff5eda622ad9818db92..b17f91b1c73b2d439e71bc8f11500374e7cf07ab 100644
+--- a/app/src/main/privapp_whitelist_com.crdroid.gamespace.xml
++++ b/app/src/main/privapp_whitelist_com.crdroid.gamespace.xml
+@@ -16,7 +16,7 @@
+   -->
+ <permissions>
+     <privapp-permissions package="com.crdroid.gamespace">
+-        <permission name="android.permission.GET_TASKS" />
++        <permission name="android.permission.REAL_GET_TASKS" />
+         <permission name="android.permission.INTERACT_ACROSS_USERS" />
+         <permission name="android.permission.MANAGE_GAME_MODE" />
+         <permission name="android.permission.QUERY_ALL_PACKAGES" />
