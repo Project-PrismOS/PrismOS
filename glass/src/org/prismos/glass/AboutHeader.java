@@ -284,6 +284,8 @@ public final class AboutHeader extends LinearLayout {
             viewCtx.getMainExecutor().execute(() -> {
                 if (request != generation || !isAttachedToWindow()) return;
                 buildSpecGrid(viewCtx, mem, storage, soc, screen, camera, battery);
+                specContainer.requestLayout();
+                requestLayout();
             });
         });
     }
@@ -297,36 +299,36 @@ public final class AboutHeader extends LinearLayout {
         String memUsed = mem != null ? Formatter.formatShortFileSize(c, mem[0]) + " used" : "";
         int memPct = (mem != null && mem[1] > 0) ? (int) Math.round(100.0 * mem[0] / mem[1]) : -1;
         r1.addView(makeSpecTile(c, "RAM", "Memory", memTotal, memUsed, memPct),
-                new LayoutParams(0, -1, 1f));
+                new LayoutParams(0, -2, 1f));
         r1.addView(spacer(c, dp(10)));
 
         String stTotal = storage != null ? Formatter.formatShortFileSize(c, storage[1]) : "—";
         String stUsed = storage != null ? Formatter.formatShortFileSize(c, storage[0]) + " used" : "";
         int stPct = (storage != null && storage[1] > 0) ? (int) Math.round(100.0 * storage[0] / storage[1]) : -1;
         r1.addView(makeSpecTile(c, "DSK", "Storage", stTotal, stUsed, stPct),
-                new LayoutParams(0, -1, 1f));
+                new LayoutParams(0, -2, 1f));
         specContainer.addView(r1);
 
         LinearLayout r2 = row(c, true);
         r2.addView(makeSpecTile(c, "CPU", "Processor", soc, "", -1),
-                new LayoutParams(0, -1, 1f));
+                new LayoutParams(0, -2, 1f));
         r2.addView(spacer(c, dp(10)));
         String[] dispParts = screen.split("\\|", 2);
         r2.addView(makeSpecTile(c, "DSP", "Display", dispParts[0],
                 dispParts.length > 1 ? dispParts[1] : "", -1),
-                new LayoutParams(0, -1, 1f));
+                new LayoutParams(0, -2, 1f));
         specContainer.addView(r2);
 
         LinearLayout r3 = row(c, true);
         String[] camParts = camera.split("\\|", 2);
         r3.addView(makeSpecTile(c, "CAM", "Camera", camParts[0],
                 camParts.length > 1 ? camParts[1] : "", -1),
-                new LayoutParams(0, -1, 1f));
+                new LayoutParams(0, -2, 1f));
         r3.addView(spacer(c, dp(10)));
         String[] batParts = battery.split("\\|", 2);
         r3.addView(makeSpecTile(c, "BAT", "Battery", batParts[0],
                 batParts.length > 1 ? batParts[1] : "", -1),
-                new LayoutParams(0, -1, 1f));
+                new LayoutParams(0, -2, 1f));
         specContainer.addView(r3);
     }
 

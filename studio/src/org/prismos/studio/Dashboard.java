@@ -342,7 +342,7 @@ final class Dashboard {
         heading.setMaxLines(2);
         card.addView(heading);
         TextView detail = page.label(page.getText(description), 12, page.secondary);
-        detail.setMaxLines(2);
+        detail.setMaxLines(3);
         detail.setPadding(0, page.dp(3), 0, 0);
         card.addView(detail);
         card.setMinimumHeight(page.dp(106));
