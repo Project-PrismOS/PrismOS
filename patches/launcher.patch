@@ -2736,6 +2736,20 @@ index fdcdfda2de..37c3ace761 100644
          }
  
          private boolean isKeyInPreferenceGroup(String targetKey, PreferenceGroup parent) {
+diff --git a/src/com/android/launcher3/views/OptionsPopupView.java b/src/com/android/launcher3/views/OptionsPopupView.java
+index a10dfd6760..c0f5a29af1 100644
+--- a/src/com/android/launcher3/views/OptionsPopupView.java
++++ b/src/com/android/launcher3/views/OptionsPopupView.java
+@@ -177,6 +177,9 @@ public class OptionsPopupView<T extends Context & ActivityContext> extends Arrow
+             popup.mItemMap.put(view, item);
+         }
+ 
++        // Apply water-clear Liquid Glass to the home screen long-press options box.
++        popup.setBackground(null);
++        org.prismos.glass.GlassBackground.install(popup, org.prismos.glass.GlassPolicy.LAUNCHER);
+         popup.show();
+         return popup;
+     }
 diff --git a/src/com/android/launcher3/widget/LauncherAppWidgetHostView.java b/src/com/android/launcher3/widget/LauncherAppWidgetHostView.java
 index ed7362d933..486295c00c 100644
 --- a/src/com/android/launcher3/widget/LauncherAppWidgetHostView.java

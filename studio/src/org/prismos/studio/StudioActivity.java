@@ -83,7 +83,7 @@ public final class StudioActivity extends Page {
             ClockSample clock = new ClockSample(this);
             choices("prism_lock_face", R.string.lock_clock, R.array.lock_styles,
                     this::showLock, this::showLock);
-            if (Settings.Secure.getInt(getContentResolver(), "prism_lock_face", 0) == 4) {
+            if (Settings.Secure.getInt(getContentResolver(), "prism_lock_face", 1) == 4) {
                 LinearLayout edit = group();
                 slider(edit, R.string.weight, "prism_lock_weight", 600, 200, 800, R.string.axis, clock::weight);
                 slider(edit, R.string.width, "prism_lock_width", 100, 30, 120, R.string.axis, clock::width);

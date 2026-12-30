@@ -17,7 +17,8 @@ public final class Glass {
     public static final String TINT = "prism_glass_tint";
     public static final String EDGE = "prism_glass_edge";
     public static final String[] KEYS = {ENABLE, INTENSITY, BLUR, BEND, TINT, EDGE};
-    public static final int[] DEFAULTS = {1, 78, 60, 48, 22, 72};
+    // Water-clear bent-lens Liquid Glass defaults (low blur, high refraction, clear tint, crisp rim)
+    public static final int[] DEFAULTS = {1, 96, 12, 100, 6, 95};
 
     // Signed distance to a rounded rectangle drives the lens and rim lighting.
     private static final String LENS =

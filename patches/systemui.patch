@@ -510,7 +510,7 @@ index 0fc0146120c5..b7b368f16888 100644
 +    }
 +}
 diff --git a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/ClockRegistry.kt b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/ClockRegistry.kt
-index 4d7ac8988419..a75d67872604 100644
+index 4d7ac8988419..b4ddeb8c8225 100644
 --- a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/ClockRegistry.kt
 +++ b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/ClockRegistry.kt
 @@ -113,6 +113,12 @@ open class ClockRegistry(
@@ -521,7 +521,7 @@ index 4d7ac8988419..a75d67872604 100644
 +        "prism_lock_face", "prism_lock_weight", "prism_lock_width", "prism_lock_round", "prism_lock_slant",
 +        "prism_aod_face",
 +    )
-+    @Volatile private var prismFace = PrismFace()
++    @Volatile private var prismFace = PrismFace(1)
 +    @Volatile private var prismDoze = 0
      private val settingObserver =
          object : ContentObserver(null) {
@@ -533,7 +533,7 @@ index 4d7ac8988419..a75d67872604 100644
 +        val user = if (handleAllUsers) ActivityManager.getCurrentUser() else context.userId
 +        fun axis(key: String, fallback: Int = 0) =
 +            Settings.Secure.getIntForUser(context.contentResolver, key, fallback, user)
-+        val style = axis(prismKeys[0])
++        val style = axis(prismKeys[0], 1)
 +        val face = if (style == 4) PrismFace(
 +            style, axis(prismKeys[1], 600).coerceIn(200, 800),
 +            axis(prismKeys[2], 100).coerceIn(30, 120),
@@ -600,7 +600,7 @@ index 4d7ac8988419..a75d67872604 100644
 +    val slanted: Boolean = false,
 +)
 diff --git a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockController.kt b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockController.kt
-index 44b9139d2e57..d645e1185c06 100644
+index 44b9139d2e57..b2dada4d2049 100644
 --- a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockController.kt
 +++ b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockController.kt
 @@ -136,6 +136,40 @@ class FlexClockController(
@@ -613,8 +613,8 @@ index 44b9139d2e57..d645e1185c06 100644
 +        ): ClockSettings {
 +            val axes = when (face.style) {
 +                1 -> ClockAxisStyle {
-+                    put(GSFAxes.WEIGHT, 740f)
-+                    put(GSFAxes.WIDTH, 64f)
++                    put(GSFAxes.WEIGHT, 680f)
++                    put(GSFAxes.WIDTH, 36f)
 +                    put(GSFAxes.ROUND, 100f)
 +                    put(GSFAxes.SLANT, 0f)
 +                }

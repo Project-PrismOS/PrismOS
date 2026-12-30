@@ -94,10 +94,10 @@ public final class GlassBackground extends Drawable implements View.OnAttachStat
     private float currentRimAlpha = 0.55f;
     private float currentBevelPx = 24f;
     private float currentRefractionPx = 0f;
-    private float currentChroma = 0.40f;
-    private float currentEdgePow = 2.25f;
-    private float currentLightStrength = 0.85f;
-    private int currentTintColor = 0x521B1712;
+    private float currentChroma = 0.75f;
+    private float currentEdgePow = 2.0f;
+    private float currentLightStrength = 0.95f;
+    private int currentTintColor = 0x1814161A;
     private int currentBlurPx;
     private boolean isDark = true;
     private boolean attached;
@@ -336,25 +336,25 @@ public final class GlassBackground extends Drawable implements View.OnAttachStat
             int quality = Settings.Secure.getInt(c.getContentResolver(), GlassPolicy.QUALITY, 2);
             int cap = GlassPolicy.blurLimit(quality, lowRam);
             float maxPx = dp * Math.max(30f, cap * 1.15f);
-            currentBlurPx = lowRam ? 0 : Math.round(maxPx * strength * (0.35f + 0.65f * (blurPref / 100f)));
+            currentBlurPx = lowRam ? 0 : Math.round(maxPx * strength * (0.04f + 0.96f * (blurPref / 100f)));
 
-            // Crystal-clear Liquid Glass tint so SurfaceFlinger refraction shines right through
+            // Water-clear Liquid Glass tint so warped wallpaper & refraction shine right through
             int baseColor = isDark ? 0xFF14161A : 0xFFF7F8FA;
-            int baseAlpha = Math.round((isDark ? 34 : 54) * (0.45f + 0.55f * (tintPref / 100f)) * strength);
-            baseAlpha = Math.max(12, Math.min(82, baseAlpha));
+            int baseAlpha = Math.round((isDark ? 18 : 28) * (0.20f + 0.80f * (tintPref / 100f)) * strength);
+            baseAlpha = Math.max(8, Math.min(64, baseAlpha));
             currentTintColor = Color.argb(baseAlpha, Color.red(baseColor),
                     Color.green(baseColor), Color.blue(baseColor));
 
-            // Lunaris-AOSP native SurfaceFlinger adaptive lens parameters (crisp visible edge bend!)
-            float bevelDp = Math.max(10f, Math.min(30f, 14f + 16f * (bendPref / 100f)));
+            // Lunaris-AOSP native SurfaceFlinger adaptive lens parameters (visible curved glass warp!)
+            float bevelDp = Math.max(12f, Math.min(34f, 16f + 18f * (bendPref / 100f)));
             currentBevelPx = bevelDp * dp;
-            currentRefractionPx = lowRam ? 0f : (currentBevelPx * (0.65f + 0.95f * (bendPref / 100f)) * strength * 0.85f);
-            currentChroma = Math.max(0.22f, Math.min(0.95f, (0.35f + 0.60f * (edgePref / 100f)) * strength));
-            currentEdgePow = 2.25f;
-            currentLightStrength = Math.max(0.28f, Math.min(1.0f, (0.38f + 0.62f * (edgePref / 100f)) * strength));
-            currentRimAlpha = Math.max(0.18f, Math.min(0.68f, currentLightStrength * (isDark ? 0.56f : 0.68f)));
+            currentRefractionPx = lowRam ? 0f : (currentBevelPx * (0.85f + 1.35f * (bendPref / 100f)) * strength);
+            currentChroma = Math.max(0.35f, Math.min(1.0f, (0.45f + 0.55f * (edgePref / 100f)) * strength));
+            currentEdgePow = 2.0f;
+            currentLightStrength = Math.max(0.35f, Math.min(1.0f, (0.45f + 0.55f * (edgePref / 100f)) * strength));
+            currentRimAlpha = Math.max(0.28f, Math.min(0.82f, currentLightStrength * (isDark ? 0.68f : 0.78f)));
 
-            if (!lowRam && currentBlurPx > 0) {
+            if (!lowRam && (currentBlurPx > 0 || currentRefractionPx > 0f)) {
                 ensureRealBlur();
                 if (realBlur != null) {
                     realBlur.setBounds(getBounds());
