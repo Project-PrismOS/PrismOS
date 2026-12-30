@@ -165,7 +165,7 @@ for p in (root / "patches").glob("*.patch"):
         if p.name == "launcher.patch" and path == "AndroidManifest-common.xml":
             continue
         if p.name == "native.patch":
-            require(path.startswith(("libs/ui/", "libs/gui/", "libs/renderengine/")) and ".." not in Path(path).parts,
+            require(path.startswith(("libs/ui/", "libs/gui/", "libs/renderengine/", "services/surfaceflinger/")) and ".." not in Path(path).parts,
                     "Unexpected native patch target " + path)
             continue
         if p.name == "gamespace.patch":

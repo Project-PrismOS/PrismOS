@@ -1,7 +1,16 @@
 diff --git a/libs/gui/LayerState.cpp b/libs/gui/LayerState.cpp
-index 54a42782ea..2dc9dcb42b 100644
+index 54a42782ea..cf37bd361a 100644
 --- a/libs/gui/LayerState.cpp
 +++ b/libs/gui/LayerState.cpp
+@@ -193,7 +193,7 @@ status_t layer_state_t::write(Parcel& output) const
+     SAFE_PARCEL(output.writeBool, dimmingEnabled);
+ 
+     SAFE_PARCEL(output.writeUint32, blurRegions.size());
+-    for (auto region : blurRegions) {
++    for (const auto& region : blurRegions) {
+         SAFE_PARCEL(output.writeUint32, region.blurRadius);
+         SAFE_PARCEL(output.writeFloat, region.cornerRadiusTLX);
+         SAFE_PARCEL(output.writeFloat, region.cornerRadiusTLY);
 @@ -208,6 +208,10 @@ status_t layer_state_t::write(Parcel& output) const
          SAFE_PARCEL(output.writeInt32, region.top);
          SAFE_PARCEL(output.writeInt32, region.right);
@@ -25,25 +34,29 @@ index 54a42782ea..2dc9dcb42b 100644
      }
  
 diff --git a/libs/renderengine/skia/SkiaRenderEngine.cpp b/libs/renderengine/skia/SkiaRenderEngine.cpp
-index c4b5c1f629..521fdefa8e 100644
+index c4b5c1f629..79b8a25c61 100644
 --- a/libs/renderengine/skia/SkiaRenderEngine.cpp
 +++ b/libs/renderengine/skia/SkiaRenderEngine.cpp
-@@ -989,7 +989,9 @@ void SkiaRenderEngine::drawLayersInternal(
+@@ -988,8 +988,10 @@ void SkiaRenderEngine::drawLayersInternal(
+                 layer.backgroundBlurRadius < mBlurFilter->getMaxCrossFadeRadius()) {
                  requiresCompositionLayer = true;
              }
-             for (auto region : layer.blurRegions) {
+-            for (auto region : layer.blurRegions) {
 -                if (region.blurRadius < mBlurFilter->getMaxCrossFadeRadius()) {
++            for (const auto& region : layer.blurRegions) {
 +                if ((region.blurRadius > 0 &&
 +                     region.blurRadius < mBlurFilter->getMaxCrossFadeRadius()) ||
 +                    (region.alpha > 0.0f && region.hasLiquidGlass())) {
                      requiresCompositionLayer = true;
                  }
              }
-@@ -1123,7 +1125,9 @@ void SkiaRenderEngine::drawLayersInternal(
+@@ -1122,8 +1124,10 @@ void SkiaRenderEngine::drawLayersInternal(
+                         layer.backgroundBlurRadius < mBlurFilter->getMaxCrossFadeRadius()) {
                          requiresCrossFadeWithBlurInput = true;
                      }
-                     for (auto region : layer.blurRegions) {
+-                    for (auto region : layer.blurRegions) {
 -                        if (region.blurRadius < mBlurFilter->getMaxCrossFadeRadius()) {
++                    for (const auto& region : layer.blurRegions) {
 +                        if ((region.blurRadius > 0 &&
 +                             region.blurRadius < mBlurFilter->getMaxCrossFadeRadius()) ||
 +                            (region.alpha > 0.0f && region.hasLiquidGlass())) {
@@ -447,3 +460,16 @@ index c4442ce102..1715190391 100644
  };
  } // namespace std
 \ No newline at end of file
+diff --git a/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/planner/LayerState.h b/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/planner/LayerState.h
+index f5edda3778..5553c7e817 100644
+--- a/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/planner/LayerState.h
++++ b/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/planner/LayerState.h
+@@ -478,7 +478,7 @@ private:
+                                   },
+                                   [](const std::vector<BlurRegion>& regions) {
+                                       std::vector<std::string> result;
+-                                      for (const auto region : regions) {
++                                      for (const auto& region : regions) {
+                                           std::string str;
+                                           base::StringAppendF(&str,
+                                                               "{radius=%du, cornerRadii=[%f, %f, "
