@@ -52,7 +52,7 @@ On a device, verify that service binding, unlock and user switching keep each pr
 
 ## Quickstep checks for maintainers
 
-In Prism Studio, open **Recent apps** and switch between Stock, Stacked, Compact and Lifted. Swipe the sample horizontally, then scroll the settings vertically. Check card sizes at 85% and 100% and effect strength at 40% and 100%. Confirm Reset restores Stock. The live running surface keeps the system transform. Stacked hides Screenshot and removes the leading gap before Split. Check that switching back restores both. Compact and Lifted are original variants. OxygenOS and Kami parity is still open.
+In Prism Studio, open **Recent apps** and switch between Lineage Stock and Infinity X Stacked. Swipe the sample horizontally, then scroll the settings vertically. Check card sizes at 85% and 100% and effect strength at 40% and 100%. Confirm Reset restores Stock. Infinity X Stacked uses the Android 17 [Launcher3 iOS layout](https://gitea.com/projectInfinity-x/packages_apps_Launcher3/src/commit/5a1e81993e4bb481a207b1431fd38670b5e71367/quickstep/src/com/android/quickstep/views/RecentsView.java). By default it hides Screenshot and removes the leading gap before Split. Check that switching back restores both.
 
 Test portrait paging in both layout directions. Check the running task, dismiss, Clear all, split selection, rotation, tablet grid and app launch. The running surface keeps its own transform while live. Test **Fluid motion** with an icon, a widget and an app launched from a notification. Check the fallback close duration separately from spring returns and repeat with animations disabled.
 

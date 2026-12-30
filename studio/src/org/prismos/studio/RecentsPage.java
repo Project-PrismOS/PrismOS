@@ -14,6 +14,7 @@ import org.prismos.controls.Home;
 final class RecentsPage extends View {
     private final StudioActivity host;
     private final Paint ink = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Recents.Stack stack = new Recents.Stack();
     private int style;
     private float strength;
     private int size;
@@ -62,7 +63,7 @@ final class RecentsPage extends View {
     private void readStyle() {
         strength = Recents.strength(Settings.Secure.getInt(host.getContentResolver(), Recents.STRENGTH, 100));
         size = Settings.Secure.getInt(host.getContentResolver(), Recents.SIZE, 100);
-        style = Recents.style(Settings.Secure.getInt(host.getContentResolver(), Recents.STYLE, 0));
+        style = Recents.style(Settings.Secure.getInt(host.getContentResolver(), Recents.STYLE, Recents.STACK));
         adjustment.setVisibility(style == Recents.STOCK ? GONE : VISIBLE);
         invalidate();
     }
@@ -71,7 +72,7 @@ final class RecentsPage extends View {
         return Math.min(getWidth() / 256f, getHeight() / 192f);
     }
 
-    private int direction() { return getLayoutDirection() == LAYOUT_DIRECTION_RTL ? 1 : -1; }
+    private int direction() { return getLayoutDirection() == LAYOUT_DIRECTION_RTL ? -1 : 1; }
 
     private void settle(int index) {
         if (snap != null) snap.cancel();
@@ -130,14 +131,17 @@ final class RecentsPage extends View {
         c.translate(getWidth() / 2f, getHeight() / 2f);
         c.scale(factor, factor);
         int front = Math.round(pageOffset);
+        // Scale the preview to phone pixels before applying the logarithmic compression.
+        float pixels = Math.max(1f, host.getWindow().getDecorView().getWidth() / 160f);
+        float overlap = style == Recents.STACK ? strength : 0f;
         for (int layer = -3; layer <= 3; layer++) {
             int index = layer < front ? layer : layer == 3 ? front : 3 - (layer - front);
             float page = index - pageOffset;
             c.save();
-            float scale = Recents.scale(style, page, size, strength, 1f);
-            c.translate(direction() * (page + strength * Recents.shift(style, page)) * 130,
-                    160 * strength * Recents.drop(style, page));
-            c.scale(scale, scale);
+            float dist = page * 130 * pixels;
+            stack.applyIOSStyle(dist, 120 * pixels, dist, 130 * pixels, overlap, size);
+            c.translate(direction() * (dist + stack.translation) / pixels, 0f);
+            c.scale(stack.scale, stack.scale);
             ink.setColor(host.surface);
             c.drawRoundRect(-60, -82, 60, 82, 18, 18, ink);
             ink.setColor(index == front ? host.accent : host.paper);
@@ -160,6 +164,11 @@ final class RecentsPage extends View {
                 }
             }
             c.drawRoundRect(-44, 25, 21, 30, 2, 2, ink);
+            if (stack.tint > 0f) {
+                ink.setColor(android.graphics.Color.BLACK);
+                ink.setAlpha(Math.round(255 * stack.tint));
+                c.drawRoundRect(-60, -82, 60, 82, 18, 18, ink);
+            }
             c.restore();
         }
     }

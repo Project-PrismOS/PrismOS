@@ -1,8 +1,26 @@
+/*
+ * Copyright (C) 2017 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package org.prismos.controls;
 
 /**
- * Logarithmic card-stacking physics ported from PenguinOS / Lunaris RecentsStyle.
- * Zero jump across page=0, monotonic z-order and depth fade for smooth iOS deck motion.
+ * Stacked layout ported from Project Infinity X Launcher3 (branch 17).
+ * https://gitea.com/projectInfinity-x/packages_apps_Launcher3/commit/5a1e81993e4bb481a207b1431fd38670b5e71367
+ * Adapted RecentsView.doScrollScale, applyIOSStyle and getStackDismissReflowTarget
+ * for Lineage Quickstep and the Prism Studio preview. All distances are in pixels.
  */
 public final class Recents {
     private Recents() {}
@@ -13,97 +31,64 @@ public final class Recents {
     public static final String CLEAR_ALL = "prism_recents_clear_all";
     public static final String MEMINFO = "prism_recents_meminfo";
 
-    public static float scale(int style, float page, int size, float effect, float progress) {
-        if (style == STOCK) return 1f;
-        float base = Math.min(100, Math.max(85, size)) / 100f;
-        float target = base * (1f - effect * shrink(style, page));
-        return 1f - (1f - target) * Math.max(0f, Math.min(1f, progress));
+    public static final int STOCK = 0, STACK = 1;
+    private static final float STACK_STYLE_FULLSCREEN_PROGRESS = 0.35f;
+
+    public static int style(int raw) {
+        return raw == STACK ? STACK : STOCK;
     }
 
     public static float strength(int percent) {
         return Math.max(40, Math.min(100, percent)) / 100f;
     }
 
-    public static final int STOCK = 0, STACK = 1, COMPACT = 2, LIFT = 3;
-
-    public static int style(int raw) {
-        return raw >= STOCK && raw <= LIFT ? raw : STOCK;
+    public static float stackProgress(float fullscreenProgress) {
+        return Math.max(0f, Math.min(1f, 1f - fullscreenProgress / STACK_STYLE_FULLSCREEN_PROGRESS));
     }
 
-    // PenguinOS / Lunaris logarithmic deck compression (in page-stride units).
-    public static float shift(int style, float page) {
-        switch (style) {
-            case STACK: { // iOS deck: smooth log10 compression behind current card
-                if (page < 0f) {
-                    float abs = -page;
-                    float excess = Math.max(0f, abs - 0.10f);
-                    float squish = Math.min(excess, (float) (Math.log10(1f + excess * 4f) * 0.42f));
-                    return excess - squish;
-                }
-                return 0f;
-            }
-            case COMPACT: { // OxygenOS-inspired tight fan
-                if (page < 0f) {
-                    float abs = -page;
-                    float bend = 0.08f;
-                    float vis = (2f * abs) / ((float) Math.sqrt(1f + abs / bend) + 1f);
-                    return abs - vis;
-                }
-                return -0.10f * bound(page);
-            }
-            case LIFT: { // Staple / centered squish
-                float abs = Math.abs(page);
-                float excess = Math.max(0f, abs - 0.55f);
-                float squish = Math.min(excess, (float) (Math.log10(1f + excess * 3f) * 0.25f));
-                return -Math.signum(page) * (excess - squish);
-            }
-            default: return 0f;
+    private static float getStackStyleTranslation(float dist, float childSize, float overlapFactor) {
+        float absDist = Math.abs(dist);
+        float stapleDistance = childSize * 0.1f;
+        if (dist >= 0 || absDist <= stapleDistance) {
+            return 0f;
         }
+        float excess = absDist - stapleDistance;
+        float squish = Math.min(excess, (float) (Math.log10(1 + excess) * 45f));
+        float pullBack = absDist - (stapleDistance + squish);
+        return pullBack * overlapFactor;
     }
 
-    public static float shrink(int style, float page) {
-        float abs = Math.abs(page);
-        switch (style) {
-            case STACK: {
-                float base = 0.12f * Math.min(1f, abs);
-                if (page < 0f) {
-                    float excess = Math.max(0f, abs - 0.10f);
-                    float depth = Math.min(1f, excess / 1.5f);
-                    return Math.min(0.32f, base + depth * 0.14f);
-                }
-                return base * 0.5f;
-            }
-            case COMPACT: {
-                return Math.min(0.24f, 0.08f * Math.min(1f, abs) + (page < 0f ? Math.min(0.14f, abs * 0.045f) : 0f));
-            }
-            case LIFT: {
-                float excess = Math.max(0f, abs - 0.55f);
-                return Math.min(0.28f, 0.10f * Math.min(1f, abs) + excess * 0.06f);
-            }
-            default: return 0f;
+    public static float getStackDismissReflowTarget(float currentDist, float childSize,
+            float reflowTarget, float overlapFactor) {
+        if (childSize <= 0f || overlapFactor <= 0f) return reflowTarget;
+        float currentStackOffset = getStackStyleTranslation(currentDist, childSize, overlapFactor);
+        float targetStackOffset = getStackStyleTranslation(
+                currentDist + reflowTarget, childSize, overlapFactor);
+        return reflowTarget + targetStackOffset - currentStackOffset;
+    }
+
+    /** Reused for every card during a scroll. Each call replaces all four outputs. */
+    public static final class Stack {
+        public float translation, scale, z, tint;
+
+        public void applyIOSStyle(float dist, float childSize, float scrollDelta, float scaleArea,
+                float overlapFactor, int size) {
+            translation = z = tint = 0f;
+            scale = 1f;
+            if (childSize <= 0f || scaleArea <= 0f || overlapFactor <= 0f) return;
+            float baseScale = 1f - 0.15f * Math.min(1f, Math.abs(scrollDelta) / scaleArea);
+            float sizeFactor = Math.max(85, Math.min(100, size)) / 100f;
+            scale = 1f + (baseScale * sizeFactor - 1f) * overlapFactor;
+            float stapleDistance = childSize * 0.1f;
+            if (dist >= -stapleDistance) return;
+
+            float excess = Math.abs(dist) - stapleDistance;
+            translation = getStackStyleTranslation(dist, childSize, overlapFactor);
+            z = -(excess / childSize) * 24f * overlapFactor;
+            float depthProgress = Math.min(1f, excess / (childSize * 1.5f));
+            tint = 0.3f * depthProgress * overlapFactor;
+            float stackScaleFactor = 1f - (depthProgress * 0.15f);
+            scale *= 1f - (1f - stackScaleFactor) * overlapFactor;
         }
-    }
-
-    public static float drop(int style, float page) {
-        return style == LIFT ? 0.06f * Math.abs(bound(page)) : 0f;
-    }
-
-    public static float z(int style, float page) {
-        if (style == STOCK) return 0f;
-        if (page < 0f) {
-            float excess = Math.max(0f, -page - (style == STACK ? 0.10f : 0f));
-            return Math.max(-28f, -excess * (style == STACK ? 12f : 8f));
-        }
-        return Math.min(10f, page * 4f);
-    }
-
-    public static float alpha(int style, float page) {
-        if (style != STACK || page >= -1.2f) return 1f;
-        if (page <= -3.8f) return 0f;
-        return 1f - ((-page - 1.2f) / 2.6f) * 0.65f;
-    }
-
-    private static float bound(float page) {
-        return Math.min(1f, Math.max(-1f, page));
     }
 }

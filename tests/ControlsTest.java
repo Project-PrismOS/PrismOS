@@ -125,31 +125,38 @@ public final class ControlsTest {
         assert Centre.mediaFirst(4) && !Centre.sliderBelow(4);
         assert Centre.mediaFirst(5) && Centre.sliderBelow(5);
         assert Recents.strength(-5) == .4f && Recents.strength(110) == 1f;
-        for (int style = 0; style <= 3; style++) {
-            assert Recents.shift(style, 0) == 0;
-            assert Recents.drop(style, 0) == 0;
-            assert Recents.shrink(style, 0) == 0;
-            float prior = -Float.MAX_VALUE;
-            for (int i = -400; i <= 400; i++) {
-                float p = i / 100f;
-                float position = p + Recents.shift(style, p);
-                assert position > prior : "Cards changed order";
-                prior = position;
-                assert Recents.shrink(style, p) >= 0 && Recents.shrink(style, p) < .2f;
-                assert Recents.drop(style, p) >= 0 && Recents.drop(style, p) < .1f;
+        assert Recents.style(1) == Recents.STACK;
+        for (int raw : new int[] {-1, 0, 2, 3, 99}) assert Recents.style(raw) == Recents.STOCK;
+        assert Recents.stackProgress(0f) == 1f && Recents.stackProgress(.175f) == .5f;
+        assert Recents.stackProgress(.35f) == 0f && Recents.stackProgress(1f) == 0f;
+        Recents.Stack stack = new Recents.Stack();
+        // Infinity X at one 1000px card behind center, with no page spacing.
+        stack.applyIOSStyle(-1000, 1000, 1000, 1000, 1, 100);
+        assert Math.abs(stack.translation - (900 - 45 * Math.log10(901))) < .001;
+        assert Math.abs(stack.scale - .7735f) < .00001f;
+        assert Math.abs(stack.z + 21.6f) < .00001f && Math.abs(stack.tint - .18f) < .00001f;
+        stack.applyIOSStyle(1000, 1000, -1000, 1000, 1, 100);
+        assert stack.translation == 0 && stack.z == 0 && stack.tint == 0 && stack.scale == .85f;
+        stack.applyIOSStyle(0, 1000, 0, 1000, 1, 85);
+        assert stack.scale == .85f;
+        for (float overlap : new float[] {0f, .4f, 1f}) {
+            float lastPosition = -Float.MAX_VALUE;
+            for (int dist = -4200; dist <= 2100; dist += 10) {
+                stack.applyIOSStyle(dist, 1000, dist, 1050, overlap, 100);
+                float position = dist + stack.translation;
+                assert position >= lastPosition && stack.scale >= .72f && stack.scale <= 1f;
+                if (overlap == 0f) assert position == dist && stack.scale == 1 && stack.tint == 0;
+                lastPosition = position;
+                for (int gap : new int[] {-1050, 1050}) {
+                    float reflow = Recents.getStackDismissReflowTarget(dist, 1000, gap, overlap);
+                    stack.applyIOSStyle(dist + gap, 1000, dist + gap, 1050, overlap, 100);
+                    assert Math.abs(position + reflow - (dist + gap + stack.translation)) < .001f;
+                }
             }
         }
-        for (int style = 0; style <= 3; style++) {
-            for (int size : new int[]{-1, 85, 95, 100, 300}) {
-                assert Recents.scale(style, -1, size, 1, 0) == 1;
-                float small = Recents.scale(style, -1, size, 1, 1);
-                assert small >= .71f && small <= Recents.scale(style, -1, size, 1, .5f);
-                if (style == Recents.STOCK) assert small == 1;
-            }
-        }
-        assert Recents.scale(Recents.STACK, 0, 85, 1, 1) == .85f;
-        assert Recents.shift(Recents.STACK, -1) > .5f;
-        assert Recents.style(-1) == Recents.STOCK && Recents.style(99) == Recents.STOCK;
+        stack.applyIOSStyle(-1000, 1000, 1000, 1000, 1, 100);
+        stack.applyIOSStyle(-1000, 1000, 1000, 1000, 0, 85);
+        assert stack.translation == 0 && stack.z == 0 && stack.tint == 0 && stack.scale == 1;
         assert Arrays.equals(Centre.order(99), Centre.order(0));
         assert Centre.cornerDp(-1) == 0;
         assert Centre.stiffness(0, 700f) == 700f && Centre.damping(0, .9f) == .9f;

@@ -86,10 +86,11 @@
     <string name="recents_detail">Card layout and stacking in Recents</string>
     <string name="effect_strength">Card effect strength</string>
     <string name="card_style">Card style</string>
-    <string name="stack">Stacked (iOS style)</string>
-    <string name="recents_note">Stacked hides Screenshot. Other styles restore it. Card effects apply in portrait on phones. Split screen and tablet grids keep the system layout.</string>
+    <string name="stack">Infinity X Stacked</string>
+    <string name="recents_note">Infinity X Stacked hides Screenshot by default. Split screen and tablet grids keep the system layout.</string>
     <string-array name="recents_styles">
-        <item>Stock</item><item>@string/stack</item><item>Compact</item><item>Lifted</item>
+        <item>Lineage Stock</item>
+        <item>@string/stack</item>
     </string-array>
     <string name="presets">Motion presets</string>
     <string name="stock">Stock</string>

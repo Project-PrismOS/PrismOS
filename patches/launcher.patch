@@ -465,7 +465,7 @@ index 2b068297a0..e88cf8eada 100644
      }
  
 diff --git a/quickstep/src/com/android/quickstep/views/RecentsDismissUtils.kt b/quickstep/src/com/android/quickstep/views/RecentsDismissUtils.kt
-index 266cdcc656..a5dd827659 100644
+index 266cdcc656..294a916423 100644
 --- a/quickstep/src/com/android/quickstep/views/RecentsDismissUtils.kt
 +++ b/quickstep/src/com/android/quickstep/views/RecentsDismissUtils.kt
 @@ -333,33 +333,59 @@ constructor(
@@ -547,11 +547,120 @@ index 266cdcc656..a5dd827659 100644
              .start()
      }
  
+@@ -686,13 +712,19 @@ constructor(
+         reflowSpringSet: SpringSet,
+         isSplitSelection: Boolean,
+     ): SpringAnimation {
++        // Project Infinity X recents reflow, restricted to the stacked phone layout.
+         if (taskViewOffsetPairs.isEmpty()) return previousSpring
+         var lastTaskViewSpring = previousSpring
+         var previousColumnDriverSpring = previousSpring
++        var previousColumnDriverTarget = dismissedTaskGap
++        var lastTaskViewTarget = dismissedTaskGap
+         var lastColumnOffset = taskViewOffsetPairs.first().second
++        val stacked = !isSplitSelection && recentsView.isStackRecentsStyleActive
+         taskViewOffsetPairs
+             .filter { (taskView, _) ->
+-                willTaskBeVisibleAfterDismiss(taskView, dismissedTaskGap.roundToInt())
++                val target = if (stacked) recentsView.getStackDismissReflowTarget(taskView, dismissedTaskGap)
++                    else dismissedTaskGap
++                willTaskBeVisibleAfterDismiss(taskView, target.roundToInt())
+             }
+             .forEach { (taskView, column) ->
+                 val startValue =
+@@ -706,6 +738,9 @@ constructor(
+                             (if (recentsView.isRtl) -recentsView.mLastComputedTaskSize.right
+                             else recentsView.mLastComputedTaskSize.right)
+                     } else 0f
++                val taskReflowTarget =
++                    if (stacked) recentsView.getStackDismissReflowTarget(taskView, dismissedTaskGap)
++                    else dismissedTaskGap
+                 val taskViewSpringAnimation =
+                     SpringAnimation(
+                             taskView,
+@@ -713,7 +748,7 @@ constructor(
+                                 taskView.primaryDismissTranslationProperty
+                             ),
+                         )
+-                        .setSpring(createExpressiveGridReflowSpringForce(dismissedTaskGap))
++                        .setSpring(createExpressiveGridReflowSpringForce(taskReflowTarget))
+                         .setStartValue(startValue)
+                 // Update live tile on spring animation.
+                 if (taskView.isRunningTask && recentsView.enableDrawingLiveTile) {
+@@ -729,19 +764,43 @@ constructor(
+                 // should both be pulled by the previous spring at the same time.
+                 if (column != lastColumnOffset) {
+                     previousColumnDriverSpring = lastTaskViewSpring
++                    previousColumnDriverTarget = lastTaskViewTarget
+                     lastColumnOffset = column
+                 }
+-                previousColumnDriverSpring.addUpdateListener { _, value, _ ->
+-                    taskViewSpringAnimation.animateToFinalPosition(value)
++                val driverSpringForTask = previousColumnDriverSpring
++                val driverTargetForTask = previousColumnDriverTarget
++                if (stacked) {
++                    driverSpringForTask.addUpdateListener { _, value, _ ->
++                        taskViewSpringAnimation.animateToFinalPosition(
++                            getStackReflowSpringValue(value, driverTargetForTask, taskReflowTarget)
++                        )
++                    }
++                } else {
++                    driverSpringForTask.addUpdateListener { _, value, _ ->
++                        taskViewSpringAnimation.animateToFinalPosition(value)
++                    }
+                 }
+                 lastTaskViewSpring = taskViewSpringAnimation
+-                reflowSpringSet.trackSpring(taskViewSpringAnimation, dismissedTaskGap)
++                lastTaskViewTarget = taskReflowTarget
++                reflowSpringSet.trackSpring(taskViewSpringAnimation, taskReflowTarget)
+                 recentsView.mTaskViewsDismissPrimaryTranslations[taskView] =
+-                    dismissedTaskGap.toInt()
++                    taskReflowTarget.toInt()
+             }
+         return lastTaskViewSpring
+     }
+ 
++    private fun getStackReflowSpringValue(
++        value: Float,
++        driverTarget: Float,
++        taskReflowTarget: Float,
++    ): Float {
++        return if (driverTarget == 0f) {
++            taskReflowTarget
++        } else {
++            value / driverTarget * taskReflowTarget
++        }
++    }
++
+     /** Animates non-reflowing tasks when splitting while current page is a desktop tile. */
+     private fun createSplitWithCurrentPageFadeOutReflowSpringSet(
+         dismissedTaskView: TaskView,
+@@ -1264,7 +1323,11 @@ constructor(
+         val resourceProvider = DynamicResource.provider(recentsView.mContainer)
+         return SpringForce(finalPosition)
+             .setDampingRatio(
+-                resourceProvider.getFloat(R.dimen.expressive_dismiss_task_trans_x_damping_ratio)
++                if (recentsView.isStackRecentsStyleActive) {
++                    1f
++                } else {
++                    resourceProvider.getFloat(R.dimen.expressive_dismiss_task_trans_x_damping_ratio)
++                }
+             )
+             .setStiffness(
+                 resourceProvider.getFloat(R.dimen.expressive_dismiss_task_trans_x_stiffness)
 diff --git a/quickstep/src/com/android/quickstep/views/RecentsView.java b/quickstep/src/com/android/quickstep/views/RecentsView.java
-index 4ca0a119f5..237a4ab95e 100644
+index 4ca0a119f5..487625bf0e 100644
 --- a/quickstep/src/com/android/quickstep/views/RecentsView.java
 +++ b/quickstep/src/com/android/quickstep/views/RecentsView.java
-@@ -115,6 +115,7 @@ import android.view.RemoteAnimationTarget;
+@@ -27,6 +27,7 @@ import static com.android.app.animation.Interpolators.ACCELERATE_0_75;
+ import static com.android.app.animation.Interpolators.ACCELERATE_DECELERATE;
+ import static com.android.app.animation.Interpolators.DECELERATE_2;
+ import static com.android.app.animation.Interpolators.EMPHASIZED_DECELERATE;
++import static com.android.app.animation.Interpolators.FAST_OUT_SLOW_IN;
+ import static com.android.app.animation.Interpolators.LINEAR;
+ import static com.android.app.animation.Interpolators.clampToProgress;
+ import static com.android.internal.jank.Cuj.CUJ_LAUNCHER_RECENTS_TO_HOME;
+@@ -115,6 +116,7 @@ import android.view.RemoteAnimationTarget;
  import android.view.View;
  import android.view.ViewDebug;
  import android.view.ViewGroup;
@@ -559,7 +668,7 @@ index 4ca0a119f5..237a4ab95e 100644
  import android.view.ViewTreeObserver.OnScrollChangedListener;
  import android.view.accessibility.AccessibilityEvent;
  import android.view.accessibility.AccessibilityNodeInfo;
-@@ -806,6 +807,103 @@ public abstract class RecentsView<
+@@ -806,6 +808,127 @@ public abstract class RecentsView<
      private TaskView mMovingTaskView;
  
      private OverviewActionsView mActionsView;
@@ -626,44 +735,68 @@ index 4ca0a119f5..237a4ab95e 100644
 +        }
 +    }
 +
-+    private void updatePrismCards() {
-+        if (mPrismStyle == Recents.STOCK && !mPrismTransformed) return;
-+        boolean enabled = mPrismStyle != Recents.STOCK && mOverviewStateEnabled
-+                && !mOverviewGridEnabled && isPageScrollsInitialized()
-+                && !mContainer.getDeviceProfile().getDeviceProperties().isLargeScreen()
-+                && mOrientationState.getOrientationHandler().isLayoutNaturalToLauncher()
-+                && !isSplitSelectionActive() && getHeight() > getWidth();
-+        float progress = enabled ? Math.max(0f, 1f - Math.max(mFullscreenProgress,
-+                Math.max(mGridProgress, mTaskModalness))) : 0f;
-+        float strength = progress * mPrismStrength;
-+        if (strength == 0 && !mPrismTransformed) return;
-+        mPrismTransformed = strength > 0;
-+        int live = mEnableDrawingLiveTile ? getRunningTaskIndex() : -1;
-+        float direction = mIsRtl ? -1f : 1f;
-+        for (int i = 0; i < getChildCount(); i++) {
-+            if (!(getChildAt(i) instanceof TaskView task)) continue;
-+            // The running app surface follows TaskViewSimulator, not the thumbnail matrix.
-+            if (strength == 0 || i == live || task.getWidth() == 0) {
-+                task.setPrismTransform(0f, 0f, 1f, 0f, 1f);
-+                continue;
-+            }
-+            float stride = Math.max(1, task.getMeasuredWidth() + mPageSpacing);
-+            float page = direction * (getScrollForPage(i) - getScrollX()) / stride;
-+            float zDp = progress * Recents.z(mPrismStyle, page);
-+            float cardAlpha = 1f - progress * (1f - Recents.alpha(mPrismStyle, page));
-+            task.setPrismTransform(
-+                    direction * strength * stride * Recents.shift(mPrismStyle, page),
-+                    strength * task.getHeight() * Recents.drop(mPrismStyle, page),
-+                    Recents.scale(mPrismStyle, page, mPrismSize, mPrismStrength, progress),
-+                    zDp,
-+                    cardAlpha);
-+        }
++    // Project Infinity X Launcher3 17, RecentsView.doScrollScale (iOS layout).
++    // Keep stack offsets separate from Quickstep's gesture and dismiss properties.
++    private final Recents.Stack mPrismStack = new Recents.Stack();
++
++    private float getStackStyleOverlapFactor() {
++        if (mPrismStyle != Recents.STACK || !mOverviewStateEnabled || mOverviewGridEnabled
++                || !isPageScrollsInitialized() || showAsGrid() || isSplitSelectionActive()
++                || mContainer.getDeviceProfile().getDeviceProperties().isLargeScreen()) return 0f;
++        float progress = Recents.stackProgress(mFullscreenProgress);
++        return FAST_OUT_SLOW_IN.getInterpolation(progress) * mPrismStrength
++                * Math.max(0f, 1f - Math.max(mGridProgress, mTaskModalness));
 +    }
 +
++    public boolean isStackRecentsStyleActive() {
++        return getStackStyleOverlapFactor() > 0f;
++    }
++
++    private float stackDirection() {
++        return getLayoutDirection() == LAYOUT_DIRECTION_RTL ? -1f : 1f;
++    }
++
++    private float stackDistance(TaskView task, RecentsPagedOrientationHandler handler) {
++        int center = handler.getPrimaryScroll(this) + handler.getMeasuredSize(this) / 2;
++        return (handler.getChildStart(task) + handler.getMeasuredSize(task) / 2f - center)
++                * stackDirection();
++    }
++
++    public float getStackDismissReflowTarget(TaskView task, float gap) {
++        float overlap = getStackStyleOverlapFactor();
++        if (overlap <= 0f) return gap;
++        RecentsPagedOrientationHandler handler = getPagedOrientationHandler();
++        float direction = stackDirection();
++        return direction * Recents.getStackDismissReflowTarget(stackDistance(task, handler),
++                handler.getMeasuredSize(task), direction * gap, overlap);
++    }
++
++    private void updatePrismCards() {
++        float overlap = getStackStyleOverlapFactor();
++        if (overlap <= 0f && !mPrismTransformed) return;
++        mPrismTransformed = overlap > 0f;
++        RecentsPagedOrientationHandler handler = getPagedOrientationHandler();
++        boolean vertical = handler.getPrimaryValue(1, 0) == 0;
++        int scroll = handler.getPrimaryScroll(this);
++        int live = mEnableDrawingLiveTile && !mRunningTaskShowScreenshot ? getRunningTaskIndex() : -1;
++        for (int i = 0; i < getChildCount(); i++) {
++            if (!(getChildAt(i) instanceof TaskView task)) continue;
++            if (overlap <= 0f || i == live || i >= mPageScrolls.length) {
++                task.setPrismTransform(0f, 0f, 1f, 0f, 0f);
++                continue;
++            }
++            int size = handler.getMeasuredSize(task);
++            mPrismStack.applyIOSStyle(stackDistance(task, handler), size,
++                    scroll - mPageScrolls[i], size + mPageSpacing, overlap, mPrismSize);
++            float shift = stackDirection() * mPrismStack.translation;
++            task.setPrismTransform(vertical ? 0f : shift, vertical ? shift : 0f,
++                    mPrismStack.scale, mPrismStack.z, mPrismStack.tint);
++        }
++    }
  
      @Nullable
      private DesktopRecentsTransitionController mDesktopRecentsTransitionController;
-@@ -986,6 +1084,7 @@ public abstract class RecentsView<
+@@ -986,6 +1109,7 @@ public abstract class RecentsView<
          if (mEnableDrawingLiveTile && mRemoteTargetHandles != null) {
              redrawLiveTile();
          }
@@ -671,7 +804,7 @@ index 4ca0a119f5..237a4ab95e 100644
      }
  
      @Override
-@@ -1041,6 +1140,7 @@ public abstract class RecentsView<
+@@ -1041,6 +1165,7 @@ public abstract class RecentsView<
          // OverviewActionsView related.
          mIs3PLauncher = !mOverviewComponentObserver.isHomeAndOverviewSame();
          mActionsView = actionsView;
@@ -679,7 +812,7 @@ index 4ca0a119f5..237a4ab95e 100644
          mActionsView.updateHiddenFlags(HIDDEN_NO_TASKS, !hasTaskViews());
          // Update flags for 1p/3p launchers
          mActionsView.updateFor3pLauncher(mIs3PLauncher);
-@@ -1523,6 +1623,8 @@ public abstract class RecentsView<
+@@ -1523,6 +1648,8 @@ public abstract class RecentsView<
              mHelper.startPreloading();
          }
          mOverviewStateEnabled = enabled;
@@ -688,7 +821,7 @@ index 4ca0a119f5..237a4ab95e 100644
          updateTaskStackListenerState();
          mOrientationState.setRotationWatcherEnabled(enabled);
          if (!enabled) {
-@@ -2113,6 +2215,7 @@ public abstract class RecentsView<
+@@ -2113,6 +2240,7 @@ public abstract class RecentsView<
              taskView.setFullscreenProgress(mFullscreenProgress);
          }
          mClearAllButton.setFullscreenProgress(fullscreenProgress);
@@ -696,7 +829,7 @@ index 4ca0a119f5..237a4ab95e 100644
  
          // Fade out the actions view quickly (0.1 range)
          mActionsView.getFullscreenAlpha().updateValue(
-@@ -2386,6 +2489,7 @@ public abstract class RecentsView<
+@@ -2386,6 +2514,7 @@ public abstract class RecentsView<
          }
          int scroll = getPagedOrientationHandler().getPrimaryScroll(this);
          mClearAllButton.onRecentsViewScroll(scroll, mOverviewGridEnabled);
@@ -704,7 +837,20 @@ index 4ca0a119f5..237a4ab95e 100644
  
          // Clear all button alpha was set by the previous line.
          mActionsView.getIndexScrollAlpha().updateValue(1 - mClearAllButton.getScrollAlpha());
-@@ -3268,6 +3372,7 @@ public abstract class RecentsView<
+@@ -2786,6 +2915,12 @@ public abstract class RecentsView<
+         }
+ 
+         mCurrentGestureEndTarget = null;
++
++        // Hand the live surface to the snapshot before it joins the stack.
++        if (isStackRecentsStyleActive() && mEnableDrawingLiveTile
++                && mRecentsAnimationController != null) {
++            switchToScreenshot(() -> finishRecentsAnimation(true, false, this::updatePrismCards));
++        }
+     }
+ 
+     /**
+@@ -3268,6 +3403,7 @@ public abstract class RecentsView<
              taskView.setGridProgress(gridProgress);
          }
          mClearAllButton.setGridProgress(gridProgress);
@@ -712,7 +858,7 @@ index 4ca0a119f5..237a4ab95e 100644
      }
  
      private void setTaskThumbnailSplashAlpha(float taskThumbnailSplashAlpha) {
-@@ -4906,6 +5011,7 @@ public abstract class RecentsView<
+@@ -4906,6 +5042,7 @@ public abstract class RecentsView<
  
      public void setEnableDrawingLiveTile(boolean enableDrawingLiveTile) {
          mEnableDrawingLiveTile = enableDrawingLiveTile;
@@ -720,7 +866,7 @@ index 4ca0a119f5..237a4ab95e 100644
      }
  
      public boolean getEnableDrawingLiveTile() {
-@@ -5537,6 +5643,7 @@ public abstract class RecentsView<
+@@ -5537,6 +5674,7 @@ public abstract class RecentsView<
       */
      private void setTaskModalness(float modalness) {
          mTaskModalness = modalness;
@@ -728,19 +874,42 @@ index 4ca0a119f5..237a4ab95e 100644
          updatePageOffsets();
          if (getSelectedTaskView() != null) {
              for (TaskView taskView : getTaskViews()) {
+@@ -5737,6 +5875,7 @@ public abstract class RecentsView<
+     @Override
+     protected void onScrollChanged(int l, int t, int oldl, int oldt) {
+         super.onScrollChanged(l, t, oldl, oldt);
++        updatePrismCards();
+         dispatchScrollChanged();
+     }
+ 
 diff --git a/quickstep/src/com/android/quickstep/views/TaskView.kt b/quickstep/src/com/android/quickstep/views/TaskView.kt
-index f530ac84ed..d1e02d1243 100644
+index f530ac84ed..db077ea03f 100644
 --- a/quickstep/src/com/android/quickstep/views/TaskView.kt
 +++ b/quickstep/src/com/android/quickstep/views/TaskView.kt
 @@ -740,6 +740,7 @@ constructor(
      }
  
      override fun onRecycle() {
-+        setPrismTransform(0f, 0f, 1f)
++        setPrismTransform(0f, 0f, 1f, 0f, 0f)
          isBeingDraggedForDismissal = false
          isBeingDismissed = false
          resetPersistentViewTransforms()
-@@ -1772,20 +1773,55 @@ constructor(
+@@ -1729,6 +1730,14 @@ constructor(
+ 
+     /** Set a color tint on the snapshot and supporting views. */
+     open fun setColorTint(amount: Float, tintColor: Int) {
++        overviewTint = amount
++        overviewTintColor = tintColor
++        applyOverviewTint()
++    }
++
++    private fun applyOverviewTint() {
++        val amount = maxOf(overviewTint, prismTint)
++        val tintColor = if (prismTint > overviewTint) android.graphics.Color.BLACK else overviewTintColor
+         // RecentsView's COLOR_TINT animates between 0 and 0.5f, we want to hide the app chip menu.
+         val colorTintAlpha = Utilities.mapToRange(amount, 0f, 0.5f, 1f, 0f, Interpolators.LINEAR)
+         getTaskIcons().forEach { (icon, _) -> icon.colorTintAlpha = colorTintAlpha }
+@@ -1772,20 +1781,52 @@ constructor(
  
      fun getSizeAdjustment(fullscreenEnabled: Boolean) = if (fullscreenEnabled) nonGridScale else 1f
  
@@ -748,13 +917,11 @@ index f530ac84ed..d1e02d1243 100644
 +    private var prismY = 0f
 +    private var prismScale = 1f
 +    private var prismZ = 0f
-+    private var prismAlpha = 1f
++    private var prismTint = 0f
++    private var overviewTint = 0f
++    private var overviewTintColor = 0
 +
-+    fun setPrismTransform(x: Float, y: Float, scale: Float) {
-+        setPrismTransform(x, y, scale, 0f, 1f)
-+    }
-+
-+    fun setPrismTransform(x: Float, y: Float, scale: Float, zDp: Float, cardAlpha: Float) {
++    fun setPrismTransform(x: Float, y: Float, scale: Float, z: Float, tint: Float) {
 +        if (prismX != x) {
 +            prismX = x
 +            applyTranslationX()
@@ -767,14 +934,13 @@ index f530ac84ed..d1e02d1243 100644
 +            prismScale = scale
 +            applyScale()
 +        }
-+        if (prismZ != zDp) {
-+            prismZ = zDp
-+            translationZ = prismZ * resources.displayMetrics.density
++        if (prismZ != z) {
++            prismZ = z
++            translationZ = z
 +        }
-+        val clampedAlpha = cardAlpha.coerceIn(0f, 1f)
-+        if (prismAlpha != clampedAlpha) {
-+            prismAlpha = clampedAlpha
-+            alpha = prismAlpha
++        if (prismTint != tint) {
++            prismTint = tint
++            applyOverviewTint()
 +        }
 +    }
 +
@@ -799,7 +965,7 @@ index f530ac84ed..d1e02d1243 100644
                  taskOffsetTranslationX +
                  taskResistanceTranslationX +
                  splitSelectTranslationX +
-@@ -1796,7 +1832,8 @@ constructor(
+@@ -1796,7 +1837,8 @@ constructor(
  
      private fun applyTranslationY() {
          translationY =
@@ -809,6 +975,15 @@ index f530ac84ed..d1e02d1243 100644
                  taskOffsetTranslationY +
                  taskResistanceTranslationY +
                  splitSelectTranslationY +
+@@ -1877,7 +1919,7 @@ constructor(
+             splitSelectTranslationY = 0f
+         }
+         dismissScale = 1f
+-        translationZ = 0f
++        translationZ = prismZ
+         setIconVisibleForGesture(true)
+         settledProgressDismiss = 1f
+         setColorTint(0f, 0)
 diff --git a/res/drawable/prism_home_art.xml b/res/drawable/prism_home_art.xml
 new file mode 100644
 index 0000000000..1d5022d4e9

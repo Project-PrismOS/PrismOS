@@ -327,7 +327,8 @@ public final class StudioActivity extends Page {
         section.addView(header);
         RadioGroup group = new RadioGroup(this);
         String[] entries = getResources().getStringArray(array);
-        int selected = Settings.Secure.getInt(getContentResolver(), key, 0);
+        int selected = Settings.Secure.getInt(getContentResolver(), key,
+                array == R.array.recents_styles ? org.prismos.controls.Recents.STACK : 0);
         if (selected < 0 || selected >= entries.length) selected = 0;
         for (int i = 0; i < entries.length; i++) {
             RadioButton item = new RadioButton(this);
