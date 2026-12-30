@@ -21,13 +21,13 @@ abstract class Page extends Activity {
         super.onCreate(state);
         dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
-        // ColorOS 17 crisp Light / OLED Dark palette
-        paper = dark ? 0xFF000000 : 0xFFF5F6F8;
+        // ColorOS 17 flagship neutral palette (stroke-free airy surfaces)
+        paper = dark ? 0xFF000000 : 0xFFF4F5F7;
         surface = dark ? 0xFF1C1C1E : 0xFFFFFFFF;
-        ink = dark ? 0xFFF5F5F7 : 0xFF111827;
-        secondary = dark ? 0xFF8E8E93 : 0xFF6B7280;
+        ink = dark ? 0xFFF5F5F7 : 0xFF18191C;
+        secondary = dark ? 0xFF8E8E93 : 0xFF868B94;
         accent = dark ? 0xFF5B9BFF : 0xFF2F7CF6;
-        border = dark ? 0xFF2C2C2E : 0xFFE5E7EB;
+        border = dark ? 0xFF2A2A2D : 0x00000000;
 
         scroll = new ScrollView(this);
         scroll.setBackgroundColor(paper);
@@ -58,7 +58,7 @@ abstract class Page extends Activity {
         t.setText(s);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, size);
         t.setTextColor(color);
-        if (size >= 18) t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        t.setTypeface(Typeface.create(size >= 18 ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
         return t;
     }
 
@@ -66,10 +66,10 @@ abstract class Page extends Activity {
         LinearLayout card = column();
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(surface);
-        bg.setCornerRadius(dp(26));
-        bg.setStroke(Math.max(1, dp(1)), border);
+        bg.setCornerRadius(dp(22));
+        if (dark) bg.setStroke(Math.max(1, dp(1)), border);
         card.setBackground(bg);
-        card.setPadding(dp(18), dp(16), dp(18), dp(16));
+        card.setPadding(dp(18), dp(14), dp(18), dp(14));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
         params.topMargin = dp(12);
         body.addView(card, params);

@@ -80,7 +80,7 @@ index 00000000000..2aa3684e768
 +    android:layout_width="match_parent"
 +    android:layout_height="wrap_content" />
 diff --git a/res/values-night/colors.xml b/res/values-night/colors.xml
-index 386a7630151..4871fc97e1c 100644
+index 386a7630151..11001511adc 100644
 --- a/res/values-night/colors.xml
 +++ b/res/values-night/colors.xml
 @@ -18,16 +18,16 @@
@@ -110,6 +110,14 @@ index 386a7630151..4871fc97e1c 100644
  
      <color name="contextual_card_background">@*android:color/material_grey_900</color>
      <color name="notification_importance_button_unselected">#5F6368</color>
+@@ -128,5 +128,7 @@
+     <color name="setup_compat_footer_primary_button_bg_color">@*android:color/system_primary_dark</color>
+     <color name="setup_compat_footer_primary_button_text_color">@*android:color/system_on_primary_dark</color>
+ 
++    <color name="prism_cos_bg">#000000</color>
++    <color name="prism_cos_card">#1C1C1E</color>
+ </resources>
+ 
 diff --git a/res/values/cm_strings.xml b/res/values/cm_strings.xml
 index 8b8d9ffa110..0184109c68a 100644
 --- a/res/values/cm_strings.xml
@@ -124,7 +132,7 @@ index 8b8d9ffa110..0184109c68a 100644
      <!-- [CHAR LIMIT=NONE] Device Info screen. Countdown for user taps to enable development settings -->
      <string name="show_dev_countdown_cm">{count, plural,
 diff --git a/res/values/colors.xml b/res/values/colors.xml
-index 4d076e2b82d..3e3ed97169a 100644
+index 4d076e2b82d..75b9ae0f050 100644
 --- a/res/values/colors.xml
 +++ b/res/values/colors.xml
 @@ -52,48 +52,48 @@
@@ -218,6 +226,13 @@ index 4d076e2b82d..3e3ed97169a 100644
      <color name="homepage_generic_icon_background">#1A73E8</color>
  
      <color name="homepage_blue_variant_fg">@color/m3_ref_palette_blue_variant30</color>
+@@ -336,4 +336,6 @@
+     <color name="setup_compat_footer_primary_button_bg_color">@*android:color/system_primary_light</color>
+     <color name="setup_compat_footer_primary_button_text_color">@*android:color/system_on_primary_light</color>
+ 
++    <color name="prism_cos_bg">#F4F5F7</color>
++    <color name="prism_cos_card">#FFFFFF</color>
+ </resources>
 diff --git a/res/values/config.xml b/res/values/config.xml
 index e3c45481d70..8b1dd83cb48 100644
 --- a/res/values/config.xml
@@ -264,7 +279,7 @@ index 00000000000..012352f4af5
 +    <string name="prism_find_edge_terms">File Dock, share files, sidebar, minimized tasks, favorite apps</string>
 +</resources>
 diff --git a/res/values/themes.xml b/res/values/themes.xml
-index 7422dbc2572..e55527bda10 100644
+index 7422dbc2572..809310606ee 100644
 --- a/res/values/themes.xml
 +++ b/res/values/themes.xml
 @@ -32,7 +32,10 @@
@@ -279,8 +294,12 @@ index 7422dbc2572..e55527bda10 100644
          <item name="android:homeAsUpIndicator">@drawable/ic_arrow_back</item>
          <item name="android:navigationBarColor">@android:color/transparent</item>
          <item name="android:datePickerDialogTheme">@style/PickerDialogTheme.Settings</item>
-@@ -187,7 +190,7 @@
+@@ -185,9 +188,11 @@
+     </style>
+ 
      <style name="Theme.Settings.HomeBase" parent="Theme.Settings.NoActionBar">
++        <item name="android:windowBackground">@color/prism_cos_bg</item>
++        <item name="colorSurface">@color/prism_cos_bg</item>
          <item name="colorPrimary">@*android:color/primary_device_default_settings_light</item>
          <item name="colorAccent">@*android:color/accent_device_default_light</item>
 -        <item name="android:listPreferredItemPaddingStart">16dp</item>
@@ -559,24 +578,32 @@ index 0e8da9568fd..7d03c4a8c6c 100644
              SearchIndexableData bundle) {
          final Indexable.SearchIndexProvider provider = bundle.getSearchIndexProvider();
 diff --git a/src/com/android/settings/widget/HomepagePreference.java b/src/com/android/settings/widget/HomepagePreference.java
-index 77101e537e7..06697a69d11 100644
+index 77101e537e7..830635f3a9c 100644
 --- a/src/com/android/settings/widget/HomepagePreference.java
 +++ b/src/com/android/settings/widget/HomepagePreference.java
-@@ -57,6 +57,52 @@ public class HomepagePreference extends Preference implements
+@@ -57,6 +57,67 @@ public class HomepagePreference extends Preference implements
      public void onBindViewHolder(PreferenceViewHolder holder) {
          super.onBindViewHolder(holder);
          mHelper.onBindViewHolder(holder);
-+        // ColorOS 17 row styling: borderless vibrant icons, crisp title, right chevron.
++        // ColorOS 17 flagship row styling: sleek 26dp icons, regular light font, clean single-line layout.
 +        android.view.View row = holder.itemView;
 +        float density = row.getResources().getDisplayMetrics().density;
 +        boolean night = (row.getResources().getConfiguration().uiMode
 +                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
 +                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
++        String prefKey = getKey();
 +        android.widget.ImageView icon = row.findViewById(android.R.id.icon);
 +        if (icon != null) {
 +            icon.setBackground(null);
 +            icon.setPadding(0, 0, 0, 0);
-+            if ("top_level_prism_studio".equals(getKey())) {
++            android.view.ViewGroup.LayoutParams ilp = icon.getLayoutParams();
++            if (ilp != null) {
++                int sz = Math.round(26 * density);
++                ilp.width = sz;
++                ilp.height = sz;
++                icon.setLayoutParams(ilp);
++            }
++            if ("top_level_prism_studio".equals(prefKey)) {
 +                icon.setColorFilter(0xFFF97316);
 +            } else {
 +                icon.clearColorFilter();
@@ -585,33 +612,40 @@ index 77101e537e7..06697a69d11 100644
 +        android.widget.TextView title = row.findViewById(android.R.id.title);
 +        android.widget.TextView summary = row.findViewById(android.R.id.summary);
 +        if (title != null) {
-+            title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
-+            title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16.5f);
-+            title.setLetterSpacing(-0.01f);
++            title.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL));
++            title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15.5f);
++            title.setLetterSpacing(0f);
++            title.setTextColor(night ? 0xFFF5F5F7 : 0xFF18191C);
 +        }
 +        if (summary != null) {
-+            summary.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13f);
-+            summary.setLineSpacing(0, 1.05f);
++            // Keep homepage rows ultra-clean single-line like ColorOS 17 (only show dynamic status keys)
++            boolean keepSummary = "top_level_battery".equals(prefKey)
++                    || "top_level_storage".equals(prefKey)
++                    || "top_level_about_device".equals(prefKey);
++            if (keepSummary) {
++                summary.setVisibility(android.view.View.VISIBLE);
++                summary.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL));
++                summary.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12f);
++                summary.setTextColor(night ? 0xFF8E8E93 : 0xFF868B94);
++                summary.setSingleLine(true);
++            } else {
++                summary.setVisibility(android.view.View.GONE);
++            }
 +        }
-+        if (row instanceof android.view.ViewGroup vg && vg.findViewWithTag("prism_cos_chev") == null) {
++        if (row instanceof android.widget.LinearLayout vg && vg.findViewWithTag("prism_cos_chev") == null) {
 +            android.widget.ImageView chev = new android.widget.ImageView(row.getContext());
 +            chev.setTag("prism_cos_chev");
 +            chev.setImageResource(com.android.settings.R.drawable.ic_chevron_right_24dp);
-+            chev.setColorFilter(night ? 0xFF636366 : 0xFFB0B5BC);
++            chev.setColorFilter(night ? 0xFF545458 : 0xFFC4C7CC);
 +            chev.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
-+            android.view.ViewGroup.MarginLayoutParams lp = new android.view.ViewGroup.MarginLayoutParams(
-+                    Math.round(18 * density), Math.round(18 * density));
-+            lp.setMarginEnd(Math.round(14 * density));
-+            if (row instanceof android.widget.LinearLayout) {
-+                android.widget.LinearLayout.LayoutParams llp = new android.widget.LinearLayout.LayoutParams(
-+                        Math.round(18 * density), Math.round(18 * density));
-+                llp.gravity = android.view.Gravity.CENTER_VERTICAL;
-+                llp.setMarginEnd(Math.round(14 * density));
-+                vg.addView(chev, llp);
-+            }
++            android.widget.LinearLayout.LayoutParams llp = new android.widget.LinearLayout.LayoutParams(
++                    Math.round(16 * density), Math.round(16 * density));
++            llp.gravity = android.view.Gravity.CENTER_VERTICAL;
++            llp.setMarginEnd(Math.round(16 * density));
++            vg.addView(chev, llp);
 +        }
-+        int min = Math.round(60 * density);
-+        row.setMinimumHeight(Math.max(min, row.getMinimumHeight()));
++        int min = Math.round(56 * density);
++        row.setMinimumHeight(min);
      }
  
      @Override

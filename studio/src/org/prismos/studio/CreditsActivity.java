@@ -24,14 +24,14 @@ public final class CreditsActivity extends Page {
         hero.setGravity(Gravity.CENTER_HORIZONTAL);
         hero.setPadding(0, dp(18), 0, dp(16));
 
-        TextView os = label(getText(R.string.os), 26, ink);
+        TextView os = label(getText(R.string.os), 24, ink);
         os.setGravity(Gravity.CENTER_HORIZONTAL);
-        os.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        os.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         hero.addView(os);
 
-        TextView founder = label("Yash · Founder", 14, accent);
+        TextView founder = label("Yash · Founder", 13, accent);
         founder.setGravity(Gravity.CENTER_HORIZONTAL);
-        founder.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        founder.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         founder.setPadding(0, dp(6), 0, 0);
         hero.addView(founder);
         body.addView(hero);

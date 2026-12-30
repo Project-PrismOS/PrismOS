@@ -9,8 +9,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * ColorOS 17 Settings homepage header: crisp large bold "Settings" title.
- * Prism Studio lives as a real grouped row in the 4th Settings category.
+ * ColorOS 17 Settings header: clean, airy, regular-medium "Settings" title.
+ * Zero heavy bold weight.
  */
 public final class PrismSettingsBanner extends LinearLayout {
     public PrismSettingsBanner(Context c, AttributeSet attrs) {
@@ -18,17 +18,17 @@ public final class PrismSettingsBanner extends LinearLayout {
         Configuration cfg = c.getResources().getConfiguration();
         boolean dark = (cfg.uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
-        int onSurface = dark ? 0xFFF5F5F7 : 0xFF111827;
+        int onSurface = dark ? 0xFFF5F5F7 : 0xFF141518;
 
         setOrientation(VERTICAL);
-        setPadding(dp(20), dp(14), dp(20), dp(6));
+        setPadding(dp(20), dp(18), dp(20), dp(8));
 
         TextView title = new TextView(c);
         title.setText("Settings");
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 34);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 30);
         title.setTextColor(onSurface);
-        title.setLetterSpacing(-0.025f);
-        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        title.setLetterSpacing(-0.02f);
+        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         addView(title, new LayoutParams(-1, -2));
     }
 

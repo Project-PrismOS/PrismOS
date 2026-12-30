@@ -12,7 +12,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * Clean bottom credits card for Settings (ColorOS 17 grouped style).
+ * Clean bottom credits card for Settings (ColorOS 17 grouped style, refined typography).
  * Intentionally omits the PrismOS logo per branding guidelines.
  */
 public final class PrismSettingsCredits extends LinearLayout {
@@ -23,33 +23,31 @@ public final class PrismSettingsCredits extends LinearLayout {
                 == Configuration.UI_MODE_NIGHT_YES;
 
         int cardBg = dark ? 0xFF1C1C1E : 0xFFFFFFFF;
-        int stroke = dark ? 0xFF2C2C2E : 0xFFE9EBF0;
-        int divider = dark ? 0xFF2C2C2E : 0xFFECEEF2;
-        int ink = dark ? 0xFFF5F5F7 : 0xFF111827;
-        int sec = dark ? 0xFF8E8E93 : 0xFF6B7280;
+        int divider = dark ? 0xFF2A2A2D : 0xFFF0F1F4;
+        int ink = dark ? 0xFFF5F5F7 : 0xFF18191C;
+        int sec = dark ? 0xFF8E8E93 : 0xFF868B94;
         int accent = dark ? 0xFF5B9BFF : 0xFF2F7CF6;
 
         setOrientation(VERTICAL);
-        setPadding(dp(16), dp(12), dp(16), dp(24));
+        setPadding(dp(16), dp(14), dp(16), dp(28));
 
-        // Plain OS name header (NO logo)
-        TextView osTitle = text(c, "PrismOS", 20, ink, true);
+        // Plain OS name header (NO logo, refined light-medium weight)
+        TextView osTitle = text(c, "PrismOS", 18, ink, true);
         osTitle.setGravity(Gravity.CENTER_HORIZONTAL);
-        osTitle.setLetterSpacing(-0.01f);
+        osTitle.setLetterSpacing(0.01f);
         addView(osTitle, new LayoutParams(-1, -2));
 
         TextView osSub = text(c, "Credits & Acknowledgements", 12, sec, false);
         osSub.setGravity(Gravity.CENTER_HORIZONTAL);
-        osSub.setPadding(0, dp(2), 0, dp(12));
+        osSub.setPadding(0, dp(3), 0, dp(12));
         addView(osSub, new LayoutParams(-1, -2));
 
-        // ColorOS 17 grouped rounded card
+        // Clean stroke-free ColorOS 17 grouped rounded card
         LinearLayout card = new LinearLayout(c);
         card.setOrientation(VERTICAL);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(cardBg);
         bg.setCornerRadius(dp(22));
-        bg.setStroke(Math.max(1, dp(1)), stroke);
         card.setBackground(bg);
 
         String[][] rows = {
@@ -73,13 +71,13 @@ public final class PrismSettingsCredits extends LinearLayout {
             LinearLayout row = new LinearLayout(c);
             row.setOrientation(HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(18), dp(13), dp(18), dp(13));
+            row.setPadding(dp(18), dp(14), dp(18), dp(14));
 
-            TextView name = text(c, rows[i][0], 15, ink, i == rows.length - 1);
+            boolean isFounder = (i == rows.length - 1);
+            TextView name = text(c, rows[i][0], 15, ink, isFounder);
             row.addView(name, new LayoutParams(0, -2, 1f));
 
-            TextView role = text(c, rows[i][1], 12, i == rows.length - 1 ? accent : sec,
-                    i == rows.length - 1);
+            TextView role = text(c, rows[i][1], 12, isFounder ? accent : sec, false);
             role.setGravity(Gravity.END);
             row.addView(role, new LayoutParams(-2, -2));
 
@@ -94,7 +92,7 @@ public final class PrismSettingsCredits extends LinearLayout {
         t.setText(value);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         t.setTextColor(color);
-        if (medium) t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        t.setTypeface(Typeface.create(medium ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
         return t;
     }
 

@@ -85,8 +85,8 @@ public final class AboutHeader extends LinearLayout {
                 dark
                         ? new int[]{0xFF1E222B, 0xFF1C1C1E, 0xFF18253A}
                         : new int[]{0xFFFFFFFF, 0xFFF7FAFF, 0xFFEAF2FF});
-        heroBg.setCornerRadius(dp(24));
-        heroBg.setStroke(Math.max(1, dp(1)), dark ? WARM_STROKE : 0xFFE5E7EB);
+        heroBg.setCornerRadius(dp(22));
+        if (dark) heroBg.setStroke(Math.max(1, dp(1)), WARM_STROKE);
         hero.setBackground(heroBg);
 
         // PrismOS Mark Logo
@@ -171,8 +171,8 @@ public final class AboutHeader extends LinearLayout {
         devCard.setPadding(dp(16), dp(18), dp(16), dp(16));
         GradientDrawable devBg = new GradientDrawable();
         devBg.setColor(cardBg);
-        devBg.setCornerRadius(dp(24));
-        devBg.setStroke(Math.max(1, dp(1)), dark ? 0xFF2C2C2E : 0xFFE5E7EB);
+        devBg.setCornerRadius(dp(22));
+        if (dark) devBg.setStroke(Math.max(1, dp(1)), 0xFF2C2C2E);
         devCard.setBackground(devBg);
 
         LinearLayout devHeader = new LinearLayout(c);
@@ -236,9 +236,9 @@ public final class AboutHeader extends LinearLayout {
         box.setGravity(Gravity.CENTER);
         box.setPadding(dp(12), dp(12), dp(12), dp(12));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(dark ? 0xFF262629 : 0xFFFFFFFF);
+        bg.setColor(dark ? 0xFF262629 : 0xFFF4F5F7);
         bg.setCornerRadius(dp(18));
-        bg.setStroke(Math.max(1, dp(1)), dark ? 0xFF343438 : 0xFFE5E7EB);
+        if (dark) bg.setStroke(Math.max(1, dp(1)), 0xFF343438);
         box.setBackground(bg);
 
         TextView t = text(c, topText, 14, ink, true);
@@ -515,7 +515,7 @@ public final class AboutHeader extends LinearLayout {
         view.setText(value);
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         view.setTextColor(color);
-        if (bold) view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        view.setTypeface(Typeface.create(bold ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
         return view;
     }
 

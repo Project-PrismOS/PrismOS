@@ -227,23 +227,23 @@ final class Dashboard {
                 p.dark
                         ? new int[]{0xFF1E222B, 0xFF141518}
                         : new int[]{0xFFFFFFFF, 0xFFEBF2FF});
-        lockBg.setCornerRadius(p.dp(28));
-        lockBg.setStroke(Math.max(1, p.dp(1)), p.border);
-        lock.setBackground(new RippleDrawable(ColorStateList.valueOf(0x332F7CF6), lockBg, null));
+        lockBg.setCornerRadius(p.dp(24));
+        if (p.dark) lockBg.setStroke(Math.max(1, p.dp(1)), p.border);
+        lock.setBackground(new RippleDrawable(ColorStateList.valueOf(0x222F7CF6), lockBg, null));
         lock.setGravity(Gravity.CENTER);
         lock.setPadding(p.dp(14), p.dp(16), p.dp(14), p.dp(16));
         TextView lockTag = p.label(p.getText(R.string.lock_screen), 12, p.accent);
-        lockTag.setLetterSpacing(0.04f);
+        lockTag.setLetterSpacing(0.02f);
         lockTag.setGravity(Gravity.CENTER);
         lock.addView(lockTag);
         TextClock clk = new TextClock(p);
         clk.setFormat12Hour("hh\nmm");
         clk.setFormat24Hour("HH\nmm");
         clk.setTextColor(p.ink);
-        clk.setTextSize(TypedValue.COMPLEX_UNIT_SP, 42);
+        clk.setTextSize(TypedValue.COMPLEX_UNIT_SP, 40);
         clk.setGravity(Gravity.CENTER);
         clk.setLineSpacing(0f, 0.85f);
-        clk.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        clk.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         clk.setPadding(0, p.dp(12), 0, p.dp(12));
         lock.addView(clk);
         TextView lockSub = p.label("Customize >", 11, p.secondary);
@@ -262,10 +262,10 @@ final class Dashboard {
         box.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(bgColor);
-        shape.setCornerRadius(p.dp(radiusDp));
-        shape.setStroke(Math.max(1, p.dp(1)), p.border);
+        shape.setCornerRadius(p.dp(22));
+        if (p.dark) shape.setStroke(Math.max(1, p.dp(1)), p.border);
         box.setBackground(new RippleDrawable(
-                ColorStateList.valueOf((p.accent & 0x00FFFFFF) | 0x33000000), shape, null));
+                ColorStateList.valueOf((p.accent & 0x00FFFFFF) | 0x1A000000), shape, null));
         box.setClickable(true);
         box.setFocusable(true);
         return box;
@@ -286,6 +286,24 @@ final class Dashboard {
     private void destination(int name, int detail, Intent intent) {
         if (intent.resolveActivity(page.getPackageManager()) == null) return;
         card(name, detail, () -> launchSafe(page, intent));
+    }
+
+    private static int iconColor(int title, int fallback) {
+        if (title == R.string.glass) return 0xFF2F7CF6;
+        if (title == R.string.centre) return 0xFF22C55E;
+        if (title == R.string.recents) return 0xFF8B5CF6;
+        if (title == R.string.drawer) return 0xFFF97316;
+        if (title == R.string.edgego) return 0xFF14B8A6;
+        if (title == R.string.motion) return 0xFFEAB308;
+        if (title == R.string.lock_screen) return 0xFFEC4899;
+        if (title == R.string.home) return 0xFF0EA5E9;
+        if (title == R.string.app_controls) return 0xFF6366F1;
+        if (title == R.string.app_volume) return 0xFF10B981;
+        if (title == R.string.power_actions) return 0xFFEF4444;
+        if (title == R.string.display) return 0xFFF59E0B;
+        if (title == R.string.notify) return 0xFF3B82F6;
+        if (title == R.string.credits) return 0xFF64748B;
+        return fallback;
     }
 
     private static int symbol(int title) {
@@ -316,38 +334,39 @@ final class Dashboard {
         for (int term : terms) lookup.append(' ').append(page.getString(term));
         LinearLayout card = page.column();
         card.setTag(lookup.toString().toLowerCase(Locale.getDefault()));
+        // Clean stroke-free ColorOS 17 cards in light mode, hairline in dark mode
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(page.surface);
-        shape.setCornerRadius(page.dp(24));
-        shape.setStroke(Math.max(1, page.dp(1)), page.border);
+        shape.setCornerRadius(page.dp(22));
+        if (page.dark) shape.setStroke(Math.max(1, page.dp(1)), page.border);
         card.setBackground(new RippleDrawable(
-                ColorStateList.valueOf((page.accent & 0x00FFFFFF) | 0x26000000), shape, null));
-        card.setPadding(page.dp(16), page.dp(16), page.dp(16), page.dp(16));
+                ColorStateList.valueOf((page.accent & 0x00FFFFFF) | 0x1A000000), shape, null));
+        card.setPadding(page.dp(16), page.dp(15), page.dp(16), page.dp(15));
         int iconId = symbol(title);
         if (iconId != 0) {
+            int tint = iconColor(title, page.accent);
             FrameLayout badge = new FrameLayout(page);
             GradientDrawable badgeBg = new GradientDrawable();
-            badgeBg.setColor((page.accent & 0x00FFFFFF) | 0x28000000);
-            badgeBg.setCornerRadius(page.dp(13));
-            badgeBg.setStroke(Math.max(1, page.dp(1)), (page.accent & 0x00FFFFFF) | 0x44000000);
+            badgeBg.setColor((tint & 0x00FFFFFF) | 0x1F000000);
+            badgeBg.setCornerRadius(page.dp(11));
             badge.setBackground(badgeBg);
             ImageView icon = new ImageView(page);
             icon.setImageResource(iconId);
-            icon.setImageTintList(ColorStateList.valueOf(page.accent));
+            icon.setImageTintList(ColorStateList.valueOf(tint));
             badge.addView(icon, new FrameLayout.LayoutParams(page.dp(20), page.dp(20), Gravity.CENTER));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(page.dp(38), page.dp(38));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(page.dp(36), page.dp(36));
             lp.bottomMargin = page.dp(10);
             card.addView(badge, lp);
         }
-        TextView heading = page.label(page.getText(title), 15, page.ink);
+        TextView heading = page.label(page.getText(title), 14, page.ink);
         heading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         heading.setMaxLines(2);
         card.addView(heading);
-        TextView detail = page.label(page.getText(description), 12, page.secondary);
-        detail.setMaxLines(3);
+        TextView detail = page.label(page.getText(description), 11, page.secondary);
+        detail.setMaxLines(2);
         detail.setPadding(0, page.dp(3), 0, 0);
         card.addView(detail);
-        card.setMinimumHeight(page.dp(106));
+        card.setMinimumHeight(page.dp(102));
         card.setFocusable(true);
         card.setClickable(true);
         card.setOnClickListener(v -> destination.run());

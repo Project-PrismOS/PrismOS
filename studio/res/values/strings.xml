@@ -88,10 +88,10 @@
     <string name="recents_detail">Card layout and stacking in Recents</string>
     <string name="effect_strength">Card effect strength</string>
     <string name="card_style">Card style</string>
-    <string name="stack">Infinity X Stacked</string>
-    <string name="recents_note">Infinity X Stacked hides Screenshot by default. Split screen and tablet grids keep the system layout.</string>
+    <string name="stack">iOS style</string>
+    <string name="recents_note">iOS style hides Screenshot by default. Split screen and tablet grids keep the system layout.</string>
     <string-array name="recents_styles">
-        <item>Lineage Stock</item>
+        <item>System</item>
         <item>@string/stack</item>
     </string-array>
     <string name="presets">Motion presets</string>
