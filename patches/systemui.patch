@@ -645,10 +645,10 @@ index 44b9139d2e57..b2dada4d2049 100644
              return if (settings.clockId == FLEX_CLOCK_ID) {
                  FONT_AXES.merge(LEGACY_FLEX_SETTINGS)
 diff --git a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/view/FlexClockTextView.kt b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/view/FlexClockTextView.kt
-index be79342799e9..47d6b637b3e4 100644
+index be79342799e9..93810bcb3124 100644
 --- a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/view/FlexClockTextView.kt
 +++ b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/view/FlexClockTextView.kt
-@@ -28,12 +28,22 @@ import com.android.systemui.shared.clocks.FlexClockContext
+@@ -28,12 +28,31 @@ import com.android.systemui.shared.clocks.FlexClockContext
  class FlexClockTextView(clockCtx: FlexClockContext, private val isLargeClock: Boolean) :
      DigitalClockTextView(clockCtx) {
      private val isLegacyFlex: Boolean = clockCtx.settings.clockId == FLEX_CLOCK_ID
@@ -660,6 +660,15 @@ index be79342799e9..47d6b637b3e4 100644
 +    } catch (_: SecurityException) {
 +        0
 +    }
++    private val prismLockFace = try {
++        android.provider.Settings.Secure.getIntForUser(
++            clockCtx.context.contentResolver, "prism_lock_face", 1, android.os.UserHandle.USER_CURRENT
++        )
++    } catch (_: SecurityException) {
++        1
++    }
++    private var prismGlassShader: android.graphics.Shader? = null
++    private var prismShaderH = 0f
      override val typefaceCache = clockCtx.typefaceCache.getVariantCache(Unit)
      override var fontVariations: FontVariations
  
@@ -671,6 +680,55 @@ index be79342799e9..47d6b637b3e4 100644
                  !isLegacyFlex -> fromAxes(AOD_WEIGHT_AXIS, WIDTH_AXIS)
                  isLargeClock -> fromAxes(FLEX_AOD_LARGE_WEIGHT_AXIS, FLEX_AOD_WIDTH_AXIS)
                  else -> fromAxes(FLEX_AOD_SMALL_WEIGHT_AXIS, FLEX_AOD_WIDTH_AXIS)
+@@ -49,6 +68,48 @@ class FlexClockTextView(clockCtx: FlexClockContext, private val isLargeClock: Bo
+         fontVariations = buildFontVariations(lsFontAxes, aodAxes)
+     }
+ 
++    override fun drawAnimators(
++        canvas: android.graphics.Canvas,
++        drawTranslation: com.android.systemui.plugins.keyguard.VPointF,
++    ) {
++        val applyGlass = isLargeClock && dozeFraction < 0.25f && prismLockFace == 1 && height > 0
++        val baseP = textAnimator.textInterpolator.basePaint
++        val targetP = textAnimator.textInterpolator.targetPaint
++        val prevBase = baseP.shader
++        val prevTarget = targetP.shader
++        val prevShadow = targetP.shadowLayerColor
++        if (applyGlass) {
++            val h = height.toFloat()
++            if (prismGlassShader == null || prismShaderH != h) {
++                prismShaderH = h
++                prismGlassShader = android.graphics.LinearGradient(
++                    0f, -h * 0.85f, 0f, h * 0.15f,
++                    intArrayOf(
++                        0xFAFFFFFF.toInt(),
++                        0xC299E2FF.toInt(),
++                        0xE4D9F4FF.toInt(),
++                        0x9E49A0F5.toInt(),
++                        0xECEAF6FF.toInt(),
++                    ),
++                    floatArrayOf(0f, 0.28f, 0.52f, 0.78f, 1f),
++                    android.graphics.Shader.TileMode.CLAMP,
++                )
++            }
++            baseP.shader = prismGlassShader
++            targetP.shader = prismGlassShader
++            targetP.setShadowLayer(10f, 0f, 0f, 0x607CCEFF.toInt())
++        }
++        try {
++            super.drawAnimators(canvas, drawTranslation)
++        } finally {
++            if (applyGlass) {
++                baseP.shader = prevBase
++                targetP.shader = prevTarget
++                if (prevShadow == 0) targetP.clearShadowLayer()
++            }
++        }
++    }
++
+     override fun updateFontVariations(lsAxes: ClockAxisStyle): FontVariations {
+         val aodAxes = lsAxes.copyWith(fixedAodAxes)
+         return buildFontVariations(lsAxes, aodAxes)
 diff --git a/packages/SystemUI/multivalentTests/src/com/android/systemui/screenshot/ScreenshotSoundControllerTest.kt b/packages/SystemUI/multivalentTests/src/com/android/systemui/screenshot/ScreenshotSoundControllerTest.kt
 index 01f1ace1ecb1..3aff746e77e6 100644
 --- a/packages/SystemUI/multivalentTests/src/com/android/systemui/screenshot/ScreenshotSoundControllerTest.kt
@@ -696,7 +754,7 @@ index 140bb805af52..5bc8df5ac0cd 100644
      <bool name="config_dead_zone_flash">false</bool>
  
 diff --git a/packages/SystemUI/res/values/dimens.xml b/packages/SystemUI/res/values/dimens.xml
-index 937b1a03c4d0..c31c2a7d9571 100644
+index 937b1a03c4d0..e66ecb0fdab9 100644
 --- a/packages/SystemUI/res/values/dimens.xml
 +++ b/packages/SystemUI/res/values/dimens.xml
 @@ -663,7 +663,7 @@
@@ -720,7 +778,7 @@ index 937b1a03c4d0..c31c2a7d9571 100644
  
      <!-- Blur radius behind Notification Shade -->
 -    <dimen name="max_shade_window_blur_radius">34dp</dimen>
-+    <dimen name="max_shade_window_blur_radius">48dp</dimen>
++    <dimen name="max_shade_window_blur_radius">64dp</dimen>
  
      <!-- Blur radius for bottomsheet dialogs !-->
      <dimen name="bottomsheet_blur_radius">30dp</dimen>
@@ -1174,7 +1232,7 @@ index 8a083c19ad3a..9ae42e35d755 100644
                  dispatchToBackAnimation(ev);
 diff --git a/packages/SystemUI/src/com/android/systemui/qs/composefragment/PrismControlCentre.kt b/packages/SystemUI/src/com/android/systemui/qs/composefragment/PrismControlCentre.kt
 new file mode 100644
-index 000000000000..5e48ad2f2500
+index 000000000000..e06e67d06c2b
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/qs/composefragment/PrismControlCentre.kt
 @@ -0,0 +1,542 @@
@@ -1255,7 +1313,7 @@ index 000000000000..5e48ad2f2500
 +
 +private val CcGap = 14.dp
 +private val CcPillHeight = 68.dp
-+private val CcModuleHeight = 160.dp
++private val CcModuleHeight = 176.dp
 +private val CcTileSize = 68.dp
 +private val CcColumns = 4
 +
@@ -1344,14 +1402,14 @@ index 000000000000..5e48ad2f2500
 +                }
 +            }
 +            Box(
-+                modifier = Modifier.width(64.dp).fillMaxHeight()
++                modifier = Modifier.width(76.dp).fillMaxHeight()
 +                    .clip(CcPillShape),
 +            ) {
 +                CcGlassBackdrop(users)
 +                brightnessSlider()
 +            }
 +            Box(
-+                modifier = Modifier.width(64.dp).fillMaxHeight()
++                modifier = Modifier.width(76.dp).fillMaxHeight()
 +                    .clip(CcPillShape),
 +            ) {
 +                CcGlassBackdrop(users)
